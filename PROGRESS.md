@@ -1111,3 +1111,9 @@ Format:
 - **Decided by the human (2026-12-26):** WARD (both modes) and the Qwen judge run on the L4; WebAgentGuard is deferred, not dropped, and the table reads "not scored at full scale (budget)" for it. Spec, ROADMAP, DECISIONS and the results table changed for it.
 - **Next:** the human or the advisor reads the diff from `d447007` to the head and notes it in a PR comment; `gh pr checks` green on the head; merge. Then follow-up 10: calibration of WARD (both modes) and the Qwen judge on the L4, and of the three Mac rows.
 - **Blockers:** None for the merge. Before #125: whether WARD's BrowseSafe++ test run is kept.
+
+## Issue #139 — issue-139-calibration — 2026-12-26
+- **Done:** SnapGuard's calibration run and its thresholds file (`t` = +∞, recall 0 at 1% FPR; details in DECISIONS).
+- **Running:** v1 ResNet on the Mac, in the worktree at `87b99da`. Then OCR + Prompt Guard 2.
+- **Next:** WARD (both modes), the Qwen check and the Qwen judge on Colab, after #138 is merged. Then the PR.
+- **Blockers:** None.

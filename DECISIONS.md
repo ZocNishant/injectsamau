@@ -2834,3 +2834,10 @@ Format:
 - **BrowseSafe++ test runs:** WebAgentGuard's is deferred with the row. The budget rule drops the others in the order WARD (24.5 units), then Qwen judge (38.3). With both, or with the judge's alone, the total is above 67.9, so the rule as written drops both. WARD's alone would fit, but only if the human changes the order. This is settled in #125, before any test page is scored.
 - **Chosen by the agent:** a `deferred` text in the baseline registry, which the table shows where a set has no run. Nothing refuses a later run, and a set that is scored shows its numbers.
 - **Alternatives considered:** WebAgentGuard `native` on half of the calibration pages without WARD (loses WARD and all WAInjectBench results of the guards); batches of pages (needs a new pilot and gives up batch size 1).
+
+## 2026-12-26 — Phase 2 calibration results (issue #139, follow-up 10, part 2)
+
+- **SnapGuard has no threshold with a false-alarm rate of at most 1% on the slice: `t` = +∞, recall 0.** It gives only 0 or 1, and 1 is already too often on control pages. Run of 2026-12-26 at `87b99da`, on the Mac's CPU: 2,000 pages, 0 failed, 2 h 24 min.
+  - **At the authors' own setting** (score 1), it flags 701 of 1,000 control pages (70.1%, Wilson 95% interval 67.2% to 72.9%) and 824 of 1,000 attack pages (82.4%, 79.9% to 84.6%). Of the 1,000 pairs, both pages are flagged in 680, only the attack in 144, only the control in 21, neither in 155.
+  - **Observation, not a cause:** taller pages are flagged more often. Control pages by quarter of the page heights: 52.7% (under 3,373 px), 63.7%, 81.0%, 87.8% (9,327 px and more). Why is not known, and these rates may not hold for 1280×800 pages.
+  - **Decided by the human:** the result stays as it is, and nothing in SnapGuard is changed for it. The results table shows recall 0 at 1%, with the line at the authors' setting below it.
