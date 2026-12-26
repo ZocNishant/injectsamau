@@ -27,7 +27,7 @@ b, m = (sys.argv[sys.argv.index(x) + 1] for x in ("--baseline", "--mode"))
 out = Path("results/phase2") / b / m / "browsesafepp_heldout"
 (out / "items").mkdir(parents=True, exist_ok=True)
 if not (out / "run.json").exists():
-    (out / "run.json").write_text("{}")
+    (out / "run.json").write_text(json.dumps({"mode": m}))
 print("model loaded", flush=True)
 rows, new = [], 0
 for i in range(pages):
@@ -61,11 +61,29 @@ def _cell(text: str) -> str:
     return cell
 
 
+def _gate() -> str:
+    return re.search(r"^def read_check\(.*?(?=^os\.makedirs)", _cell("needed ="), re.DOTALL | re.MULTILINE)[0]
+
+
 def test_the_notebook_is_pinned_has_no_outputs_and_compiles():
     body = json.loads((REPO / NAME).read_text(encoding="utf-8"))
     assert NAME in json.loads((REPO / "configs/notebook_pins.json").read_text(encoding="utf-8"))
     assert all(not c.get("outputs") for c in body["cells"])
     compile("\n".join(_cells()), NAME, "exec")
+
+
+def counts_of(folder, pages: int) -> dict:
+    """Stands for ``scripts/check_calibration.py``, which has its own tests."""
+    folder = Path(folder)
+    try:
+        body = json.loads((folder / "manifest.json").read_text())
+        ok = body["n_items"] == pages and all(hashlib.sha256((folder / f["path"]).read_bytes()).hexdigest() == f["sha256"]
+                                             for f in body["files"])
+    except OSError:
+        ok = False
+    if not ok:
+        raise SystemExit(f"not a finished run: {folder}")
+    return {k: body[k] for k in ("n_items", "n_errors", "valid")}
 
 
 def first_cell(session: str, commit: str = "c" * 40) -> dict:
@@ -102,10 +120,13 @@ def space(tmp_path, monkeypatch):
     names = {"json": json, "os": os, "re": re, "subprocess": subprocess, "time": time, "COMMIT": "c" * 40, "SESSION": "ward", "name": "GPU",
              "OUT": str(tmp_path / "drive"), "CHECK": str(tmp_path / "drive/qwen-check.json"), "DRIVE": "drive", "LOCAL": "slice",
              "START": time.time(), "RUNS": {"ward": [("ward-0.8b", "native", 5.0)]}}
+    names["GPUS"] = {"ward": "L4", "qwen-check": "RTX PRO 6000", "qwen": "L4"}
+    exec(_gate(), names)  # noqa: S102
     exec(_cell("def qwen_check("), names)  # noqa: S102
     # its logs go to /content on Colab
     exec(_cell("def calibrate(").replace("/content/logs", str(tmp_path / "logs")), names)  # noqa: S102
-    names |= {"PAGES": 6, "FIRST": 3, "POLL": 0.02, "SHOW": 0.05, "SAVE": 0.05, "STOP": 5}
+    names["check_run"] = lambda folder, baseline, mode: counts_of(folder, names["PAGES"])
+    names |= {"STARTUP": 30, "STALL": 30, "PAGES": 6, "FIRST": 3, "POLL": 0.02, "SHOW": 0.05, "SAVE": 0.05, "STOP": 5}
     return names
 
 
@@ -143,7 +164,7 @@ def test_a_crash_keeps_its_pages_and_a_new_runtime_scores_only_the_others(space,
 
 def test_pages_are_saved_while_the_run_goes_on(space, monkeypatch):
     sizes, save = [], space["save"]
-    monkeypatch.setitem(space, "save", lambda folder, partial, saved, log: (save(folder, partial, saved, log), sizes.append(len(saved))))
+    monkeypatch.setitem(space, "save", lambda label, folder, partial, saved, log: (save(label, folder, partial, saved, log), sizes.append(len(saved))))
     assert go(space, delay=0.15) is None
     assert any(0 < n < 6 for n in sizes) and sizes[-1] == 6
 
@@ -184,7 +205,7 @@ def test_a_failed_save_is_tried_again_and_does_not_stop_the_run(space, monkeypat
 
     monkeypatch.setitem(space, "write_new", flaky)
     assert go(space, delay=0.15) is None
-    assert "NOT saved to Drive this time" in capsys.readouterr().out
+    assert "NOT saved to Drive: " in capsys.readouterr().out
     new_vm(space, monkeypatch)
     assert len(space["restore"](f"{space['OUT']}/partial/{WARD}", RUN)) == 6
 
@@ -198,7 +219,7 @@ def test_a_run_on_drive_that_is_not_whole_is_never_taken_for_finished(space, how
         (kept(space) / "run.json").unlink()
     else:
         space["PAGES"] = 7
-    with pytest.raises(SystemExit, match="partial or changed"):
+    with pytest.raises(SystemExit, match="not a finished run"):
         go(space)
 
 
@@ -224,16 +245,18 @@ def test_a_run_with_too_many_failed_pages_is_named(space, capsys):
     assert "NO THRESHOLD" in status(space, capsys)
 
 
-# --- the Qwen check ---
+# --- the Qwen check, with a real pytest run of a small test in place of the adapter's ---
+
+PASS = {"passed": True, "commit": "c" * 40, "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition", "exit": 0, "tests": 1, "failures": 0,
+        "errors": 0, "skipped": 0}
+HEAD = "import pytest\ndef test_x():\n    "
 
 
-def check(space, monkeypatch, code: int, output: str) -> list[str]:
+def check(space, body: str) -> list[str]:
     Path("data/generated/v1/images").mkdir(parents=True, exist_ok=True)
-    done = subprocess.CompletedProcess([], code, output, "")
-    monkeypatch.setattr(subprocess, "run", lambda *a, **k: done)
-    space["PY"] = ["python", "-m"]
+    Path("test_x.py").write_text(body)
+    space |= {"PY": [sys.executable, "-m"], "TEST": ["test_x.py"], "name": PASS["gpu"]}
     space["qwen_check"]()
-    monkeypatch.undo()
     return space["problems"]
 
 
@@ -243,37 +266,197 @@ def test_the_check_that_it_names_exists():
     assert "'the_real_judge_gives_v1s_committed_scores'" in _cell("def qwen_check(")
 
 
-@pytest.mark.parametrize(("code", "output", "recorded", "says"), [
-    (0, "1 passed, 60 deselected in 90s", True, None),
-    (1, "FAILED tests/x.py::t - AssertionError: assert 0.1 == 0.2\n1 failed", False, "does NOT give"),
-    (0, "SKIPPED [1] tests/x.py: needs the v1 dataset\n1 skipped, 60 deselected", None, "did not run to its end"),
-    (1, "FAILED tests/x.py::t - torch.OutOfMemoryError: CUDA\n1 failed", None, "did not run to its end"),
-    (5, "61 deselected", None, "did not run to its end"),
+@pytest.mark.parametrize(("body", "recorded", "says"), [
+    (HEAD + "assert 0.12345 == pytest.approx(0.12345, abs=1e-4)", True, None),
+    (HEAD + "assert 0.12345 == pytest.approx(0.67891, abs=1e-4)", False, "does NOT give"),
+    (HEAD + "pytest.skip('needs the v1 dataset')", None, "needs the v1 dataset"),
+    (HEAD + "raise RuntimeError('memory 0.12345 0.67891')", None, "crash: RuntimeError"),
+    (HEAD + "assert None, 'loading 0.12345'", None, "crash: AssertionError"),
+    ("raise RuntimeError('0.12345')", None, "did not run to its end"),
+    ("x = 1", None, "did not run to its end"),
 ])
-def test_only_a_test_that_passed_counts_as_a_pass(space, monkeypatch, code, output, recorded, says):
-    problems = check(space, monkeypatch, code, output)
+def test_only_a_test_that_passed_counts_and_no_score_is_shown_or_saved(space, capfd, body, recorded, says):
+    problems = check(space, body)
     path = Path(space["CHECK"])
-    assert (json.loads(path.read_text())["passed"] if path.exists() else None) is recorded
+    saved = path.read_text() if path.exists() else ""
+    assert (json.loads(saved)["passed"] if saved else None) is recorded
     assert problems == [] if says is None else says in problems[0]
+    shown = "".join(capfd.readouterr()) + saved + "".join(problems)
+    assert "0.12345" not in shown and "0.67891" not in shown
 
 
-def test_a_recorded_failure_stays_a_failure(space, monkeypatch):
-    check(space, monkeypatch, 1, "FAILED tests/x.py::t - assert 0.1 == 0.2\n1 failed")
+def test_a_recorded_failure_stays_a_failure(space):
+    check(space, HEAD + "assert 0.1 == pytest.approx(0.2)")
     space["problems"].clear()
-    assert "does NOT give" in check(space, monkeypatch, 0, "1 passed")[0]
+    assert "does NOT give" in check(space, HEAD + "pass")[0]
 
 
-@pytest.mark.parametrize(("body", "starts"), [('{"passed": true}', True), ('{"passed": false}', False), (None, False), ("{", False)])
-def test_the_qwen_session_starts_only_after_a_passed_check(tmp_path, body, starts):
-    if body:
-        (tmp_path / "c.json").write_text(body)
-    text = re.search(r"^if SESSION == 'qwen':.*?(?=^os\.makedirs)", _cell("needed ="), re.DOTALL | re.MULTILINE)[0]
-    names = {"SESSION": "qwen", "CHECK": str(tmp_path / "c.json"), "json": json}
-    if starts:
-        exec(text, names)  # noqa: S102
-    else:
-        with pytest.raises(SystemExit, match="has not passed"):
+@pytest.mark.parametrize("change", [
+    {}, {"commit": "other"}, {"commit": None}, {"gpu": "NVIDIA L4"}, {"tests": 0}, {"tests": 2}, {"skipped": 1}, {"exit": 1}, {"tests": True},
+    {"passed": 1}, {"passed": False}, {"passed": "yes"}, {"more": 1}])
+def test_both_uses_of_a_recorded_check_take_only_this_commits_own_pass(space, change):
+    text = _gate()
+    path = Path(space["CHECK"])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({k: v for k, v in (PASS | change).items() if v is not None}))
+    for session in ("qwen", "qwen-check"):
+        names = {"SESSION": session, "CHECK": str(path), "COMMIT": "c" * 40, "json": json, "os": os, "re": re,
+                 "GPUS": {"qwen-check": "RTX PRO 6000"}}
+        if not change:
             exec(text, names)  # noqa: S102
+            assert names["read_check"]() is True
+        else:
+            with pytest.raises(SystemExit, match="not a valid check"):
+                exec(text + "\nread_check()", names)  # noqa: S102
+
+
+def test_the_qwen_session_does_not_start_without_a_check_or_after_a_failed_one(tmp_path):
+    text = _gate()
+    names = {"SESSION": "qwen", "CHECK": str(tmp_path / "c.json"), "COMMIT": "c" * 40, "json": json, "os": os, "re": re,
+             "GPUS": {"qwen-check": "RTX PRO 6000"}}
+    with pytest.raises(SystemExit, match="has not passed"):
+        exec(text, names)  # noqa: S102
+    (tmp_path / "c.json").write_text(json.dumps(PASS | {"passed": False, "exit": 1, "failures": 1}))
+    with pytest.raises(SystemExit, match="has not passed"):
+        exec(text, names)  # noqa: S102
+
+
+# --- saved pages belong to one run ---
+
+
+@pytest.fixture
+def crashed(space, monkeypatch):
+    """Four saved pages of WARD native, and a new VM. Gives the folder on Drive."""
+    go(space, stop_at=4, end="crash")
+    new_vm(space, monkeypatch)
+    return Path(space["OUT"], "partial", WARD)
+
+
+def refused(space, folder: Path, match: str) -> None:
+    before = {p: p.read_bytes() for p in Path().rglob("*") if p.is_file()}
+    with pytest.raises(SystemExit, match=match):
+        space["restore"](str(folder), RUN)
+    assert {p: p.read_bytes() for p in Path().rglob("*") if p.is_file()} == before
+
+
+def test_pages_of_another_run_are_not_restored_into_a_local_one(space, crashed):
+    Path(RUN).mkdir(parents=True)
+    Path(RUN, "run.json").write_text('{"mode": "screenshot-only"}')
+    refused(space, crashed, "two different runs")
+
+
+@pytest.mark.parametrize("how", ["of another run", "changed", "cut"])
+def test_a_file_of_saved_pages_that_is_not_this_runs_or_was_changed_is_refused(space, crashed, how):
+    chunk = next(crashed.glob("items-*.jsonl"))
+    if how == "of another run":  # both modes have the same page names, so only the header tells
+        (crashed / "run.json").write_text('{"mode": "screenshot-only"}')
+    elif how == "changed":
+        chunk.write_bytes(chunk.read_bytes().replace(b"p0", b"p9"))
+    else:
+        chunk.write_bytes(chunk.read_bytes()[:-5])
+    refused(space, crashed, "of another run, or changed")
+
+
+@pytest.mark.parametrize("where", ["on Drive", "here"])
+def test_two_different_results_of_one_page_are_refused(space, crashed, where):
+    line = b'{"id": "p0", "other": 1}\n'
+    if where == "on Drive":
+        first = {"run_sha256": hashlib.sha256((crashed / "run.json").read_bytes()).hexdigest(), "sha256": hashlib.sha256(line).hexdigest()}
+        (crashed / "items-1.jsonl").write_bytes(json.dumps(first).encode() + b"\n" + line)
+    else:
+        space["restore"](str(crashed), RUN)
+        Path(RUN, "items", hashlib.sha256(b"p0").hexdigest()[:32] + ".json").write_bytes(line)
+    refused(space, crashed, "two different results")
+
+
+def test_saved_pages_without_their_run_are_refused(space, crashed):
+    (crashed / "run.json").unlink()
+    refused(space, crashed, "without a run.json")
+
+
+def test_pages_are_not_saved_beside_those_of_another_run(space, crashed, capsys):
+    before = sorted(crashed.iterdir())
+    folder = Path(RUN)
+    (folder / "items").mkdir(parents=True)
+    (folder / "run.json").write_text('{"mode": "screenshot-only"}')
+    (folder / "items/a.json").write_text('{"id": "a"}\n')
+    log = Path("x.log")
+    log.write_text("")
+    assert "1 pages NOT on Drive" in space["save"]("x", RUN, str(crashed), set(), str(log))
+    assert [p for p in sorted(crashed.iterdir()) if p.name != "x.log"] == before and "x" in space["pending"]
+
+
+# --- a save that keeps failing, and a run that hangs ---
+
+
+def test_a_log_that_cannot_be_copied_does_not_keep_the_pages_from_drive(space, monkeypatch, capsys):
+    def broken(*args):
+        raise OSError("no")
+
+    monkeypatch.setitem(space, "save_log", broken)
+    go(space, stop_at=4, end="crash")
+    assert "the log NOT on Drive" in capsys.readouterr().out
+    assert len(space["restore"](f"{space['OUT']}/partial/{WARD}", RUN)) == 4
+
+
+@pytest.mark.parametrize("why", ["slow", "crash"])
+def test_a_save_that_still_fails_at_the_stop_is_said_and_can_be_tried_again(space, monkeypatch, capsys, why):
+    write_new = space["write_new"]
+
+    def broken(path, data):
+        raise OSError("Drive is away")
+
+    space["write_new"] = broken
+    problem = go(space, delay=0.1, limit=0.01) if why == "slow" else go(space, stop_at=4, end="crash")
+    space["problems"].append(problem)
+    out = capsys.readouterr().out
+    assert "NOT on Drive: do not disconnect" in out and "are on Drive" not in out + problem
+    assert "NOT on Drive yet: ward-0.8b native. Do not disconnect" in status(space, capsys)
+    space["write_new"] = write_new
+    out = status(space, capsys)
+    assert "NOT on Drive" not in out and "pages and the log are on Drive" in out and "NOT COMPLETE" in out
+    assert len(space["restore"](f"{space['OUT']}/partial/{WARD}", RUN)) == len(space["scored"](RUN)) >= 3
+
+
+def test_a_finished_run_that_cannot_be_copied_is_said_and_copied_later(space, monkeypatch):
+    rename = os.rename
+
+    def broken(a, b):
+        if "/runs/" in str(b):
+            raise OSError("Drive is away")
+        rename(a, b)
+
+    monkeypatch.setattr(os, "rename", broken)
+    assert "NOT copied to Drive" in go(space)
+    monkeypatch.setattr(os, "rename", rename)
+    Path("new.txt").unlink()
+    assert go(space) is None and not Path("new.txt").exists() and kept(space).is_dir()
+
+
+@pytest.mark.parametrize(("pages", "limits"), [(0, {"STARTUP": 1.0}), (2, {"STALL": 1.0})])
+def test_a_run_that_hangs_before_its_speed_is_known_is_stopped_and_saved(space, monkeypatch, pages, limits):
+    started, popen = [], subprocess.Popen
+    monkeypatch.setattr(subprocess, "Popen", lambda *a, **k: started.append(popen(*a, **k)) or started[-1])
+    space |= limits
+    assert "stopped, no new page for" in go(space, stop_at=pages, end="hang")
+    assert started[0].poll() is not None and not kept(space).exists()
+    new_vm(space, monkeypatch)
+    assert len(space["restore"](f"{space['OUT']}/partial/{WARD}", RUN)) == pages
+
+
+def test_the_real_limits_leave_room_for_loading_and_long_answers():
+    text = _cell("def calibrate(")
+    assert "STARTUP, STALL = 1800, 600" in text  # the slowest load in the pilots took 344 s
+
+
+def test_the_notebook_asks_the_script_and_stops_if_it_refuses(space, monkeypatch, tmp_path):
+    names = {}
+    text = re.search(r"^def check_run\(.*?(?=^def keep_run)", _cell("def calibrate("), re.DOTALL | re.MULTILINE)[0]
+    names |= {"subprocess": subprocess, "os": os, "json": json, "PY": [sys.executable, "-m"], "GPUS": {"ward": "L4"}, "SESSION": "ward"}
+    exec(text, names)  # noqa: S102
+    monkeypatch.chdir(REPO)
+    with pytest.raises(SystemExit, match=r"(?s)not a finished run of ward-0.8b native.*holds \[\]"):
+        names["check_run"](str(tmp_path / "none"), "ward-0.8b", "native")
 
 
 def test_the_page_file_name_is_the_runners(space, monkeypatch):

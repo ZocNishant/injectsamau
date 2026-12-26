@@ -2849,3 +2849,10 @@ Format:
   - **After a run that failed, the session's next run does not start.**
   - **The Qwen check uses the `ml` group,** which has the torch version of the committed v1 scores (2.15.0). The calibration uses `agent`, as the pilot did. So the check covers the adapter's code and weights, not the L4 or the `agent` packages.
   - **A skipped or crashed check records nothing;** a check that ran and did not match is recorded as failed, and the `qwen` session refuses to start.
+- **Review of #138 (on `83e92b8`: two P1, four P2), all fixed:**
+  - **Saved pages belong to one run (P1).** WARD's two modes have the same page names and input hashes, so a page of one could be restored into the other. Each file of saved pages now names the hash of its `run.json` and of its content. Restoring and saving compare the two `run.json` files first, and two different results of one page stop the session.
+  - **A finished run is checked for what it is (P1),** not only for its hashes: `scripts/check_calibration.py` compares the commit, GPU, row, slice, batch size, header and page ids with what this checkout would write, and counts the failures again. The notebook asks it before it skips, copies or reports a run.
+  - **The recorded Qwen check** must be of this commit, from a G4, with exactly one test that passed. Both sessions use the same reader.
+  - **No score is shown or saved:** pytest's output is not printed; the notebook gives the counts and the kind of failure. Also fixed: pytest cuts its summary line at 80 characters, so a real mismatch would have been reported as a check that did not run. The result is now read from pytest's XML report.
+  - **Pages and log are saved independently,** and the notebook says what is not on Drive. The status cell tries it again.
+  - **A run that gives no page for 30 minutes at the start, or 10 minutes later, is stopped.** The slowest model load in the pilots took 344 s. A Drive call that never returns would still hold up the notebook itself; this is not handled.
