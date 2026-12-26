@@ -130,8 +130,12 @@ def space(tmp_path, monkeypatch):
     return names
 
 
-def go(space, stop_at=99, delay=0.0, end="finish", limit=5.0):
+def fake(space, stop_at=99, delay=0.0, end="finish") -> None:
     space["PY"] = [sys.executable, str(Path(space["OUT"]).parent / "fake.py"), str(space["PAGES"]), str(stop_at), str(delay), end]
+
+
+def go(space, stop_at=99, delay=0.0, end="finish", limit=5.0):
+    fake(space, stop_at, delay, end)
     return space["calibrate"]("ward-0.8b", "native", limit, 2.73)
 
 
@@ -227,8 +231,86 @@ def test_a_run_on_drive_that_is_not_whole_is_never_taken_for_finished(space, how
 
 
 def status(space, capsys) -> str:
-    exec(_cell("status = list(problems)"), space)  # noqa: S102
+    exec(_cell("status, only_here ="), space)  # noqa: S102
     return capsys.readouterr().out
+
+
+def last_line(out: str) -> str:
+    return out.strip().splitlines()[-1]
+
+
+def run_cell(space, **kw) -> None:
+    """The notebook's own cell that starts the runs, with the fake runner."""
+    fake(space, **kw)
+    Path("configs/phase2").mkdir(parents=True, exist_ok=True)
+    Path("configs/phase2/bench.json").write_text('{"units_per_hour": {"L4": 2.73}}')
+    exec(_cell("L4_RATE ="), space)  # noqa: S102
+
+
+@pytest.mark.parametrize("retry", ["section 4", "sections 3 and 4"])
+def test_a_failed_copy_of_a_finished_run_is_retried_and_then_forgotten(space, monkeypatch, capsys, retry):
+    rename = os.rename
+
+    def broken(a, b):
+        if "/runs/" in str(b):
+            raise OSError("Drive is away")
+        rename(a, b)
+
+    monkeypatch.setattr(os, "rename", broken)
+    run_cell(space)
+    out = status(space, capsys)
+    assert out.count("NOT copied to Drive") == 1 and "NOT COMPLETE" in out
+    assert last_line(out).startswith("DO NOT end the session") and "disconnect the runtime" not in out
+    monkeypatch.setattr(os, "rename", rename)
+    if retry != "section 4":
+        run_cell(space)
+    out = status(space, capsys)
+    assert "\nCOMPLETE: session ward" in out and "NOT" not in out and last_line(out).endswith("disconnect the runtime.")
+
+
+def test_a_crash_is_forgotten_once_the_run_is_finished(space, capsys):
+    run_cell(space, stop_at=4, end="crash")
+    out = status(space, capsys)
+    assert "NOT COMPLETE:\nexit 1: ward-0.8b native" in out and last_line(out).endswith("disconnect the runtime.")
+    run_cell(space)
+    out = status(space, capsys)
+    assert "\nCOMPLETE: session ward" in out and "exit 1" not in out
+
+
+def test_the_qwen_problem_and_an_unsaved_page_survive_a_new_start_of_the_runs(space, monkeypatch, capsys):
+    space["problems"].append("from section 2")
+    monkeypatch.setitem(space, "save_log", lambda *a: (_ for _ in ()).throw(OSError("no")))
+    run_cell(space)
+    run_cell(space)
+    out = status(space, capsys)
+    assert "from section 2" in out and "NOT on Drive: the log of ward-0.8b native" in out
+    assert last_line(out).startswith("DO NOT end the session")
+
+
+def test_running_the_cell_of_functions_again_forgets_nothing(space):
+    space["pending"]["x"], space["started"]["x"], space["failed"]["x"] = 1, 2, 3
+    exec(_cell("def calibrate("), space)  # noqa: S102
+    assert (space["pending"], space["started"], space["failed"]) == ({"x": 1}, {"x": 2}, {"x": 3})
+
+
+def test_a_save_that_was_interrupted_is_made_up_for_by_the_status(space, monkeypatch, capsys):
+    def interrupted(*args):
+        raise KeyboardInterrupt
+
+    save = space["save"]
+    space["save"] = interrupted
+    with pytest.raises(KeyboardInterrupt):
+        go(space, stop_at=4, end="crash")
+    space["save"] = save
+    assert "4 pages and the log are on Drive" in status(space, capsys)
+
+
+def test_the_qwen_check_session_is_complete_only_with_a_recorded_pass(space, capsys):
+    space |= {"SESSION": "qwen-check", "RUNS": {"qwen-check": []}}
+    assert "NOT COMPLETE:\nno recorded pass" in status(space, capsys)
+    Path(space["OUT"]).mkdir(parents=True, exist_ok=True)
+    Path(space["CHECK"]).write_text(json.dumps(PASS))
+    assert status(space, capsys).startswith("COMPLETE: session qwen-check\n")
 
 
 def test_complete_needs_every_run_of_the_session(space, capsys):
@@ -408,13 +490,15 @@ def test_a_save_that_still_fails_at_the_stop_is_said_and_can_be_tried_again(spac
 
     space["write_new"] = broken
     problem = go(space, delay=0.1, limit=0.01) if why == "slow" else go(space, stop_at=4, end="crash")
-    space["problems"].append(problem)
+    space["failed"]["ward-0.8b native"] = problem
     out = capsys.readouterr().out
     assert "NOT on Drive: do not disconnect" in out and "are on Drive" not in out + problem
-    assert "NOT on Drive yet: ward-0.8b native. Do not disconnect" in status(space, capsys)
+    out = status(space, capsys)
+    assert "NOT on Drive: " in out and last_line(out).startswith("DO NOT end the session") and "disconnect the runtime" not in out
     space["write_new"] = write_new
     out = status(space, capsys)
-    assert "NOT on Drive" not in out and "pages and the log are on Drive" in out and "NOT COMPLETE" in out
+    assert "NOT on Drive" not in out and "pages and the log are on Drive" in out and problem in out[out.index("NOT COMPLETE"):]
+    assert last_line(out).endswith("disconnect the runtime.")
     assert len(space["restore"](f"{space['OUT']}/partial/{WARD}", RUN)) == len(space["scored"](RUN)) >= 3
 
 

@@ -2856,3 +2856,7 @@ Format:
   - **No score is shown or saved:** pytest's output is not printed; the notebook gives the counts and the kind of failure. Also fixed: pytest cuts its summary line at 80 characters, so a real mismatch would have been reported as a check that did not run. The result is now read from pytest's XML report.
   - **Pages and log are saved independently,** and the notebook says what is not on Drive. The status cell tries it again.
   - **A run that gives no page for 30 minutes at the start, or 10 minutes later, is stopped.** The slowest model load in the pilots took 344 s. A Drive call that never returns would still hold up the notebook itself; this is not handled.
+- **Re-check of #138 (on `335ddef`: no P1, two P2), both fixed:**
+  - **The status cell says to disconnect only when nothing is only on this VM.** Before, that line came after every status.
+  - **A solved problem is no longer listed.** The cell first saves again what is missing, then looks at Drive. Problems of the runs are kept apart from that of the Qwen check, and each ends with a new start of its run or with its result on Drive.
+  - **Also fixed:** `qwen-check` could have ended with `COMPLETE` if its record could not be written; it now needs the recorded pass.
