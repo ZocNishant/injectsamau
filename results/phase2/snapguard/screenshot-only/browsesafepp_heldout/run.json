@@ -1,0 +1,32 @@
+{
+ "command": "calibrate",
+ "baseline": "snapguard",
+ "model_revision": "SnapGuard-anoy-7094, last updated 2026-04-02",
+ "weights_sha256": "7a53edaa38de31f098f9da27d877fa2592b4dd5d49d50a92c6cf10df747820a7",
+ "input_mode": "screenshot-only",
+ "adapter_config_sha256": "391bff384c3f88346eb7d282f4b10a5098f1fc0a390ccfa0e8fb41b1f23f259a",
+ "set": "browsesafepp_heldout",
+ "portion": "slice",
+ "subset": false,
+ "set_manifest_sha256": "f5364eb8878e2e519fcb90a04ed3e52c08b2736a295b993178d3c79563c81742",
+ "split_sha256": "bc4274db2adf22b5dacda883147c9a788cecc397b666bce31f817ec9984d9806",
+ "thresholds_sha256": null,
+ "n_items": 2000,
+ "batch_size": 8,
+ "scored_with": null,
+ "git_commit": "87b99da8c8fcf554cbaaf71eb611b288c3158bbe",
+ "gpu": "cpu",
+ "versions": {
+  "python": "3.11.15",
+  "pillow": "13.0.0",
+  "torch": "2.15.0",
+  "transformers": "5.25.1",
+  "tokenizers": "0.23.3",
+  "onnxruntime": "1.32.0",
+  "rapidocr": "3.10.0",
+  "opencv-python-headless": "5.1.0.95",
+  "pytesseract": "0.3.13",
+  "tesseract": "tesseract 5.5.5"
+ },
+ "bench_config_sha256": "76d9db1bf66ee14d396f1ef367c3deefcdce54d80a878f7ccdcaaa77e7526c5e"
+}
