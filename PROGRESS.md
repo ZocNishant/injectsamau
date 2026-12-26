@@ -1111,3 +1111,12 @@ Format:
 - **Decided by the human (2026-12-26):** WARD (both modes) and the Qwen judge run on the L4; WebAgentGuard is deferred, not dropped, and the table reads "not scored at full scale (budget)" for it. Spec, ROADMAP, DECISIONS and the results table changed for it.
 - **Next:** the human or the advisor reads the diff from `d447007` to the head and notes it in a PR comment; `gh pr checks` green on the head; merge. Then follow-up 10: calibration of WARD (both modes) and the Qwen judge on the L4, and of the three Mac rows.
 - **Blockers:** None for the merge. Before #125: whether WARD's BrowseSafe++ test run is kept.
+
+## PR #138 — issue-137-calibrate-notebook — 2026-12-26
+- **Done:** Phase 2 follow-up 10, part 1: `notebooks/phase2_calibrate_colab.ipynb`, pinned, with three sessions: `ward` (L4), `qwen-check` (G4) and `qwen` (L4). It saves scored pages to Drive every 10 minutes, resumes, stops a run that is far slower than its pilot, and ends with `COMPLETE` or `NOT COMPLETE`. No change in `src/`. The plan and the choices are in DECISIONS.
+- **Review (on `83e92b8`): two P1, four P2, all fixed.** Details in DECISIONS. New: `scripts/check_calibration.py`, which checks a finished run against this checkout. Lesson 12 extended.
+- **Re-check (on `335ddef`): no P1, two P2, both fixed:** the status cell's last line and its list of problems. Details in DECISIONS.
+- **Not tested:** the notebook has not run on Colab. Its functions are tested with a fake runner on the Mac and in CI.
+- **Running on the Mac meanwhile:** SnapGuard's calibration, in a worktree at `87b99da`. Its result goes into the results PR.
+- **Next:** the human or the advisor reads the diff from `335ddef` to the head and notes it in a PR comment; `gh pr checks` green on the head; merge. Then session `ward`, then `qwen-check`, then `qwen`, all with the merge commit.
+- **Blockers:** None.

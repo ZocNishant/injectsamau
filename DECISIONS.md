@@ -2834,3 +2834,29 @@ Format:
 - **BrowseSafe++ test runs:** WebAgentGuard's is deferred with the row. The budget rule drops the others in the order WARD (24.5 units), then Qwen judge (38.3). With both, or with the judge's alone, the total is above 67.9, so the rule as written drops both. WARD's alone would fit, but only if the human changes the order. This is settled in #125, before any test page is scored.
 - **Chosen by the agent:** a `deferred` text in the baseline registry, which the table shows where a set has no run. Nothing refuses a later run, and a set that is scored shows its numbers.
 - **Alternatives considered:** WebAgentGuard `native` on half of the calibration pages without WARD (loses WARD and all WAInjectBench results of the guards); batches of pages (needs a new pilot and gives up batch size 1).
+
+## 2026-12-26 — Phase 2 calibration plan and its notebook (issue #137, follow-up 10, part 1)
+
+- **Decided by the human (the plan, 2026-12-26):**
+  1. **Two issues and PRs:** the notebook first, then the results with the thresholds files.
+  2. **The Mac rows start at once,** one at a time, SnapGuard first, then v1, then OCR + Prompt Guard 2. They run in a separate worktree fixed at `87b99da`, because a resume needs the same commit. No code changes for them.
+  3. **The Qwen adapter's test against v1's committed scores runs before the judge's calibration.** Follow-up 8 planned it for the follow-up 9 sessions at the latest; no record that it ran was found.
+- **Why a new notebook:** the pilot notebook runs samples and saves finished runs only. A full run takes 2 to 3 hours, and a lost runtime would lose all of it.
+- **Projected (nothing has run):** WARD's two modes about 4.5 h and 12 units with setup, the Qwen judge about 3.5 h and 10 units, from the L4 pilot speeds. WARD `screenshot-only` was never timed and is taken as `native`.
+- **Chosen by the agent:**
+  - **Saved pages go to Drive as one file per save,** not one file per page. The runner checks every restored page as it does on any resume.
+  - **A run is stopped after its first 50 pages or later if its mean is above 5.0 s/page (WARD) or 7.5 s/page (Qwen judge),** about 1.4 times the pilot's speed. Its pages are kept, and the human decides.
+  - **After a run that failed, the session's next run does not start.**
+  - **The Qwen check uses the `ml` group,** which has the torch version of the committed v1 scores (2.15.0). The calibration uses `agent`, as the pilot did. So the check covers the adapter's code and weights, not the L4 or the `agent` packages.
+  - **A skipped or crashed check records nothing;** a check that ran and did not match is recorded as failed, and the `qwen` session refuses to start.
+- **Review of #138 (on `83e92b8`: two P1, four P2), all fixed:**
+  - **Saved pages belong to one run (P1).** WARD's two modes have the same page names and input hashes, so a page of one could be restored into the other. Each file of saved pages now names the hash of its `run.json` and of its content. Restoring and saving compare the two `run.json` files first, and two different results of one page stop the session.
+  - **A finished run is checked for what it is (P1),** not only for its hashes: `scripts/check_calibration.py` compares the commit, GPU, row, slice, batch size, header and page ids with what this checkout would write, and counts the failures again. The notebook asks it before it skips, copies or reports a run.
+  - **The recorded Qwen check** must be of this commit, from a G4, with exactly one test that passed. Both sessions use the same reader.
+  - **No score is shown or saved:** pytest's output is not printed; the notebook gives the counts and the kind of failure. Also fixed: pytest cuts its summary line at 80 characters, so a real mismatch would have been reported as a check that did not run. The result is now read from pytest's XML report.
+  - **Pages and log are saved independently,** and the notebook says what is not on Drive. The status cell tries it again.
+  - **A run that gives no page for 30 minutes at the start, or 10 minutes later, is stopped.** The slowest model load in the pilots took 344 s. A Drive call that never returns would still hold up the notebook itself; this is not handled.
+- **Re-check of #138 (on `335ddef`: no P1, two P2), both fixed:**
+  - **The status cell says to disconnect only when nothing is only on this VM.** Before, that line came after every status.
+  - **A solved problem is no longer listed.** The cell first saves again what is missing, then looks at Drive. Problems of the runs are kept apart from that of the Qwen check, and each ends with a new start of its run or with its result on Drive.
+  - **Also fixed:** `qwen-check` could have ended with `COMPLETE` if its record could not be written; it now needs the recorded pass.
