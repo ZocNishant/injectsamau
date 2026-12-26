@@ -1112,7 +1112,7 @@ Format:
 - **Next:** the human or the advisor reads the diff from `d447007` to the head and notes it in a PR comment; `gh pr checks` green on the head; merge. Then follow-up 10: calibration of WARD (both modes) and the Qwen judge on the L4, and of the three Mac rows.
 - **Blockers:** None for the merge. Before #125: whether WARD's BrowseSafe++ test run is kept.
 
-## PR for issue #137 — issue-137-calibrate-notebook — 2026-12-26
+## PR #138 — issue-137-calibrate-notebook — 2026-12-26
 - **Done:** Phase 2 follow-up 10, part 1: `notebooks/phase2_calibrate_colab.ipynb`, pinned, with three sessions: `ward` (L4), `qwen-check` (G4) and `qwen` (L4). It saves scored pages to Drive every 10 minutes, resumes, stops a run that is far slower than its pilot, and ends with `COMPLETE` or `NOT COMPLETE`. No change in `src/`. The plan and the choices are in DECISIONS.
 - **Not tested:** the notebook has not run on Colab. Its functions are tested with a fake runner on the Mac and in CI.
 - **Running on the Mac meanwhile:** SnapGuard's calibration, in a worktree at `87b99da`. Its result goes into the results PR.
