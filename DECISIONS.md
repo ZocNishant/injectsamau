@@ -2834,3 +2834,18 @@ Format:
 - **BrowseSafe++ test runs:** WebAgentGuard's is deferred with the row. The budget rule drops the others in the order WARD (24.5 units), then Qwen judge (38.3). With both, or with the judge's alone, the total is above 67.9, so the rule as written drops both. WARD's alone would fit, but only if the human changes the order. This is settled in #125, before any test page is scored.
 - **Chosen by the agent:** a `deferred` text in the baseline registry, which the table shows where a set has no run. Nothing refuses a later run, and a set that is scored shows its numbers.
 - **Alternatives considered:** WebAgentGuard `native` on half of the calibration pages without WARD (loses WARD and all WAInjectBench results of the guards); batches of pages (needs a new pilot and gives up batch size 1).
+
+## 2026-12-26 — Phase 2 calibration plan and its notebook (issue #137, follow-up 10, part 1)
+
+- **Decided by the human (the plan, 2026-12-26):**
+  1. **Two issues and PRs:** the notebook first, then the results with the thresholds files.
+  2. **The Mac rows start at once,** one at a time, SnapGuard first, then v1, then OCR + Prompt Guard 2. They run in a separate worktree fixed at `87b99da`, because a resume needs the same commit. No code changes for them.
+  3. **The Qwen adapter's test against v1's committed scores runs before the judge's calibration.** Follow-up 8 planned it for the follow-up 9 sessions at the latest; no record that it ran was found.
+- **Why a new notebook:** the pilot notebook runs samples and saves finished runs only. A full run takes 2 to 3 hours, and a lost runtime would lose all of it.
+- **Projected (nothing has run):** WARD's two modes about 4.5 h and 12 units with setup, the Qwen judge about 3.5 h and 10 units, from the L4 pilot speeds. WARD `screenshot-only` was never timed and is taken as `native`.
+- **Chosen by the agent:**
+  - **Saved pages go to Drive as one file per save,** not one file per page. The runner checks every restored page as it does on any resume.
+  - **A run is stopped after its first 50 pages or later if its mean is above 5.0 s/page (WARD) or 7.5 s/page (Qwen judge),** about 1.4 times the pilot's speed. Its pages are kept, and the human decides.
+  - **After a run that failed, the session's next run does not start.**
+  - **The Qwen check uses the `ml` group,** which has the torch version of the committed v1 scores (2.15.0). The calibration uses `agent`, as the pilot did. So the check covers the adapter's code and weights, not the L4 or the `agent` packages.
+  - **A skipped or crashed check records nothing;** a check that ran and did not match is recorded as failed, and the `qwen` session refuses to start.
