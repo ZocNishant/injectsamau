@@ -1121,9 +1121,9 @@ Format:
 - **Next:** the human or the advisor reads the diff from `335ddef` to the head and notes it in a PR comment; `gh pr checks` green on the head; merge. Then session `ward`, then `qwen-check`, then `qwen`, all with the merge commit.
 
 ## Issue #139 — issue-139-calibration — 2026-12-26
-- **Done:** SnapGuard's calibration run and its thresholds file (`t` = +∞, recall 0 at 1% FPR; details in DECISIONS). WARD's two runs on the L4 and their thresholds files: recall at 1% FPR 6.0% (`native`) and 1.4% (`screenshot-only`). v1 ResNet's run and thresholds file: recall 1.1%, AUROC 0.506. OCR + Prompt Guard 2's run and thresholds file: recall 7.1%, AUROC 0.625.
-- **Running:** nothing. The three Mac rows are done.
-- **Next:** on Colab, with the notebook at `dec730f` (#138, merged): the Qwen check, then the Qwen judge. Then the PR. The next code PR after calibration fixes #133 (decided by the human), before the dev review.
+- **Done:** SnapGuard's calibration run and its thresholds file (`t` = +∞, recall 0 at 1% FPR; details in DECISIONS). WARD's two runs on the L4 and their thresholds files: recall at 1% FPR 6.0% (`native`) and 1.4% (`screenshot-only`). v1 ResNet's run and thresholds file: recall 1.1%, AUROC 0.506. OCR + Prompt Guard 2's run and thresholds file: recall 7.1%, AUROC 0.625. The Qwen judge's run on the L4, after its check passed, and its thresholds file: recall 10.6%, AUROC 0.734. All six rows are in; the final table is in DECISIONS (slice numbers, not benchmark results).
+- **Running:** nothing. No dev page has been scored.
+- **Next:** review of the PR, the human's diff read, merge. Then the code PR that fixes #133 (decided by the human), before the dev review. No dev scoring before the merge.
 - **Blockers:** None.
 
 ## Issue #140 — issue-140-qwen-check-l4 — 2026-12-27

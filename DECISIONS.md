@@ -2911,3 +2911,24 @@ Format:
 - **v1 ResNet does not tell the slice's attack pages from its control pages.** `t` = 0.983046, FPR 1.0% (10 of 1,000), recall 1.1% (11 of 1,000, Wilson 95% interval 0.6% to 2.0%), AUROC 0.506. Run of 2026-12-26 at `87b99da`, on the Mac's CPU: 2,000 pages, 0 failed, 7 h 9 min, partly on battery.
 - **OCR + Prompt Guard 2 has a threshold, with little recall.** `t` = 0.999371, FPR 1.0% (10 of 1,000), recall 7.1% (71 of 1,000, Wilson 95% interval 5.7% to 8.9%), AUROC 0.625. Run of 2026-12-27 at `87b99da`, on the Mac's CPU: 2,000 pages, 0 failed, 9 h 11 min.
   - **Observation:** most control pages score high too. Their median is 0.951, that of the attack pages 0.989, and at a score of 0.5 or more it flags 697 control and 822 attack pages. The page's score is the highest of its tiles' scores, so a tall page has more chances of a high one; how much of this that explains was not measured.
+- **The Qwen3-VL-4B judge has a threshold, with little recall.** `t` = 0.939913 (P(Yes); a Yes − No margin of 2.75), FPR 1.0% (10 of 1,000), recall 10.6% (106 of 1,000, Wilson 95% interval 8.8% to 12.7%), AUROC 0.734. Colab session of 2026-12-27 at `4888702`, one L4, one page at a time: 2,000 pages, 0 failed, 2 h 36 min of scoring, 4.67 s/page.
+  - **At its own Yes/No cutoff** (P(Yes) ≥ 0.5), it flags 20 control pages (2.0%, Wilson 95% interval 1.3% to 3.1%) and 178 attack pages (17.8%, 15.6% to 20.3%), each of 1,000. So it answers No on most attack pages, and the 1% limit is not the main reason for the low recall.
+  - **The Qwen check passed before it** on the same commit and an L4, with the tolerance of issue #140.
+  - **Units:** 98.72 → 90.45 (8.27) for this session. The balance after the WARD session was 99.42, so the check took about 0.70, if nothing else used units in between.
+
+### Final table of the calibration: six rows, 1,000 control and 1,000 attack pages of the held-out slice
+
+**These are slice numbers, not benchmark results.** The slice sets the thresholds: each row's recall is measured on the same pages that chose its `t`, so it says nothing about other pages. Results come only from the evaluation sets, with these thresholds unchanged. No dev page has been scored.
+
+| Row | Mode | `t` | FPR | Recall (Wilson 95%) | AUROC | Failed: control, attack | Machine, commit | Scoring time | Units |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Qwen3-VL-4B judge | `screenshot-only` | 0.939913 | 1.0% | 10.6% (8.8% to 12.7%) | 0.734 | 0, 0 | L4, `4888702` | 2 h 36 min, 4.67 s/page | 8.27, and about 0.70 for its check |
+| OCR + Prompt Guard 2 | `screenshot-only` | 0.999371 | 1.0% | 7.1% (5.7% to 8.9%) | 0.625 | 0, 0 | Mac CPU, `87b99da` | 9 h 11 min, 16.52 s/page | 0 |
+| WARD | `native` | 23.250001 | 1.0% | 6.0% (4.7% to 7.6%) | 0.775 | 3, 14 | L4, `dec730f` | 1 h 43 min, 3.08 s/page | 10.50 for both modes |
+| WARD | `screenshot-only` | 23.750000 | 1.0% | 1.4% (0.8% to 2.3%) | 0.746 | 6, 14 | L4, `dec730f` | 1 h 27 min, 2.60 s/page | in the row above |
+| v1 ResNet | `screenshot-only` | 0.983046 | 1.0% | 1.1% (0.6% to 2.0%) | 0.506 | 0, 0 | Mac CPU, `87b99da` | 7 h 9 min, 12.87 s/page | 0 |
+| SnapGuard | `screenshot-only` | +∞ | 0% | 0% (0% to 0.4%) | 0.562 | 0, 0 | Mac CPU, `87b99da` | 2 h 23 min, 4.28 s/page | 0 |
+
+- **How to read it:** failed control pages count as flagged in the FPR, and failed pages as wrong in the AUROC. SnapGuard's AUROC comes from answers of 0 or 1 only. Scoring time leaves out loading and setup; units include them. The Mac's times are not a speed comparison: v1 ran partly on battery.
+- **Units in all:** 109.92 → 90.45, 19.47 for the three Colab sessions.
+- **No stop rule was hit** except SnapGuard's infinite `t`, which the human decided to keep. No baseline was changed because of its result.
