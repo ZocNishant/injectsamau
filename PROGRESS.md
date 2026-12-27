@@ -1120,3 +1120,9 @@ Format:
 - **Running on the Mac meanwhile:** SnapGuard's calibration, in a worktree at `87b99da`. Its result goes into the results PR.
 - **Next:** the human or the advisor reads the diff from `335ddef` to the head and notes it in a PR comment; `gh pr checks` green on the head; merge. Then session `ward`, then `qwen-check`, then `qwen`, all with the merge commit.
 - **Blockers:** None.
+
+## Issue #140 — issue-140-qwen-check-l4 — 2026-12-27
+- **Done:** the Qwen check runs on the L4 with the calibration's packages, on the same ten v1 pages, with a tolerance (rule, evidence and costs in DECISIONS). On the G4 it stays exact.
+- **Not tested:** the check itself has not run on any GPU, and the changed notebook has not run on Colab.
+- **Next:** the human decides on the GPU and the tolerance; review; merge. Then sessions `qwen-check` and `qwen` on the L4, both with the merge commit.
+- **Blockers:** the human's decision.

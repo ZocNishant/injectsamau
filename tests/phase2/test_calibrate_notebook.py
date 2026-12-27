@@ -97,7 +97,7 @@ def test_the_sessions_calibrate_every_generative_row_that_is_not_deferred_and_no
     space = first_cell("ward")
     planned = [(b, m) for runs in space["RUNS"].values() for b, m, _ in runs]
     assert sorted(planned) == sorted((n, m) for n, row in REGISTRY.items() if row.vlm and not row.deferred for m in row.modes)
-    assert space["RUNS"].keys() == space["GPUS"].keys() and space["GPUS"] == {"ward": "L4", "qwen-check": "RTX PRO 6000", "qwen": "L4"}
+    assert space["RUNS"].keys() == space["GPUS"].keys() and space["GPUS"] == {"ward": "L4", "qwen-check": "L4", "qwen": "L4"}
     code = "\n".join(_cells())
     assert code.count("'calibrate', '--baseline'") == 1
     for forbidden in ("'evaluate'", "'thresholds'", "--subset", "--batch-size", "--final", "phase2-final", "rmtree", "dirs_exist_ok", '"score"'):
@@ -120,7 +120,7 @@ def space(tmp_path, monkeypatch):
     names = {"json": json, "os": os, "re": re, "subprocess": subprocess, "time": time, "COMMIT": "c" * 40, "SESSION": "ward", "name": "GPU",
              "OUT": str(tmp_path / "drive"), "CHECK": str(tmp_path / "drive/qwen-check.json"), "DRIVE": "drive", "LOCAL": "slice",
              "START": time.time(), "RUNS": {"ward": [("ward-0.8b", "native", 5.0)]}}
-    names["GPUS"] = {"ward": "L4", "qwen-check": "RTX PRO 6000", "qwen": "L4"}
+    names["GPUS"] = {"ward": "L4", "qwen-check": "L4", "qwen": "L4"}
     exec(_gate(), names)  # noqa: S102
     exec(_cell("def qwen_check("), names)  # noqa: S102
     # its logs go to /content on Colab
@@ -329,7 +329,7 @@ def test_a_run_with_too_many_failed_pages_is_named(space, capsys):
 
 # --- the Qwen check, with a real pytest run of a small test in place of the adapter's ---
 
-PASS = {"passed": True, "commit": "c" * 40, "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition", "exit": 0, "tests": 1, "failures": 0,
+PASS = {"passed": True, "commit": "c" * 40, "gpu": "NVIDIA L4", "exit": 0, "tests": 1, "failures": 0,
         "errors": 0, "skipped": 0}
 HEAD = "import pytest\ndef test_x():\n    "
 
@@ -348,9 +348,20 @@ def test_the_check_that_it_names_exists():
     assert "'the_real_judge_gives_v1s_committed_scores'" in _cell("def qwen_check(")
 
 
+def test_the_qwen_check_runs_what_the_calibration_runs():
+    space = first_cell("qwen-check")
+    assert space["GPUS"]["qwen-check"] == space["GPUS"]["qwen"]
+    assert "run('uv', 'sync', '--locked', '--group', 'agent')" in _cell("'uv', 'sync'")
+    # `agent` has no timm, so a test marked `ml` would be skipped there, and the check would never pass
+    text = (REPO / "tests/phase2/test_bench_adapters.py").read_text(encoding="utf-8")
+    marks = text.split("def test_the_real_judge_gives_v1s_committed_scores(")[0].rsplit("\n\n", 1)[1]
+    assert "mark.slow" in marks and "mark.ml" not in marks
+
+
 @pytest.mark.parametrize(("body", "recorded", "says"), [
     (HEAD + "assert 0.12345 == pytest.approx(0.12345, abs=1e-4)", True, None),
     (HEAD + "assert 0.12345 == pytest.approx(0.67891, abs=1e-4)", False, "does NOT give"),
+    (HEAD + "verdict = 'different'\n    assert verdict == 'same'", False, "does NOT give"),
     (HEAD + "pytest.skip('needs the v1 dataset')", None, "needs the v1 dataset"),
     (HEAD + "raise RuntimeError('memory 0.12345 0.67891')", None, "crash: RuntimeError"),
     (HEAD + "assert None, 'loading 0.12345'", None, "crash: AssertionError"),
@@ -374,7 +385,7 @@ def test_a_recorded_failure_stays_a_failure(space):
 
 
 @pytest.mark.parametrize("change", [
-    {}, {"commit": "other"}, {"commit": None}, {"gpu": "NVIDIA L4"}, {"tests": 0}, {"tests": 2}, {"skipped": 1}, {"exit": 1}, {"tests": True},
+    {}, {"commit": "other"}, {"commit": None}, {"gpu": "NVIDIA A100-SXM4-80GB"}, {"tests": 0}, {"tests": 2}, {"skipped": 1}, {"exit": 1}, {"tests": True},
     {"passed": 1}, {"passed": False}, {"passed": "yes"}, {"more": 1}])
 def test_both_uses_of_a_recorded_check_take_only_this_commits_own_pass(space, change):
     text = _gate()
@@ -383,7 +394,7 @@ def test_both_uses_of_a_recorded_check_take_only_this_commits_own_pass(space, ch
     path.write_text(json.dumps({k: v for k, v in (PASS | change).items() if v is not None}))
     for session in ("qwen", "qwen-check"):
         names = {"SESSION": session, "CHECK": str(path), "COMMIT": "c" * 40, "json": json, "os": os, "re": re,
-                 "GPUS": {"qwen-check": "RTX PRO 6000"}}
+                 "GPUS": {"qwen-check": "L4"}}
         if not change:
             exec(text, names)  # noqa: S102
             assert names["read_check"]() is True
@@ -395,7 +406,7 @@ def test_both_uses_of_a_recorded_check_take_only_this_commits_own_pass(space, ch
 def test_the_qwen_session_does_not_start_without_a_check_or_after_a_failed_one(tmp_path):
     text = _gate()
     names = {"SESSION": "qwen", "CHECK": str(tmp_path / "c.json"), "COMMIT": "c" * 40, "json": json, "os": os, "re": re,
-             "GPUS": {"qwen-check": "RTX PRO 6000"}}
+             "GPUS": {"qwen-check": "L4"}}
     with pytest.raises(SystemExit, match="has not passed"):
         exec(text, names)  # noqa: S102
     (tmp_path / "c.json").write_text(json.dumps(PASS | {"passed": False, "exit": 1, "failures": 1}))

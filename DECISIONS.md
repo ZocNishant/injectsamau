@@ -2860,3 +2860,31 @@ Format:
   - **The status cell says to disconnect only when nothing is only on this VM.** Before, that line came after every status.
   - **A solved problem is no longer listed.** The cell first saves again what is missing, then looks at Drive. Problems of the runs are kept apart from that of the Qwen check, and each ends with a new start of its run or with its result on Drive.
   - **Also fixed:** `qwen-check` could have ended with `COMPLETE` if its record could not be written; it now needs the recorded pass.
+
+## 2026-12-27 — The Qwen check on the calibration's GPU, with a tolerance (issue #140)
+
+**Proposed by the agent; the human decides by merging. No Colab run before that.**
+
+- **Why:** Colab's G4 is not available. The check of #138 needs it, because it compares with v1's committed scores exactly (0.0001).
+- **What:** the same first ten v1 val pages, on the L4 with the `agent` packages, which is what the calibration runs. On the G4 the test stays exact.
+- **The rule** is on the margin, logit(Yes) − logit(No), which moves in steps of 0.25: **every page within 1.5 of the committed margin, and at least 8 of the 10 within 0.5.**
+- **Where the numbers come from:** the judge's 100 pilot pages, scored on an L4 (`2671ce8`) and an A100 (`1b8f99d`). 64 margins are equal, 90 within 0.25, 97 within 0.5, 99 within 0.75, and the largest difference is 1.5. No label differs. The mean signed difference is 0.005.
+- **Labels are not compared on all ten pages.** Three committed margins are at most 1.5 from zero (1.25, −1.5, −0.25), so the GPU alone can turn them. If differences like the pilot's are drawn at random, "all ten labels equal" refuses a correct adapter in 19% of checks (31% with those of the shortest third of the pages). For the other seven pages the 1.5 already forces the same label.
+- **A correct adapter is refused** in 0.3% of checks by the same simulation, 5.5% with the shortest third. The v1 pages (1280×800) are nearer to that third.
+- **A wrong model is refused:** Qwen3-VL-8B's committed scores, same prompt and pages, fail on each of the 135 blocks of ten val pages (a test). **A small error can pass:** in the simulation a shift of 0.25 on every page passes in 94% of checks, 0.5 in 70%, 0.75 in almost none.
+- **Earlier evidence for the G4 against an A100:** v2's bridge on all 1,350 val pages, Spearman 0.996, AUROC −0.0017 (`results/v2-distill/teacher/bridge.json`). It has no scores per page.
+- **Not measured:** the L4 against the G4, and torch 2.14 (`agent`) against 2.15 (v1's scores). Both count against the tolerance.
+- **If it fails, nothing is calibrated and the cause is looked for.** The tolerance is not widened after a result.
+- **Also changed:** the test is no longer marked `ml`. `agent` has no `timm`, so the test would have been skipped on the calibration's packages.
+- **GPU for the Qwen row, projected in units** (pilot speeds; dev pages 1.1 to 1.7 s on the L4, not measured, and 3.05 times as fast on the A100; two sessions with 0.4 to 0.6 h of setup each, an assumption from WARD's session):
+
+| | L4 at 2.73/h | A100 at 9.59/h | A100 at 8.9 to 13.1/h |
+| --- | --- | --- | --- |
+| Calibrate, 2,000 pages | 8.4 | 9.6 | 8.9 to 13.1 |
+| Dev, 1,822 pages | 1.5 to 2.3 | 1.7 to 2.7 | 1.6 to 3.7 |
+| Setup, two sessions | 2.2 to 3.3 | 7.7 to 11.5 | 7.1 to 15.7 |
+| **Sum** | **12 to 14** | **19 to 24** | **18 to 33** |
+| Hours | 4.4 to 5.1 | 2.0 to 2.5 | 2.0 to 2.5 |
+
+  - **The agent recommends the L4.** Dev must run on the GPU of the calibration, because the threshold names it. The A100 also comes as a 40 GB and an 80 GB card with different names, so dev could wait for the right one.
+- **Alternatives considered:** on an A100, an exact comparison with v2's committed A100 scores of v1 train pages. It needs no tolerance, but the 40 GB card, and it says nothing about the L4. More pages: a sharper test, but not the same pages.
