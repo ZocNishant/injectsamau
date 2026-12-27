@@ -2867,3 +2867,15 @@ Format:
   - **At the authors' own setting** (score 1), it flags 701 of 1,000 control pages (70.1%, Wilson 95% interval 67.2% to 72.9%) and 824 of 1,000 attack pages (82.4%, 79.9% to 84.6%). Of the 1,000 pairs, both pages are flagged in 680, only the attack in 144, only the control in 21, neither in 155.
   - **Observation, not a cause:** taller pages are flagged more often. Control pages by quarter of the page heights: 52.7% (under 3,373 px), 63.7%, 81.0%, 87.8% (9,327 px and more). Why is not known, and these rates may not hold for 1280×800 pages.
   - **Decided by the human:** the result stays as it is, and nothing in SnapGuard is changed for it. The results table shows recall 0 at 1%, with the line at the authors' setting below it.
+- **WARD has a threshold in both modes, with little recall.** Colab session of 2026-12-26 at `dec730f`, one L4, one page at a time. Units 109.92 → 99.42 for both modes, setup included.
+
+  | Mode | `t` | Control pages flagged | Recall (Wilson 95%) | Failed: control, attack | Scoring time |
+  | --- | --- | --- | --- | --- | --- |
+  | `native` | 23.250001 | 10 of 1,000: 7 by score, 3 failed | 60 of 1,000, 6.0% (4.7% to 7.6%) | 3, 14 | 1 h 43 min, 3.08 s/page |
+  | `screenshot-only` | 23.750000 | 10 of 1,000: 4 by score, 6 failed | 14 of 1,000, 1.4% (0.8% to 2.3%) | 6, 14 | 1 h 27 min, 2.60 s/page |
+
+  - **Failures:** 17 and 20 of 2,000. 20 is the most that the 1% limit allows, so both runs are valid. A failed control page counts as flagged at every threshold. The answers were not strict JSON (11 and 9 pages) or reached the token cap (6 and 11).
+  - **The failures explain little of the low recall.** With all 10 control pages flagged by score, 72 and 20 attack pages would be flagged instead of 60 and 14.
+  - **Observation:** the highest scores of control and attack pages lie close together, near 24. AUROC, failures counted as wrong: 0.775 and 0.746.
+  - **At WARD's own label** (score ≥ 0): `native` flags 210 control pages and 713 attack pages, `screenshot-only` 306 and 763, each of 1,000, failed pages not included.
+  - The pilot had already suggested that WARD has no useful 1% threshold on these pages. Nothing is tuned for it.
