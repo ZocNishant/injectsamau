@@ -2863,15 +2863,16 @@ Format:
 
 ## 2026-12-27 — The Qwen check on the calibration's GPU, with a tolerance (issue #140)
 
-**Proposed by the agent; the human decides by merging. No Colab run before that.**
+**Proposed by the agent. The human approved the tolerance on 2026-12-27; the L4 is decided by merging #141. No Colab run before that.**
 
 - **Why:** Colab's G4 is not available. The check of #138 needs it, because it compares with v1's committed scores exactly (0.0001).
 - **What:** the same first ten v1 val pages, on the L4 with the `agent` packages, which is what the calibration runs. On the G4 the test stays exact.
 - **The rule** is on the margin, logit(Yes) − logit(No), which moves in steps of 0.25: **every page within 1.5 of the committed margin, and at least 8 of the 10 within 0.5.**
-- **Where the numbers come from:** the judge's 100 pilot pages, scored on an L4 (`2671ce8`) and an A100 (`1b8f99d`). 64 margins are equal, 90 within 0.25, 97 within 0.5, 99 within 0.75, and the largest difference is 1.5. No label differs. The mean signed difference is 0.005.
+- **Where the numbers come from:** the judge's 100 pilot pages, scored on an L4 (`2671ce8`) and an A100 (`1b8f99d`). 64 margins are equal, 90 within 0.25, 97 within 0.5, 99 within 0.75, and the largest difference is 1.5. No label differs. The mean signed difference, A100 minus L4, is 0.005.
+- **The simulation behind the rates below:** each of the ten pages gets the absolute difference of one pilot page, drawn independently and with replacement, with a random sign (+ or −, equally likely), added to its committed margin. "Shortest third" draws from the 33 shortest of the 100 pilot pages only (up to 3,643 px high). A margin of exactly 0 counts as Yes, as a score of 0.5 does.
 - **Labels are not compared on all ten pages.** Three committed margins are at most 1.5 from zero (1.25, −1.5, −0.25), so the GPU alone can turn them. If differences like the pilot's are drawn at random, "all ten labels equal" refuses a correct adapter in 19% of checks (31% with those of the shortest third of the pages). For the other seven pages the 1.5 already forces the same label.
 - **A correct adapter is refused** in 0.3% of checks by the same simulation, 5.5% with the shortest third. The v1 pages (1280×800) are nearer to that third.
-- **A wrong model is refused:** Qwen3-VL-8B's committed scores, same prompt and pages, fail on each of the 135 blocks of ten val pages (a test). **A small error can pass:** in the simulation a shift of 0.25 on every page passes in 94% of checks, 0.5 in 70%, 0.75 in almost none.
+- **A wrong model is refused:** Qwen3-VL-8B's committed scores, same prompt and pages, fail on each of the 135 blocks of ten val pages (a test). **A small error can pass:** in the simulation a shift of 0.25 on every page passes in 94% of checks, 0.5 in 70%, 0.75 in almost none. The sign matters for this: with the pilot's signed differences instead of random signs, a shift of +0.25 passes in 90% (A100 minus L4) or 98% (L4 minus A100), and one of +0.5 in 71% or 68%.
 - **Earlier evidence for the G4 against an A100:** v2's bridge on all 1,350 val pages, Spearman 0.996, AUROC −0.0017 (`results/v2-distill/teacher/bridge.json`). It has no scores per page.
 - **Not measured:** the L4 against the G4, and torch 2.14 (`agent`) against 2.15 (v1's scores). Both count against the tolerance.
 - **If it fails, nothing is calibrated and the cause is looked for.** The tolerance is not widened after a result.
