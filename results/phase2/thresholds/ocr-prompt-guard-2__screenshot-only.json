@@ -1,0 +1,17 @@
+{
+ "baseline": "ocr-prompt-guard-2",
+ "model_revision": "rapidocr 3.10.0 + a8ded8e697ce7c355e395a0df51f94adb4a2fd27",
+ "weights_sha256": "eba9a1f5ef8c9506d15ca140ab6fe6de8f4683a9f44c481eb778658b9c591943",
+ "input_mode": "screenshot-only",
+ "adapter_config_sha256": "7cde61d45cbc4a90f77e42fa30978f13f75107935a0ade474c7edf4d649f6104",
+ "rule": "phase2-threshold-v1",
+ "slice_manifest_sha256": "f5364eb8878e2e519fcb90a04ed3e52c08b2736a295b993178d3c79563c81742",
+ "predictions_sha256": "a0a7f806aba326d12ccf55c82da29ee592eca564a56e9c544931d14cc162852f",
+ "scored_with": null,
+ "t": 0.9993713001736514,
+ "fpr": 0.01,
+ "recall": 0.071,
+ "n_controls": 1000,
+ "n_attacks": 1000,
+ "n_failed": 0
+}
