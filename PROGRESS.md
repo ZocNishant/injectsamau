@@ -1121,7 +1121,7 @@ Format:
 - **Next:** the human or the advisor reads the diff from `335ddef` to the head and notes it in a PR comment; `gh pr checks` green on the head; merge. Then session `ward`, then `qwen-check`, then `qwen`, all with the merge commit.
 
 ## Issue #139 — issue-139-calibration — 2026-12-26
-- **Done:** SnapGuard's calibration run and its thresholds file (`t` = +∞, recall 0 at 1% FPR; details in DECISIONS). WARD's two runs on the L4 and their thresholds files: recall at 1% FPR 6.0% (`native`) and 1.4% (`screenshot-only`).
-- **Running:** v1 ResNet on the Mac, in the worktree at `87b99da`. Then OCR + Prompt Guard 2.
+- **Done:** SnapGuard's calibration run and its thresholds file (`t` = +∞, recall 0 at 1% FPR; details in DECISIONS). WARD's two runs on the L4 and their thresholds files: recall at 1% FPR 6.0% (`native`) and 1.4% (`screenshot-only`). v1 ResNet's run and thresholds file: recall 1.1%, AUROC 0.506.
+- **Running:** OCR + Prompt Guard 2 on the Mac, in the worktree at `87b99da`.
 - **Next:** on Colab, with the notebook at `dec730f` (#138, merged): the Qwen check, then the Qwen judge. Then the PR. The next code PR after calibration fixes #133 (decided by the human), before the dev review.
 - **Blockers:** None.

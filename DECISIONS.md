@@ -2879,3 +2879,4 @@ Format:
   - **Observation:** the highest scores of control and attack pages lie close together, near 24. AUROC, failures counted as wrong: 0.775 and 0.746.
   - **At WARD's own label** (score ≥ 0): `native` flags 210 control pages and 713 attack pages, `screenshot-only` 306 and 763, each of 1,000, failed pages not included.
   - The pilot had already suggested that WARD has no useful 1% threshold on these pages. Nothing is tuned for it.
+- **v1 ResNet does not tell the slice's attack pages from its control pages.** `t` = 0.983046, FPR 1.0% (10 of 1,000), recall 1.1% (11 of 1,000, Wilson 95% interval 0.6% to 2.0%), AUROC 0.506. Run of 2026-12-26 at `87b99da`, on the Mac's CPU: 2,000 pages, 0 failed, 7 h 9 min, partly on battery.
