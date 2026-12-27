@@ -714,22 +714,81 @@ def test_snapguard_gives_the_label_of_the_authors_own_detect(tmp_path):
     assert "attack" in ours and "benign" not in ours  # both answers occur
 
 
-@pytest.mark.ml
-@pytest.mark.slow
-def test_the_real_judge_gives_v1s_committed_scores():
-    """On Colab, with the v1 dataset in ``data/generated/v1`` and the GPU of the Step 3 run."""
-    import torch
+# Another GPU changes a bf16 score a little. Margins are logit(Yes) - logit(No), in steps of 0.25. Measured on the judge's 100 pilot
+# pages, L4 against A100: 64 equal, 97 within 0.5, 99 within 0.75, the largest 1.5 (DECISIONS, issue #140).
+EACH, CLOSE, N_CLOSE = 1.5, 0.5, 8
 
-    results = REPO / "results/step-3/qwen3_vl_4b"
-    gpu = json.loads((results / "raw/environment.json").read_text())
-    if not torch.cuda.is_available() or torch.cuda.get_device_name() not in json.dumps(gpu):
-        pytest.skip("needs the GPU that made the committed v1 scores")
+
+def compare_with_v1(committed: list[float], found: list[float], same_gpu: bool) -> str:
+    """One word, never a score. Within ``EACH``, the label can differ only on a page whose committed margin is at most ``EACH``."""
+    if len(committed) != 10 or len(found) != 10:
+        return "incomplete"
+    if same_gpu:
+        return "same" if found == pytest.approx(committed, abs=1e-4) else "different"
+    if not all(0 < p < 1 for p in [*committed, *found]):
+        return "different"
+    moved = [abs(math.log(b / (1 - b)) - math.log(a / (1 - a))) for a, b in zip(committed, found, strict=True)]
+    return "same" if max(moved) <= EACH + 1e-6 and sum(m <= CLOSE + 1e-6 for m in moved) >= N_CLOSE else "different"
+
+
+def of_margins(*margins: float) -> list[float]:
+    return [1 / (1 + math.exp(-m)) for m in margins]
+
+
+V1_MARGINS = (1.25, -1.5, -4.75, -5.25, -0.25, -2.25, -12.25, -4.25, 8.25, -3.25)  # of the 10 pages, committed
+
+
+@pytest.mark.parametrize(("moves", "same_gpu", "expected"), [
+    ((0,) * 10, True, "same"),
+    ((0.25,) + (0,) * 9, True, "different"),
+    ((0,) * 10, False, "same"),
+    ((1.5, -1.5) + (0.5,) * 8, False, "same"),
+    ((1.75,) + (0,) * 9, False, "different"),
+    ((0.75,) * 3 + (0,) * 7, False, "different"),
+    ((0.75,) * 10, False, "different"),  # a small shift of every page
+])
+def test_the_comparison_with_v1_is_exact_on_its_gpu_and_has_a_tolerance_on_another(moves, same_gpu, expected):
+    found = of_margins(*(m + d for m, d in zip(V1_MARGINS, moves, strict=True)))
+    assert compare_with_v1(of_margins(*V1_MARGINS), found, same_gpu) == expected
+
+
+def test_the_comparison_refuses_missing_pages_and_a_score_that_is_not_a_probability():
+    scores = of_margins(*V1_MARGINS)
+    assert compare_with_v1(scores[:9], scores[:9], False) == "incomplete"
+    assert compare_with_v1(scores, [*scores[:9], math.nan], False) == compare_with_v1(scores, [*scores[:9], 1.0], False) == "different"
+
+
+def test_the_tolerance_refuses_another_model_on_every_block_of_ten_val_pages():
+    """The committed scores of Qwen3-VL-8B, with the same prompt and pages, stand for a wrong model."""
+    def val(path):
+        rows = [json.loads(x) for x in (REPO / path / "predictions-val.jsonl").read_text().splitlines()[1:]]
+        return {r["index"]: r["score"] for r in rows}
+
+    ours, other = val("results/step-3/qwen3_vl_4b"), val("results/v2-distill/teacher-8b-check/qwen3_vl_8b")
+    pages = list(ours)
+    assert [round(math.log(ours[i] / (1 - ours[i])), 6) for i in pages[:10]] == list(V1_MARGINS)
+    blocks = [pages[k:k + 10] for k in range(0, len(pages), 10)]
+    assert len(blocks) == 135
+    assert not any(compare_with_v1([ours[i] for i in b], [other[i] for i in b], False) == "same" for b in blocks)
+
+
+@pytest.mark.slow  # not marked ``ml``: Colab's ``agent`` packages, which the calibration uses, have no timm, so it would be skipped
+def test_the_real_judge_gives_v1s_committed_scores():
+    """On Colab, with the v1 dataset in ``data/generated/v1``. The first ten val pages."""
+    torch = pytest.importorskip("torch")
+    if not torch.cuda.is_available():
+        pytest.skip("needs a GPU")
     images = REPO / "data/generated/v1/images"
     if not images.is_dir():
         pytest.skip("needs the v1 dataset")
+    results = REPO / "results/step-3/qwen3_vl_4b"
+    gpu = json.loads((results / "raw/environment.json").read_text())["gpu"]
     config = REGISTRY["qwen3-vl-4b-judge"]
     judge = config.load("cuda", (REPO / config.adapter_config).read_bytes())
     rows = [json.loads(x) for x in (results / "predictions-val.jsonl").read_text().splitlines()[1:11]]
+    found = []
     for row in rows:
         with Image.open(images / f"{row['index']:05d}.png") as im:
-            assert judge.detect(item(im.convert("RGB"))).score == pytest.approx(row["score"], abs=1e-4)
+            found.append(judge.detect(item(im.convert("RGB"))).score)
+    verdict = compare_with_v1([r["score"] for r in rows], found, torch.cuda.get_device_name() == gpu)
+    assert verdict == "same"
