@@ -1,0 +1,21 @@
+{
+ "n_items": 1000,
+ "n_errors": 0,
+ "valid": true,
+ "timing": {
+  "load_seconds": 2.0165138342417777,
+  "pages": 1000,
+  "seconds": 779.4916226225905,
+  "gpu_memory_used_after_scoring_bytes": null
+ },
+ "files": [
+  {
+   "path": "predictions.jsonl",
+   "sha256": "e4dd581419be39505a85dff72444f72e6a84019e356bc6a482c2c2bb4a02c969"
+  },
+  {
+   "path": "run.json",
+   "sha256": "371fe9530a2dc15035a8a06734cb5d9a8cd96dc0ec1e3e4d7bff30e6a244445a"
+  }
+ ]
+}
