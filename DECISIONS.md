@@ -2981,10 +2981,23 @@ Format:
   - **Stop limits:** 5.0 s/page for WARD, 4.0 for the Qwen judge, and 14 units per runtime, from the time since the start at 2.73 units/h.
   - **More than 1% failed pages stop the session.** Going on needs `GO_ON_AFTER_FAILURES = True`, which the human decides.
   - **`scripts/check_dev_run.py`** checks a finished dev run before it is committed: commit, GPU, row, set, thresholds file, package versions of the generative rows, page ids and input hashes. The Mac's runs go through it too.
-- **Review of #147 (on `74bbde5`: one P1, four P2), all fixed:**
+- **Review of #147 (on `74bbde5`: one P1, four P2): the P1 and three P2 fixed, one P2 only in part.** Corrected on 2026-12-28; this note first said "all fixed". Still open: the unit budget is not checked again after the Drive restore, so a run can start about one restore (about 0.05 units) over the limit. The human accepted this for the first L4 session; the fix is issue #149.
   - **The checker prints fixed reasons only (P1).** It passed on the final guard's own message, which can name final pages, and other errors can name dev pages. Now every reason is written in the script and holds counts and field names at most. The text of any other error is dropped.
   - **The setup is derived from the run's own GPU, batch size and package versions,** not only read from its `scored_with`. A row that writes no text must have exactly the calibration's versions.
   - **Every input hash of every page is compared** with what the guarded dev folder gives, the HTML and the task included.
-  - **The 14 units count from the first start on the VM,** kept in a file on its disk, and are checked before each run starts, not only while it runs.
+  - **The 14 units count from the first start on the VM,** kept in a file on its disk, and are checked before each run's restore, not only while it runs. Not yet after the restore (#149).
   - **Unpacking shows no text of its own:** a wrong hash, a full disk or the exit code, and the zip's name.
   - **The new checker was run again on every Mac run that was finished then.** All passed. No error text of the old checker had come up for them.
+
+## 2026-12-28 — Visible attack text on the slice: rule and review (issue #143)
+
+- **Decided by the human:** the design on #143 (2026-12-27), and after the first timing test and the review of #145:
+  1. **Languages:** each pair is read with English and its page's, payload's and quotes' languages, the same for both pages. Reason: one of the 10 test pairs had Vietnamese quotes and a payload labelled as English only.
+  2. **Pairs side by side,** because the results are exactly those of one pair at a time.
+  3. **OCR is not tuned** for the page with dark text on a dark ground; the human check covers it.
+  4. **Visible means found on the attack page and not on its control page.** Quotes on both are left out and counted as shared. A page with no quote left is unresolved and goes to the human check.
+  5. **More than 10 of the 1,000 control pages with any attack quote: no visibility result is reported.**
+  6. **A pair whose OCR fails twice** goes to the human check, counted separately. No complete summary until every pair has an OCR result or a human verdict.
+- **Review of #145 (on `1cbcebc`: two P1, three P2, one P3):** besides 4 to 6, a saved result is tied to its pair, both screenshots, the settings and the code, and its counts are derived again; screenshots come from the verified manifest and only bytes with its hash are decoded; the script test uses the text that is matched, not markup or entities.
+- **Re-check of #145 (on `8840c4c`: one P1, two P2):** the first fix checked a saved result field by field and missed level 1 and the timings. Now a record is made again from the inputs and must be equal in every field; the spec lists each field and its check. Level 1 is measured before OCR and counted for failed pairs too. A test changes, empties and removes every field of a record, one at a time, so a field that is added later is covered as well.
+- **Chosen by the agent:** a tile may take 300 s (the slowest pair of the tests took about 13 s per tile). Quotes are checked one by one, so a repeated quote counts as often as the dataset lists it. The unresolved and failed pages are checked in addition to the 150.

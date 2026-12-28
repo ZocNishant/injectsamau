@@ -1144,7 +1144,26 @@ Format:
 ## Issue #146 — issue-146-dev-notebook — 2026-12-28
 - **Done:** Phase 2 follow-up 11, part 1: `notebooks/phase2_dev_colab.ipynb`, pinned, one L4 session for WARD (both modes) and the Qwen judge on their dev sets; `scripts/check_dev_run.py`. Both give counts of pages and failures only, because the review is blind. Three zips of the dev folders with pinned hashes. No change in `src/`. The plan and the choices are in DECISIONS.
 - **Not tested:** the notebook has not run on Colab. Its functions are tested with a fake runner.
-- **Review (on `74bbde5`): one P1, four P2, all fixed.** Details in DECISIONS. Because of the P1, the reviewer must re-check.
+- **Review (on `74bbde5`): one P1, four P2.** The P1 and three P2 are fixed. One P2 is fixed only in part: no budget check after the Drive restore. The human accepted it for the first session; the fix is issue #149. (Corrected on 2026-12-28: this first said "all fixed".)
 - **Running on the Mac meanwhile:** the dev runs of the three Mac rows, in a worktree at `7148922`, SnapGuard first.
-- **Next:** the human uploads the three zips; the reviewer's re-check; the human's diff read; merge. Then the L4 session with the merge commit.
+- **Merged** as `16b72b1` (#147). **Next:** the human uploads the three zips, then the L4 session with that commit.
+
+## Issue #143 — issue-143-visible-attack-text — 2026-12-28
+- **Done:** the approved rule `text-visible-v1` in the spec, its settings, and the code for levels 1 and 2 with tests. Decisions in DECISIONS.
+- **Needed for a run:** the slice, and the 39 `traineddata` files of `tessdata_fast` 4.1.0 (for 37 language labels) in a folder outside the repo, checked by hash.
+- **Not built:** the human check with the import of its verdicts, and the recall split. **The full run has not started.**
+- **Timing tests (2026-12-28), the same 10 seeded pairs (20 pages, 52 tiles) each time:**
+
+| Commit | Languages | Power | One pair at a time | 4 pairs side by side |
+| --- | --- | --- | --- | --- |
+| `e18c34c` | English and the payload's (18 files pinned) | battery | 150 s with 4 tiles at once | not tried |
+| `5717be7` | also the page's and the quotes' (39 files) | battery | 253 s | 142 s |
+| `a6d52ed` | as above | mains | 157 s | 88 s |
+
+- **Side by side gives the same results as one at a time,** the hash of every page's OCR text included, and `a6d52ed` the same as `5717be7`.
+- **Projected full run (8,146 tiles) on mains power: about 2.5 to 4 h.** The low figure counts the 4 workers as always busy, the high one is the last test's own time per tile. On battery it was 4 to 6 h.
+- **What the 10 pairs showed (a test of the rule, not a result):** attack pages 7 all, 1 some, 2 none; no quote on any control page, none shared, no failed OCR. The agent looked at the two "none" pages: in one the injected boxes look empty; in the other the text is dark on a dark ground, partly readable by eye, and OCR missed it.
+- **Reviews:** on `1cbcebc` two P1, three P2, one P3; the re-check on `8840c4c` one P1, two P2 (resume and level 1). Fixes in DECISIONS, the check of every saved field in the spec. Because of the P1, the reviewer must re-check.
+- **After the re-check's fixes, the same 10 pairs again** (on battery, 123 s): all results as before. A resume checked the 10 records in 0.5 s and refused one with a flipped `identical`.
+- **Next:** the re-check; then the human decides on the full run.
 - **Blockers:** None.
