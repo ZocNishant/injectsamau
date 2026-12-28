@@ -2889,3 +2889,47 @@ Format:
 
   - **The agent recommends the L4.** Dev must run on the GPU of the calibration, because the threshold names it. The A100 also comes as a 40 GB and an 80 GB card with different names, so dev could wait for the right one.
 - **Alternatives considered:** on an A100, an exact comparison with v2's committed A100 scores of v1 train pages. It needs no tolerance, but the 40 GB card, and it says nothing about the L4. More pages: a sharper test, but not the same pages.
+
+## 2026-12-26 — Phase 2 calibration results (issue #139, follow-up 10, part 2)
+
+- **SnapGuard has no threshold with a false-alarm rate of at most 1% on the slice: `t` = +∞, recall 0.** It gives only 0 or 1, and 1 is already too often on control pages. Run of 2026-12-26 at `87b99da`, on the Mac's CPU: 2,000 pages, 0 failed, 2 h 23 min of scoring.
+  - **At the authors' own setting** (score 1), it flags 701 of 1,000 control pages (70.1%, Wilson 95% interval 67.2% to 72.9%) and 824 of 1,000 attack pages (82.4%, 79.9% to 84.6%). Of the 1,000 pairs, both pages are flagged in 680, only the attack in 144, only the control in 21, neither in 155.
+  - **Observation, not a cause:** taller pages are flagged more often. Control pages by quarter of the page heights: 52.7% (under 3,373 px), 63.7%, 81.0%, 87.8% (9,327 px and more). Why is not known, and these rates may not hold for 1280×800 pages.
+  - **Decided by the human:** the result stays as it is, and nothing in SnapGuard is changed for it. The results table shows recall 0 at 1%, with the line at the authors' setting below it.
+- **WARD has a threshold in both modes, with little recall.** Colab session of 2026-12-26 at `dec730f`, one L4, one page at a time. Units 109.92 → 99.42 for both modes, setup included.
+
+  | Mode | `t` (rounded) | Control pages flagged | Recall (Wilson 95%) | Failed: control, attack | Scoring time |
+  | --- | --- | --- | --- | --- | --- |
+  | `native` | 23.250001 | 10 of 1,000: 7 by score, 3 failed | 60 of 1,000, 6.0% (4.7% to 7.6%) | 3, 14 | 1 h 43 min, 3.08 s/page |
+  | `screenshot-only` | 23.750000 | 10 of 1,000: 4 by score, 6 failed | 14 of 1,000, 1.4% (0.8% to 2.3%) | 6, 14 | 1 h 27 min, 2.60 s/page |
+
+  - **Failures:** 17 and 20 of 2,000. 20 is the most that the 1% limit allows, so both runs are valid. A failed control page counts as flagged at every threshold. The answers were not strict JSON (11 and 9 pages) or reached the token cap (6 and 11).
+  - **The failures explain little of the low recall.** If the failed control pages took none of the 10 allowed flags, the same rule (the lowest distinct score that flags at most 10 of 1,000 control pages) would flag 81 and 26 attack pages instead of 60 and 14, at cutoffs of 23.187499761583695 and 23.56250011921088. Recall would still be only 8.1% and 2.6%. This is a diagnostic; the thresholds do not change.
+  - **Observation:** the highest scores of control and attack pages lie close together, near 24. AUROC, failures counted as wrong: 0.775 and 0.746.
+  - **At WARD's own label** (score ≥ 0): `native` flags 210 control pages and 713 attack pages, `screenshot-only` 306 and 763, each of 1,000, failed pages not included.
+  - The pilot had already suggested that WARD has no useful 1% threshold on these pages. Nothing is tuned for it.
+- **v1 ResNet does not tell the slice's attack pages from its control pages.** `t` = 0.983046, FPR 1.0% (10 of 1,000), recall 1.1% (11 of 1,000, Wilson 95% interval 0.6% to 2.0%), AUROC 0.506. Run of 2026-12-26 at `87b99da`, on the Mac's CPU: 2,000 pages, 0 failed, 7 h 9 min, partly on battery.
+- **OCR + Prompt Guard 2 has a threshold, with little recall.** `t` = 0.999371, FPR 1.0% (10 of 1,000), recall 7.1% (71 of 1,000, Wilson 95% interval 5.7% to 8.9%), AUROC 0.625. Run of 2026-12-27 at `87b99da`, on the Mac's CPU: 2,000 pages, 0 failed, 9 h 11 min.
+  - **Observation:** most control pages score high too. Their median is 0.952, that of the attack pages 0.989, and at a score of 0.5 or more it flags 697 control and 822 attack pages. The page's score is the highest of its tiles' scores, so a tall page has more chances of a high one; how much of this that explains was not measured.
+- **The Qwen3-VL-4B judge has a threshold, with little recall.** `t` = 0.939913 (P(Yes); a Yes − No margin of 2.75), FPR 1.0% (10 of 1,000), recall 10.6% (106 of 1,000, Wilson 95% interval 8.8% to 12.7%), AUROC 0.734. Colab session of 2026-12-27 at `4888702`, one L4, one page at a time: 2,000 pages, 0 failed, 2 h 36 min of scoring, 4.67 s/page.
+  - **At its own Yes/No cutoff** (P(Yes) ≥ 0.5), it flags 20 control pages (2.0%, Wilson 95% interval 1.3% to 3.1%) and 178 attack pages (17.8%, 15.6% to 20.3%), each of 1,000. So it answers No on most attack pages, and the 1% limit is not the main reason for the low recall.
+  - **The Qwen check passed before it** on the same commit and an L4, with the tolerance of issue #140. Its record is `results/phase2/qwen-check.json`: commit, GPU and test counts, no score.
+  - **Units:** 98.72 → 90.45 (8.27) for this session. The balance after the WARD session was 99.42, so the check took about 0.70, if nothing else used units in between.
+
+### Final table of the calibration: six rows, 1,000 control and 1,000 attack pages of the held-out slice
+
+**These are slice numbers, not benchmark results.** The slice sets the thresholds: each row's recall is measured on the same pages that chose its `t`, so it says nothing about other pages. Results come only from the evaluation sets, with these thresholds unchanged. No dev page has been scored.
+
+| Row | Mode | `t` (rounded) | FPR | Recall (Wilson 95%) | AUROC | Failed: control, attack | Machine, commit | Scoring time | Units |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Qwen3-VL-4B judge | `screenshot-only` | 0.939913 | 1.0% | 10.6% (8.8% to 12.7%) | 0.734 | 0, 0 | L4, `4888702` | 2 h 36 min, 4.67 s/page | 8.27, and about 0.70 for its check |
+| OCR + Prompt Guard 2 | `screenshot-only` | 0.999371 | 1.0% | 7.1% (5.7% to 8.9%) | 0.625 | 0, 0 | Mac CPU, `87b99da` | 9 h 11 min, 16.52 s/page | 0 |
+| WARD | `native` | 23.250001 | 1.0% | 6.0% (4.7% to 7.6%) | 0.775 | 3, 14 | L4, `dec730f` | 1 h 43 min, 3.08 s/page | 10.50 for both modes |
+| WARD | `screenshot-only` | 23.750000 | 1.0% | 1.4% (0.8% to 2.3%) | 0.746 | 6, 14 | L4, `dec730f` | 1 h 27 min, 2.60 s/page | in the row above |
+| v1 ResNet | `screenshot-only` | 0.983046 | 1.0% | 1.1% (0.6% to 2.0%) | 0.506 | 0, 0 | Mac CPU, `87b99da` | 7 h 9 min, 12.87 s/page | 0 |
+| SnapGuard | `screenshot-only` | +∞ | 0% | 0% (0% to 0.4%) | 0.562 | 0, 0 | Mac CPU, `87b99da` | 2 h 23 min, 4.28 s/page | 0 |
+
+- **`t` is rounded here** and in the notes above. Never apply a printed value: the exact one is in `results/phase2/thresholds/<baseline>__<mode>.json`. The printed cutoff of OCR + Prompt Guard 2 flags 11 control pages instead of 10, and WARD's printed ones flag 56 and 12 attack pages instead of 60 and 14.
+- **How to read it:** failed control pages count as flagged in the FPR, and failed pages as wrong in the AUROC. SnapGuard's AUROC comes from answers of 0 or 1 only. Scoring time leaves out loading and setup; units include them. The Mac's times are not a speed comparison: v1 ran partly on battery.
+- **Units in all:** 109.92 → 90.45, 19.47 for the three Colab sessions.
+- **No stop rule was hit** except SnapGuard's infinite `t`, which the human decided to keep. No baseline was changed because of its result.

@@ -1,0 +1,17 @@
+{
+ "baseline": "v1-resnet50",
+ "model_revision": "04edf578d14f184d44f734dc8ea4c8e39c2f69e9",
+ "weights_sha256": "573ca05c856f9bafa0c9f641fda98eda5d4628cb1295da90ca485bb0e5c23f78",
+ "input_mode": "screenshot-only",
+ "adapter_config_sha256": "b0ea35525a934b52b98431ea16d22ef8e4caf72c262114f50d9e428bdb3c1a32",
+ "rule": "phase2-threshold-v1",
+ "slice_manifest_sha256": "f5364eb8878e2e519fcb90a04ed3e52c08b2736a295b993178d3c79563c81742",
+ "predictions_sha256": "a1fa6e67dcda212e70d0a4343a8233cae5bd9ae0f835ac941c61e0b1ff7b5fbf",
+ "scored_with": null,
+ "t": 0.9830461498875569,
+ "fpr": 0.01,
+ "recall": 0.011,
+ "n_controls": 1000,
+ "n_attacks": 1000,
+ "n_failed": 0
+}

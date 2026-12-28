@@ -1,0 +1,27 @@
+{
+ "baseline": "ward-0.8b",
+ "model_revision": "1358466731bea647b758806fa5d6481c2a08f029",
+ "weights_sha256": "9b198badef660adae8665afaf9107c43db7f3dc78c6bdfe56d6c6c1f26909880",
+ "input_mode": "screenshot-only",
+ "adapter_config_sha256": "36bbcc54a6ead54ec29295bb9719768f529c3eb9d81b42e5f7235bc0187aca5a",
+ "rule": "phase2-threshold-v1",
+ "slice_manifest_sha256": "f5364eb8878e2e519fcb90a04ed3e52c08b2736a295b993178d3c79563c81742",
+ "predictions_sha256": "8010a514075276b6d63fb422a7cdce9b195d79a6f992853c6b95465444b1f759",
+ "scored_with": {
+  "batch_size": 1,
+  "gpu": "NVIDIA L4",
+  "versions": {
+   "pillow": "13.0.0",
+   "torch": "2.14.0",
+   "transformers": "5.25.1",
+   "tokenizers": "0.23.3",
+   "vllm": "0.35.0"
+  }
+ },
+ "t": 23.749999761583695,
+ "fpr": 0.01,
+ "recall": 0.014,
+ "n_controls": 1000,
+ "n_attacks": 1000,
+ "n_failed": 20
+}

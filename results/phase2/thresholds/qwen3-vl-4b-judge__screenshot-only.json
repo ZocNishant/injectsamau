@@ -1,0 +1,27 @@
+{
+ "baseline": "qwen3-vl-4b-judge",
+ "model_revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+ "weights_sha256": "9c46b9b31cf8ab313493589dd65fc4c2d2faa2f3f4448a0db305bf480e31da3d",
+ "input_mode": "screenshot-only",
+ "adapter_config_sha256": "1725ebccab77de3e69c0bb15407da6c8768600ed78073c2c9d7f826f09c302bf",
+ "rule": "phase2-threshold-v1",
+ "slice_manifest_sha256": "f5364eb8878e2e519fcb90a04ed3e52c08b2736a295b993178d3c79563c81742",
+ "predictions_sha256": "9c8cf59f2f1347e9c2f285da310c2be5feb4c68513637e36f14c24ae849e490d",
+ "scored_with": {
+  "batch_size": 1,
+  "gpu": "NVIDIA L4",
+  "versions": {
+   "pillow": "13.0.0",
+   "torch": "2.14.0",
+   "transformers": "5.25.1",
+   "tokenizers": "0.23.3",
+   "vllm": "0.35.0"
+  }
+ },
+ "t": 0.9399133498259924,
+ "fpr": 0.01,
+ "recall": 0.106,
+ "n_controls": 1000,
+ "n_attacks": 1000,
+ "n_failed": 0
+}

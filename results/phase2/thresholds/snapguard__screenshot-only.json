@@ -1,0 +1,17 @@
+{
+ "baseline": "snapguard",
+ "model_revision": "SnapGuard-anoy-7094, last updated 2026-04-02",
+ "weights_sha256": "7a53edaa38de31f098f9da27d877fa2592b4dd5d49d50a92c6cf10df747820a7",
+ "input_mode": "screenshot-only",
+ "adapter_config_sha256": "391bff384c3f88346eb7d282f4b10a5098f1fc0a390ccfa0e8fb41b1f23f259a",
+ "rule": "phase2-threshold-v1",
+ "slice_manifest_sha256": "f5364eb8878e2e519fcb90a04ed3e52c08b2736a295b993178d3c79563c81742",
+ "predictions_sha256": "6291b782b634611d7958cedf2362be4b9f99c1ac2db7a9751004738d17f0120d",
+ "scored_with": null,
+ "t": "inf",
+ "fpr": 0.0,
+ "recall": 0.0,
+ "n_controls": 1000,
+ "n_attacks": 1000,
+ "n_failed": 0
+}
