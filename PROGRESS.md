@@ -1141,6 +1141,13 @@ Format:
 - **Next:** the human or the advisor reads the diff from `71be899` to the head and notes it in a PR comment; `gh pr checks` green on the head, merge. Then the dev review can start (follow-up 11).
 - **Blockers:** None.
 
+## Issue #146 — issue-146-dev-notebook — 2026-12-28
+- **Done:** Phase 2 follow-up 11, part 1: `notebooks/phase2_dev_colab.ipynb`, pinned, one L4 session for WARD (both modes) and the Qwen judge on their dev sets; `scripts/check_dev_run.py`. Both give counts of pages and failures only, because the review is blind. Three zips of the dev folders with pinned hashes. No change in `src/`. The plan and the choices are in DECISIONS.
+- **Not tested:** the notebook has not run on Colab. Its functions are tested with a fake runner.
+- **Review (on `74bbde5`): one P1, four P2, all fixed.** Details in DECISIONS. Because of the P1, the reviewer must re-check.
+- **Running on the Mac meanwhile:** the dev runs of the three Mac rows, in a worktree at `7148922`, SnapGuard first.
+- **Next:** the human uploads the three zips; the reviewer's re-check; the human's diff read; merge. Then the L4 session with the merge commit.
+
 ## Issue #143 — issue-143-visible-attack-text — 2026-12-28
 - **Done:** the approved rule `text-visible-v1` in the spec, its settings, and the code for levels 1 and 2 with tests. Decisions in DECISIONS.
 - **Needed for a run:** the slice, and the 39 `traineddata` files of `tessdata_fast` 4.1.0 (for 37 language labels) in a folder outside the repo, checked by hash.
