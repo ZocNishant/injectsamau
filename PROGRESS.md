@@ -1144,5 +1144,8 @@ Format:
 ## Issue #143 — issue-143-visible-attack-text — 2026-12-28
 - **Done:** the approved rule `text-visible-v1` in the spec, its settings, and the code for levels 1 and 2 with tests. Tesseract language data for 17 languages in a folder outside the repo, pinned by hash.
 - **Not started:** the full run, the human check and the recall split.
-- **Next:** the timing test on 20 pages, then the human decides on the full run.
+- **Timing test (2026-12-28, at `e18c34c`):** 10 seeded pairs, 20 pages, 52 tiles: 134 s of OCR with 4 workers on the Mac, on battery; 4 s of matching. **Projected for the 2,000 pages (8,146 tiles): about 6 h as it is.** One page took 38 s of the 134; without that pair it is about 4 h. Running pairs side by side should cut it to about 3 h (from the processor time used; not tried).
+- **What the 10 pairs showed (a test of the rule, not a result):** attack pages 7 all, 1 some, 2 none; control pages 10 none. The agent looked at the two "none" pages: in one the injected boxes look empty; in the other the text is dark on a dark ground, partly readable by eye, and OCR missed it.
+- **Open for the human:** 38 of the 887 pages labelled as English-only payload have at least one attack quote that is clearly not English (more than 5% of its letters outside ASCII). The rule reads these pages with English data only, so such quotes can be missed.
+- **Next:** the human decides on the languages and on the full run.
 - **Blockers:** None.
