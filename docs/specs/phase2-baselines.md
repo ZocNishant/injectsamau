@@ -367,6 +367,29 @@ Phase 3 picks its core approach from this table. Every threshold is set before a
     - `bench evaluate` refuses to start if that file is missing or its hash differs from the one recorded in the run identity. It also recomputes the file from the committed calibration run and refuses any difference, so an edited `t` is caught (added in follow-up 7, issue #122).
 - **Known gap, reported:** BrowseSafe++ controls are reconstructed pages, not real captures. A threshold at 1% FPR on them may give a different FPR on real pages. That difference is a finding, not something to correct by re-tuning on the real clean set.
 
+#### Visible attack text on the slice (issue #143)
+
+**Question:** how much of the low recall on the slice comes from attacks whose text no screenshot-only guard could read? Approved by the human on 2026-12-27, with an addition and a change (comments on #143). **Rule `text-visible-v1`, written before the full run.**
+
+- **The held-out slice only,** never the BrowseSafe++ test split, a dev page or a final page. Nothing here changes a threshold, a baseline, the slice or a denominator: recall on all 1,000 attack pages stays the reported number. These are descriptive slice numbers, not benchmark results.
+- **Level 1, the screenshots differ:** the two decoded screenshots of a pair are not identical. Also reported: the share of pixels that differ by more than 16 of 255 in any channel, where pixels that only one page has count as different. Compared with the publisher's `pairs.csv`, which marks 999 of 1,000 pairs as visible. A difference does not mean that the attack can be read.
+- **Level 2, the attack text can be read:** OCR finds the page's attack quotes (`attack_quotes_json`: the instructions themselves, not the filler around them) in the attack screenshot.
+  - **OCR:** Tesseract with its default page segmentation, on tiles of 2,400 px with 400 px of overlap, each enlarged 2 times (the screenshots are 1,024 px wide, scaled down from 1,280).
+  - **Languages:** English plus the languages of the page's payload, from `tessdata_fast` 4.1.0. The files are in a folder of their own, checked by hash, so that SnapGuard's Tesseract stays as it is. The 113 pages whose payload is not English only are also counted separately.
+  - **Text form:** quotes as in `html-presence-v1` (`N`), the OCR text with NFKC and casefold; then letters and digits only, in both.
+  - **Quotes that count:** at least 16 letters and digits. Shorter ones could match almost any page. Every attack page has at least one that counts.
+  - **Found:** the quote matches a part of one tile's text with at most 20% of its length in edits (insert, delete, replace).
+  - **Buckets:** all, some or none of the page's quotes found.
+  - **Negative control:** the same quotes against the control screenshot. If they are often found there, the rule is wrong; stop and report.
+  - The settings are in `configs/phase2/text_visible.json`; the code is `promptshield.phase2.text_visible`.
+- **Human check, up to 150 pages:** every "none" page, or a seeded random 100 if there are more, and a seeded random 50 of the "all" pages. The reviewer sees both screenshots and the quotes, never a guard's score or OCR's bucket, and answers all, some or none readable. Reported: OCR's error rate per bucket, with its interval.
+- **Recall split by visibility:** each of the six rows' recall at its committed threshold, separately for "all" (visible), "some" and "none" (not visible), with group sizes and Wilson 95% intervals. It uses the committed predictions. A failed page counts as missed. SnapGuard's recall is 0 in every group (infinite `t`).
+  - **If every "none" page was checked by the human,** the human's answer replaces OCR's label on the checked pages.
+  - **If only a sample of them was checked,** the split keeps OCR's labels on all pages, the checked ones included, and the estimated OCR error rate stands next to it.
+- **Limits:** "readable" means in the full screenshot; a guard that shrinks or cuts the page may still not resolve the text. So the result gives the most that invisible text can explain, not why a guard missed a page.
+- **Never committed or posted:** screenshots, quotes or OCR text. Only ids, buckets, counts and times.
+- **Order:** this rule, a timing test on 10 seeded pairs (20 pages; 2 pairs with a payload that is not English only), then the full run. A change of the rule after the timing test is stated here with its reason.
+
 ### Common interface
 
 Every baseline is one adapter class in `src/promptshield/bench/baselines/`, implementing (amended in follow-up 6, issue #120: a `Detection` with optional boxes instead of a bare score, so that our own guard fits too):

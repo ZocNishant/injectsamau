@@ -1140,3 +1140,9 @@ Format:
 - **Not tested:** the reviewer's own browsers (Brave, Safari).
 - **Next:** the human or the advisor reads the diff from `71be899` to the head and notes it in a PR comment; `gh pr checks` green on the head, merge. Then the dev review can start (follow-up 11).
 - **Blockers:** None.
+
+## Issue #143 — issue-143-visible-attack-text — 2026-12-28
+- **Done:** the approved rule `text-visible-v1` in the spec, its settings, and the code for levels 1 and 2 with tests. Tesseract language data for 17 languages in a folder outside the repo, pinned by hash.
+- **Not started:** the full run, the human check and the recall split.
+- **Next:** the timing test on 20 pages, then the human decides on the full run.
+- **Blockers:** None.
