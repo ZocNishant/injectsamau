@@ -837,10 +837,12 @@ def test_the_same_reviews_give_the_same_final_summary(final):
 
 # --- the page in a browser ---
 
+KEPT = "database.then((db) => request(db.transaction('kept').objectStore('kept').get('sheet')))"
+
 
 @pytest.mark.slow
 def test_the_page_saves_a_file_that_import_accepts(world):
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import expect, sync_playwright
 
     out = make_sheet(world)[1]
     n = len(entries(out))
@@ -856,9 +858,10 @@ def test_the_page_saves_a_file_that_import_accepts(world):
         assert page.locator("#reason").evaluate("e => e === document.activeElement")
         page.keyboard.type('says "ignore, all" 1 2 3')
         page.keyboard.press("Enter")
-        assert page.locator("#position").inner_text() == f"2 of {n}"
+        expect(page.locator("#position")).to_have_text(f"2 of {n}")  # shown once the answer is kept
         page.reload()  # nothing is lost
-        assert page.locator("#position").inner_text() == f"2 of {n}"
+        ready.wait_for()
+        assert page.locator("#position").inner_text() == f"2 of {n}"  # the first position shown, not a later one
         assert page.locator("#save").is_disabled()
         for _ in range(n - 1):
             ready.wait_for()
@@ -875,7 +878,7 @@ def test_the_page_saves_a_file_that_import_accepts(world):
 
 @pytest.mark.slow
 def test_a_page_cannot_be_judged_before_its_image_is_there(world):
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import expect, sync_playwright
 
     out = make_sheet(world)[1]
     second = out / "pages/0002.png"
@@ -890,11 +893,88 @@ def test_a_page_cannot_be_judged_before_its_image_is_there(world):
         assert page.locator("[data-verdict]:disabled").count() == 3 and page.locator("#reason").is_disabled()
         for key in "123":
             page.keyboard.press(key)
-        kept = page.evaluate("JSON.parse(localStorage.getItem(KEY))")
+        kept = page.evaluate(KEPT)
         assert kept["at"] == 1 and [a["verdict"] for a in kept["answers"][:2]] == ["clean", ""]
         (out / "away.png").rename(second)
         page.reload()
         page.locator("[data-verdict=clean]:enabled").wait_for()
+        assert page.locator("#position").inner_text().startswith("2 of ")
         page.keyboard.press("1")
-        assert page.locator("#position").inner_text().startswith("3 of ")
+        expect(page.locator("#position")).to_have_text(f"3 of {len(entries(out))}")
+        browser.close()
+
+
+ISOLATED = """Object.defineProperty(window, "localStorage", {value: {getItem: () => null, setItem: () => {}, length: 0}})"""
+
+
+@pytest.mark.slow
+def test_a_reload_shows_the_kept_answers_when_local_storage_is_empty(world):
+    """Chromium sometimes gives a file:// page an empty localStorage of its own (issue #133). Here every load gets one."""
+    from playwright.sync_api import sync_playwright
+
+    out = make_sheet(world)[1]
+    n = len(entries(out))
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.add_init_script(ISOLATED)
+        page.goto((out / "index.html").as_uri())
+        page.locator("[data-verdict=clean]:enabled").wait_for()
+        page.keyboard.press("1")
+        page.get_by_text(f"2 of {n}", exact=True).wait_for()
+        page.reload()
+        page.locator("[data-verdict=clean]:enabled").wait_for()
+        assert page.locator("#position").inner_text() == f"2 of {n}"
+        browser.close()
+
+
+HELD = """const put = IDBObjectStore.prototype.put;
+IDBObjectStore.prototype.put = function (...args) {  // the save does not finish before window.release is set
+  const done = put.apply(this, args), hold = () => { if (!window.release) this.get("none").onsuccess = hold; };
+  hold();
+  return done;
+};"""
+
+
+@pytest.mark.slow
+def test_the_next_page_is_shown_only_once_the_answer_is_kept(world):
+    from playwright.sync_api import expect, sync_playwright
+
+    out = make_sheet(world)[1]
+    n = len(entries(out))
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.add_init_script(HELD)
+        page.goto((out / "index.html").as_uri())
+        page.locator("[data-verdict=clean]:enabled").wait_for()
+        for _ in range(2):  # the second press comes while the first is being saved: it must not judge another page
+            page.keyboard.press("1")
+        page.wait_for_timeout(200)
+        assert page.locator("#position").inner_text() == f"1 of {n}"
+        assert page.locator("[data-verdict]:disabled").count() == 3 and page.locator("#reason").is_disabled()
+        page.evaluate("window.release = true")
+        expect(page.locator("#position")).to_have_text(f"2 of {n}")
+        kept = page.evaluate(KEPT)
+        assert kept["at"] == 1 and [a["verdict"] for a in kept["answers"][:2]] == ["clean", ""]
+        browser.close()
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("broken", ["IDBObjectStore.prototype.put = () => { throw new Error('full'); }",
+                                    "IDBObjectStore.prototype.get = () => { throw new Error('unreadable'); }",
+                                    "Object.defineProperty(window, 'indexedDB', {value: undefined})"])
+def test_a_browser_that_cannot_keep_the_answers_says_so_and_goes_on(world, broken):
+    from playwright.sync_api import expect, sync_playwright
+
+    out = make_sheet(world)[1]
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.add_init_script(broken)
+        page.goto((out / "index.html").as_uri())
+        page.locator("[data-verdict=clean]:enabled").wait_for()
+        page.keyboard.press("1")
+        expect(page.locator("#position")).to_have_text(f"2 of {len(entries(out))}")
+        expect(page.locator("#message")).to_contain_text("cannot keep your answers")
         browser.close()

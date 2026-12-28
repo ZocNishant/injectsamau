@@ -2933,3 +2933,25 @@ Format:
 - **How to read it:** failed control pages count as flagged in the FPR, and failed pages as wrong in the AUROC. SnapGuard's AUROC comes from answers of 0 or 1 only. Scoring time leaves out loading and setup; units include them. The Mac's times are not a speed comparison: v1 ran partly on battery.
 - **Units in all:** 109.92 → 90.45, 19.47 for the three Colab sessions.
 - **No stop rule was hit** except SnapGuard's infinite `t`, which the human decided to keep. No baseline was changed because of its result.
+
+## 2026-12-27 — The review sheet could lose its answers: cause and fix (issue #133)
+
+- **Cause of the two intermittent browser tests: a fault in the review sheet, not in the tests.** Chromium sometimes gives a `file://` page an empty `localStorage` of its own when a script uses it while the page loads. The kept answers are not in it, and what the page writes there is gone after the next reload. The next load usually sees the older answers again. Why Chromium does this is not known; no matching report was found.
+- **No key press was lost.** In the first failure the reloaded sheet had started again at page 1, and the key moved it to page 2: the `2 of 6` in the log. The second failure (`1 of 6` right after the reload) is the same fault without a key press. Both logs fit; the reproduction shows the same state.
+- **Evidence** (Linux container on the Mac, arm64, Playwright 1.65.2's Chromium, limited CPU):
+
+  | What | Result |
+  | --- | --- |
+  | Plain Chromium without Playwright, six loads per run, `file://` | `localStorage` wrong in 10 of 15 runs headless and 7 of 12 with a window; `sessionStorage` in 1 of 15 headless; IndexedDB and `history.state` in none |
+  | The same page over `http` | 0 of 15 |
+  | A `file://` page that does not use storage while it loads | 0 of 44 (six loads each) |
+  | 3 seconds of waiting before the reload | still empty in 5 of 20, so a longer wait is no fix |
+  | The sheet itself, judged and reloaded at once | old: answers gone in 6 of 91 reloads; new: 0 of 1,912 |
+  | The browser tests of the sheet, repeated | old: 3 of 21 rounds failed, on the same two tests as in CI; new: 0 of 33 |
+
+- **Decision:** the sheet keeps its answers in IndexedDB, and shows the next page only once the answer is kept. No key or button works before the kept answers are read. If they cannot be read, or an answer cannot be kept, the sheet says so; after a failed read it never writes over them.
+- **Tests:** one gives every load an empty `localStorage` and fails on the old sheet with the CI's own symptom. Others hold a save back, and break reading, writing and IndexedDB itself. The two old tests now wait for the position that a kept answer brings, and still compare the first position shown after a reload exactly. No retry, and no longer time limit.
+- **Alternatives considered:**
+  - Serving the sheet over `http://127.0.0.1`: not affected either, but the reviewer would need a running command, and the sheet would no longer be a folder that just opens.
+  - Reading `localStorage` later: it depends on timing, so it would hide the fault. A read at the `load` event still failed.
+- **Not tested:** the reviewer's own browsers (Brave, Safari). The fault never showed on the Mac: 79 reloads now, about 1,700 earlier.

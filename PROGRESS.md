@@ -1133,3 +1133,9 @@ Format:
 - **Review (on `c017bd8`): no P1, no P2, one P3, taken:** DECISIONS states the simulation's assumptions. The human approved the tolerance (2026-12-27).
 - **Next:** the human or the advisor reads the diff from `c017bd8` to the head and notes it in a PR comment; `gh pr checks` green on the head; merge, which also decides for the L4. Then sessions `qwen-check` and `qwen` on the L4, both with the merge commit.
 - **Blockers:** None.
+
+## Issue #133 — issue-133-review-answers-kept — 2026-12-27
+- **Done:** the cause of the two intermittent review-page tests is found and reproduced on Linux: the sheet's `localStorage` can be empty after a reload of a `file://` page, so a reviewer could lose answers. The sheet now keeps them in IndexedDB and shows the next page only once the answer is kept. Evidence and choices in DECISIONS; the spec's sheet paragraph is amended.
+- **Not tested:** the reviewer's own browsers (Brave, Safari).
+- **Next:** review by the other agent, the human's diff read, `gh pr checks` green on the head, merge. Then the dev review can start (follow-up 11).
+- **Blockers:** None.
