@@ -1140,3 +1140,10 @@ Format:
 - **Not tested:** the reviewer's own browsers (Brave, Safari).
 - **Next:** the human or the advisor reads the diff from `71be899` to the head and notes it in a PR comment; `gh pr checks` green on the head, merge. Then the dev review can start (follow-up 11).
 - **Blockers:** None.
+
+## Issue #146 — issue-146-dev-notebook — 2026-12-28
+- **Done:** Phase 2 follow-up 11, part 1: `notebooks/phase2_dev_colab.ipynb`, pinned, one L4 session for WARD (both modes) and the Qwen judge on their dev sets; `scripts/check_dev_run.py`. Both give counts of pages and failures only, because the review is blind. Three zips of the dev folders with pinned hashes. No change in `src/`. The plan and the choices are in DECISIONS.
+- **Not tested:** the notebook has not run on Colab. Its functions are tested with a fake runner.
+- **Running on the Mac meanwhile:** the dev runs of the three Mac rows, in a worktree at `7148922`, SnapGuard first.
+- **Next:** the human uploads the three zips; review by the other agent; the human's diff read; merge. Then the L4 session with the merge commit.
+- **Blockers:** None.
