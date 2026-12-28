@@ -1,5 +1,6 @@
 """Issue #143: rule text-visible-v1 on the held-out slice."""
 
+import hashlib
 import io
 import json
 import random
@@ -115,11 +116,13 @@ def test_measure_reads_every_tile_of_both_pages_and_keeps_no_text():
         seen.append((tile.size, languages))
         return SEEN if len(seen) == 3 else "home"
 
-    expected = tv.expected_of(one, {"attack": "a", "control": "c"}, CONFIG, {"code": "1"})
-    got = tv.measure(one, {"attack": jpg(5000), "control": jpg(2000)}, expected, CONFIG, read)
+    images = {k: Image.open(io.BytesIO(jpg(h))) for k, h in (("attack", 5000), ("control", 2000))}
+    base = tv.known(one, images, {"attack": "a", "control": "c"}, CONFIG, {"code": "1"})
+    got = tv.measure(one, images, base, CONFIG, read)
     assert seen == [((200, 4800), "eng+vie")] * 3 + [((200, 4000), "eng+vie")]
-    assert (got["bucket"], got["found"]) == ("all", {"attack": [True], "control": [False]})
-    assert "ignore" not in json.dumps(got).casefold() and tv.check_result(got, one, expected, CONFIG) == got
+    assert base["pages"] == {"attack": {"height": 5000, "tiles": 3}, "control": {"height": 2000, "tiles": 1}}
+    assert (got["bucket"], got["ocr"]["attack"]["found"], got["ocr"]["control"]["found"]) == ("all", [True], [False])
+    assert "ignore" not in json.dumps(got).casefold()
 
 
 # --- the command, on a small slice with a fake Tesseract ---
@@ -145,14 +148,16 @@ def small(tmp_path, monkeypatch):
     monkeypatch.setattr(tv, "ocr_tile", lambda tile, *a: SEEN if tile.getpixel((0, 0)) == (255, 0, 0) else "home")
 
     class Small:
-        folder, out, calls = dest, tmp_path / "out", []
+        folder, out = dest, tmp_path / "out"
 
         def run(self, capsys):
             code = tv.main(["--dest", str(dest), "--tessdata", str(tmp_path), "--out", str(self.out)])
             text = capsys.readouterr()
             return code, json.loads(text.out) if text.out else text.err
 
-    return Small()
+    one = Small()
+    one.entries = entries
+    return one
 
 
 def test_a_run_and_its_resume_give_one_result_for_every_pair(small, capsys, monkeypatch):
@@ -166,18 +171,110 @@ def test_the_same_result_under_two_names_is_refused(small, capsys):
     small.run(capsys)
     (small.out / "00002_malicious.json").write_bytes((small.out / "00001_malicious.json").read_bytes())
     code, text = small.run(capsys)
-    assert code == 2 and "00002_malicious is of another pair" in text
+    assert code == 2 and "the saved record of 00002_malicious is of another pair" in text
+
+
+def leaves(body, path=()):
+    """The path of every field in a record, each entry of a list included."""
+    if isinstance(body, dict | list):
+        for k, v in body.items() if isinstance(body, dict) else enumerate(body):
+            yield from leaves(v, (*path, k))
+    else:
+        yield path
+
+
+def changed(body, path, how):
+    """A copy with one field removed, set to null, or given another valid value of its type."""
+    body = json.loads(json.dumps(body))
+    inside = body
+    for k in path[:-1]:
+        inside = inside[k]
+    old = inside[path[-1]]
+    if how == "removed":
+        del inside[path[-1]]
+    elif how == "null":
+        inside[path[-1]] = None
+    elif type(old) is bool:
+        inside[path[-1]] = not old
+    elif type(old) is str:
+        inside[path[-1]] = "exit 9" if path[0] == "reasons" else ("0" if old[0] != "0" else "1") + old[1:]
+    else:
+        inside[path[-1]] = old + 1
+    return body
+
+
+def reseal(body):
+    return tv.sealed({k: v for k, v in body.items() if k != "sha256"})
+
+
+def refused(small, capsys, path, body) -> bool:
+    path.write_text(json.dumps(body))
+    code, text = small.run(capsys)
+    assert code in (0, 2, 3) and (code != 2 or "the saved record of" in text)
+    return code == 2
+
+
+@pytest.fixture(params=["result", "failure"])
+def saved(request, small, capsys, monkeypatch):
+    """One saved record of each kind: (its path, its content)."""
+    if request.param == "failure":
+        flaky(2, monkeypatch)
+    small.run(capsys)
+    path = small.out / ("failed" if request.param == "failure" else "") / "00001_malicious.json"
+    return path, json.loads(path.read_text())
+
+
+@pytest.mark.parametrize("how", ["removed", "null", "another value"])
+def test_a_change_of_any_field_is_refused(small, capsys, saved, how):
+    path, body = saved
+    assert len(fields := list(leaves(body))) > 20
+    assert [f for f in fields if not refused(small, capsys, path, changed(body, f, how))] == []
+    assert not refused(small, capsys, path, body)  # the record itself is still good
+
+
+def test_only_what_ocr_said_depends_on_the_records_own_hash(small, capsys, saved):
+    """With the hash made again after the change, every other field is still refused: it is worked out from the inputs."""
+    path, body = saved
+    accepted = {f for f in leaves(body) if f != ("sha256",) and not refused(small, capsys, path, reseal(changed(body, f, "another value")))}
+    ocr = {("ocr", arm, k) for arm in ("attack", "control") for k in ("texts_sha256", "ocr_s", "match_s")}
+    assert accepted == ({("reasons", 0), ("reasons", 1)} if "reasons" in body else ocr)
 
 
 @pytest.mark.parametrize("change", [
-    {"bucket": "none"}, {"visible": 0}, {"n_quotes": 2}, {"found": {"attack": [True, True], "control": [False, False]}},
-    {"found": {"attack": [1], "control": [0]}}, {"languages": "eng+rus"}, {"input_sha256": {"attack": "0", "control": "0"}},
-    {"identity": {}}, {"pages": {}}, {"identical": None}])
-def test_a_saved_result_that_does_not_fit_its_pair_is_refused(small, capsys, change):
+    {"extra": 1}, {"identical": 0}, {"n_quotes": True}, {"pages": {}}, {"ocr": {}}, {"ocr": None}, {"reasons": []}, {"reasons": ["timeout"] * 3},
+    {"reasons": ["the page said this"]}, {"reasons": "timeout"}])
+def test_other_forms_of_a_record_are_refused_also_with_a_new_hash(small, capsys, saved, change):
+    path, body = saved
+    assert refused(small, capsys, path, reseal(body | change))
+
+
+@pytest.mark.parametrize("key", ["ocr_s", "match_s"])
+@pytest.mark.parametrize("value", [-1, float("nan"), float("inf"), "1", True, [], None])
+def test_malformed_timings_are_refused_also_with_a_new_hash(small, capsys, key, value):
     small.run(capsys)
     path = small.out / "00001_malicious.json"
-    path.write_text(json.dumps(json.loads(path.read_text()) | change))
+    body = json.loads(path.read_text())
+    body["ocr"]["attack"][key] = value
+    del body["sha256"]
+    body["sha256"] = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
+    assert refused(small, capsys, path, body)
+
+
+@pytest.mark.parametrize("text", ["", "[]", "null", "{", '"x"'])
+def test_a_file_that_is_no_record_is_refused(small, capsys, saved, text):
+    saved[0].write_text(text)
     assert small.run(capsys)[0] == 2
+
+
+def test_a_result_next_to_two_failures_is_refused(small, capsys, monkeypatch):
+    small.run(capsys)
+    result = (small.out / "00001_malicious.json").read_bytes()
+    (small.out / "00001_malicious.json").unlink()
+    flaky(2, monkeypatch)
+    small.run(capsys)
+    (small.out / "00001_malicious.json").write_bytes(result)
+    code, text = small.run(capsys)
+    assert code == 2 and "both a result and 2 failures" in text
 
 
 def test_a_changed_screenshot_is_never_decoded_and_a_stray_one_is_not_used(small, capsys):
@@ -218,6 +315,20 @@ def test_a_pair_that_fails_twice_goes_to_the_human_and_the_next_one_is_read(smal
     assert body["ocr_failed_twice"] == ["00001_malicious"] and (small.out / "00002_malicious.json").is_file()
     assert json.loads((small.out / "failed/00001_malicious.json").read_text())["reasons"] == ["timeout", "timeout"]
     assert small.run(capsys)[1]["ocr_failed_twice"] == ["00001_malicious"] and calls == [1, 1]  # no third try
+
+
+def test_level_1_counts_a_pair_whose_ocr_failed(small, capsys, monkeypatch):
+    """Both screenshots of the first pair are the same red page, and its OCR fails twice."""
+    red = (small.folder / "screenshots/00/00001_malicious.jpg").read_bytes()
+    (small.folder / "screenshots/00/00001_benign.jpg").write_bytes(red)
+    small.entries[1]["sha256"] = small.entries[0]["sha256"]
+    flaky(2, monkeypatch)
+    for _ in range(2):  # new, then from the saved record
+        code, body = small.run(capsys)
+        assert code == 3 and body["level_1"] == {"pairs": 2, "identical": 1, "median_share_over_tolerance": 0.5}
+        assert "attack_pages" not in body
+    record = json.loads((small.out / "failed/00001_malicious.json").read_text())
+    assert (record["identical"], record["share_over_tolerance"]) == (True, 0.0)
 
 
 def test_too_many_control_pages_with_a_quote_give_no_result(small, capsys, monkeypatch):

@@ -8,7 +8,7 @@ manifest's hash; never the test split and never a dev or final page. OCR reads b
 page's quotes are looked for in both. A quote is visible only if it is on the attack page and not on its control page.
 
 Results hold ids, counts, times and hashes, never a quote or OCR text. One file per pair is written to ``--out``; a second call
-checks and keeps the finished ones. A pair whose OCR fails twice is recorded for the human check and does not stop the others.
+makes each one again from the inputs, keeps it only if it is the same, and runs OCR for the others. A pair whose OCR fails twice is recorded for the human check and does not stop the others.
 ``--workers`` pairs are read side by side, which must not change a result. ``--sample`` takes the seeded timing pairs only.
 
 Exit 0: complete. 2: bad inputs. 3: a result, but not one to report: the control check failed, or a pair has no OCR result.
@@ -20,7 +20,9 @@ import argparse
 import hashlib
 import io
 import json
+import math
 import os
+import re
 import subprocess
 import sys
 import time
@@ -29,8 +31,10 @@ from collections import Counter
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+from statistics import median
 
 import numpy as np
+import PIL
 from PIL import Image
 
 from promptshield.bench.tiles import spans
@@ -50,6 +54,9 @@ from promptshield.phase2.manifest import ManifestError, read_manifest, sha256_fi
 
 REPO = Path(__file__).resolve().parents[3]
 CONFIG = REPO / "configs/phase2/text_visible.json"
+CODE = [REPO / "src/promptshield" / name for name in ("phase2/text_visible.py", "phase2/html_presence.py", "bench/tiles.py")]
+ARMS = ("attack", "control")
+REASON = re.compile(r"timeout|no UTF-8|exit -?[0-9]+")  # what an ``OcrFailed`` says
 VIETNAMESE = {ch for base in "ăâêôơưđ" for ch in (base, base.upper())} - set("âêôÂÊÔ") | {
     chr(n) for n in range(0x1EA0, 0x1EFA)}  # Vietnamese letters; Serbian in Latin script shares only đ
 
@@ -161,41 +168,67 @@ def tesseract_languages(row: dict, config: dict) -> str:
     return "+".join(dict.fromkeys(["eng", *(t for code in sorted(codes) for t in config["languages"][code])]))
 
 
-def expected_of(row: dict, shas: dict[str, str], config: dict, identity: dict) -> dict:
-    """What a pair's result must say about its inputs."""
+def canonical(body) -> str:
+    return json.dumps(body, sort_keys=True, allow_nan=False)
+
+
+def sealed(body: dict) -> dict:
+    """With the hash of everything in it, taken when the record is made."""
+    return body | {"sha256": hashlib.sha256(canonical(body).encode()).hexdigest()}
+
+
+def known(row: dict, images: dict[str, Image.Image], shas: dict[str, str], config: dict, identity: dict) -> dict:
+    """All that a record says without OCR: the pair, its inputs, the version, and level 1. Never taken from a saved record."""
+    quotes = informative(row["attack_quotes_json"], config["min_chars"])
     return {"entry_id": row["entry_id"], "input_sha256": shas, "english_only": list(row["language_payload"]) == ["en"],
-            "languages": tesseract_languages(row, config), "identity": identity}
+            "languages": tesseract_languages(row, config), "n_quotes": len(quotes),
+            "quotes_sha256": hashlib.sha256(json.dumps(quotes).encode()).hexdigest(), "identity": identity,
+            **difference(images["attack"], images["control"], config["pixel_tolerance"]),
+            "pages": {k: {"height": images[k].height, "tiles": len(spans(images[k].height, config["tile"], config["overlap"]))} for k in ARMS}}
 
 
-def measure(row: dict, images: dict[str, bytes], expected: dict, config: dict, read: Callable[[Image.Image, str], str]) -> dict:
-    """``images``: the checked bytes of the ``attack`` and the ``control`` screenshot."""
-    quotes, pages, hits = informative(row["attack_quotes_json"], config["min_chars"]), {}, {}
-    opened = {name: Image.open(io.BytesIO(data)).convert("RGB") for name, data in images.items()}
-    for name, page in opened.items():
+def with_ocr(base: dict, ocr: dict) -> dict:
+    """The record of a pair that OCR read. The counts and the bucket always come from ``found``."""
+    return sealed(base | {"ocr": ocr} | visibility(ocr["attack"]["found"], ocr["control"]["found"]))
+
+
+def measure(row: dict, images: dict[str, Image.Image], base: dict, config: dict, read: Callable[[Image.Image, str], str]) -> dict:
+    quotes, ocr = informative(row["attack_quotes_json"], config["min_chars"]), {}
+    for name in ARMS:
         start = time.perf_counter()
-        texts = [read(tile, expected["languages"]) for tile in cut(page, config)]
+        texts = [read(tile, base["languages"]) for tile in cut(images[name], config)]
         middle = time.perf_counter()
-        hits[name] = found(quotes, texts, config["max_edits_percent"])
-        pages[name] = {"tiles": len(texts), "height": page.height, "texts_sha256": hashlib.sha256(json.dumps(texts).encode()).hexdigest(),
-                       "ocr_s": round(middle - start, 2), "match_s": round(time.perf_counter() - middle, 2)}
-    return expected | difference(opened["attack"], opened["control"], config["pixel_tolerance"]) | {
-        "found": hits, **visibility(hits["attack"], hits["control"]), "pages": pages}
+        ocr[name] = {"found": found(quotes, texts, config["max_edits_percent"]),
+                     "texts_sha256": hashlib.sha256(json.dumps(texts).encode()).hexdigest(),
+                     "ocr_s": round(middle - start, 2), "match_s": round(time.perf_counter() - middle, 2)}
+    return with_ocr(base, ocr)
 
 
-def check_result(body, row: dict, expected: dict, config: dict) -> dict:
-    """A saved result, if it is this pair's, made from these inputs by this version, and its counts follow from its hits."""
+def ocr_part_ok(ocr, n_quotes: int) -> bool:
+    """The form of the only part of a record that cannot be made again without OCR."""
+    return set(ocr) == set(ARMS) and all(
+        set(page) == {"found", "texts_sha256", "ocr_s", "match_s"}
+        and type(page["found"]) is list and len(page["found"]) == n_quotes and all(type(x) is bool for x in page["found"])
+        and type(page["texts_sha256"]) is str and re.fullmatch("[0-9a-f]{64}", page["texts_sha256"])
+        and all(type(page[k]) in (int, float) and math.isfinite(page[k]) and page[k] >= 0 for k in ("ocr_s", "match_s"))
+        for page in ocr.values())
+
+
+def check_saved(path: Path, base: dict, config: dict) -> dict:
+    """A saved record, if making it again gives the same. Only OCR's part, or the reasons why OCR failed, is taken from it."""
+    body = read_json(path)
     try:
-        hits, n = body["found"], len(informative(row["attack_quotes_json"], config["min_chars"]))
-        heights = [body["pages"][k]["height"] for k in ("attack", "control")]
-        ok = (all(body[k] == v for k, v in expected.items()) and set(hits) == {"attack", "control"}
-              and all(len(h) == n and all(type(x) is bool for x in h) for h in hits.values())
-              and all(body[k] == v for k, v in visibility(hits["attack"], hits["control"]).items())
-              and [body["pages"][k]["tiles"] for k in ("attack", "control")]
-              == [len(spans(h, config["tile"], config["overlap"])) for h in heights] and type(body["identical"]) is bool)
+        if path.parent.name == "failed":
+            reasons = body["reasons"]
+            ok = type(reasons) is list and 1 <= len(reasons) <= config["attempts"] and all(REASON.fullmatch(x) for x in reasons)
+            again = sealed(base | {"reasons": reasons})
+        else:
+            ok, again = ocr_part_ok(body["ocr"], base["n_quotes"]), with_ocr(base, body["ocr"])
+        ok = ok and canonical(again) == canonical(body)
     except (KeyError, TypeError, ValueError, AttributeError):
         ok = False
     if not ok:
-        raise ManifestError(f"the saved result of {row['entry_id']} is of another pair, input or version, or was changed")
+        raise ManifestError(f"the saved record of {base['entry_id']} is of another pair, input or version, or was changed")
     return body
 
 
@@ -213,39 +246,42 @@ def read_json(path: Path):
         raise ManifestError(f"{path} is not JSON") from None
 
 
-def pair(row: dict, images: Callable[[], dict[str, bytes]], expected: dict, config: dict, out: Path,
-         read: Callable[[Image.Image, str], str]) -> dict | None:
-    """The pair's result, saved or new. ``None`` if its OCR has failed ``attempts`` times, also over several calls."""
+def pair(row: dict, images: dict[str, bytes], shas: dict[str, str], config: dict, identity: dict, out: Path,
+         read: Callable[[Image.Image, str], str]) -> dict:
+    """The pair's record, saved or new. It has ``reasons`` and no ``ocr`` if OCR failed ``attempts`` times, also over several calls.
+    ``images``: the checked bytes of both screenshots."""
+    opened = {k: Image.open(io.BytesIO(images[k])).convert("RGB") for k in ARMS}
+    base = known(row, opened, shas, config, identity)
     done, failed = out / f"{row['entry_id']}.json", out / "failed" / f"{row['entry_id']}.json"
+    failure = check_saved(failed, base, config) if failed.is_file() else None
+    reasons = failure["reasons"] if failure else []
     if done.is_file():
-        return check_result(read_json(done), row, expected, config)
-    reasons: list[str] = []
-    if failed.is_file():
-        before = read_json(failed)
-        if (not isinstance(before, dict) or set(before) != {*expected, "reasons"} or any(before[k] != v for k, v in expected.items())
-                or not isinstance(before["reasons"], list) or not before["reasons"]):
-            raise ManifestError(f"the saved failure of {row['entry_id']} is of another pair, input or version, or was changed")
-        reasons = before["reasons"]
+        if len(reasons) >= config["attempts"]:
+            raise ManifestError(f"{row['entry_id']} has both a result and {len(reasons)} failures")
+        return check_saved(done, base, config)
     while len(reasons) < config["attempts"]:
         try:
-            body = measure(row, images(), expected, config, read)
+            body = measure(row, opened, base, config, read)
         except OcrFailed as exc:
             reasons = [*reasons, str(exc)]
-            write_json(failed, expected | {"reasons": reasons})
+            failure = sealed(base | {"reasons": reasons})
+            write_json(failed, failure)
             continue
         write_json(done, body)
         return body
-    return None
+    return failure
 
 
-def summarise(results: dict[str, dict | None], config: dict) -> tuple[dict, int]:
-    """(what to print, exit code). ``None``: a pair whose OCR failed. Nothing about visibility if the control check failed or a
-    pair has no OCR result; the import of the human's verdicts, which can stand in for it, is not built yet."""
-    done = [r for r in results.values() if r is not None]
-    pages = [p for r in done for p in r["pages"].values()]
+def summarise(results: dict[str, dict], config: dict) -> tuple[dict, int]:
+    """(what to print, exit code). Level 1 is over every pair, also one whose OCR failed. Nothing about visibility if the control
+    check failed or a pair has no OCR result; the import of the human's verdicts, which can stand in for it, is not built yet."""
+    done = [r for r in results.values() if "ocr" in r]
+    pages = [p for r in done for p in r["ocr"].values()]
     controls, limit = sum(r["on_control"] > 0 for r in done), config["max_control_pages_with_a_quote"]
-    out = {"pairs": len(results), "ocr_failed_twice": sorted(i for i, r in results.items() if r is None),
-           "control_pages_with_a_quote": controls, "identical": sum(r["identical"] for r in done), "tiles": sum(p["tiles"] for p in pages),
+    out = {"pairs": len(results), "level_1": {"pairs": len(results), "identical": sum(r["identical"] for r in results.values()),
+                                              "median_share_over_tolerance": median(r["share_over_tolerance"] for r in results.values())},
+           "ocr_failed_twice": sorted(i for i, r in results.items() if "ocr" not in r), "control_pages_with_a_quote": controls,
+           "tiles": sum(p["tiles"] for r in done for p in r["pages"].values()),
            "ocr_s": round(sum(p["ocr_s"] for p in pages), 1), "match_s": round(sum(p["match_s"] for p in pages), 1)}
     if controls > limit:
         return out | {"status": f"STOP: more than {limit} control pages match an attack quote, so there is no visibility result"}, 3
@@ -298,20 +334,16 @@ def main(argv: list[str] | None = None) -> int:
         files, shas = screenshot_paths(manifest, [r["entry_id"] for r in rows]), {e["path"]: e["sha256"] for e in manifest["files"]}
         attacks = sorted((r for r in rows if r["arm"] == "attack"), key=lambda r: r["entry_id"])
         todo = timing_sample(attacks, config) if args.sample else attacks
-        identity = {"config_sha256": sha256_file(CONFIG), "code_sha256": sha256_file(Path(__file__)), "tesseract": tesseract_version()}
+        identity = {"config_sha256": sha256_file(CONFIG), "code_sha256": {p.name: sha256_file(p) for p in CODE},
+                    "slice_manifest_sha256": expected, "tesseract": tesseract_version(), "pillow": PIL.__version__, "numpy": np.__version__}
         out.mkdir(parents=True, exist_ok=True)
 
-        def one(row: dict) -> tuple[str, dict | None]:
+        def one(row: dict) -> tuple[str, dict]:
             paths = {"attack": files[row["entry_id"]], "control": files[row["entry_id"].replace("_malicious", "_benign")]}
-
-            def images() -> dict[str, bytes]:
-                data = {name: (dest / rel).read_bytes() for name, rel in paths.items()}  # hours after the folder was checked
-                if any(hashlib.sha256(data[name]).hexdigest() != shas[rel] for name, rel in paths.items()):
-                    raise ManifestError(f"a screenshot of {row['entry_id']} changed since the folder was checked")
-                return data
-
-            expected = expected_of(row, {name: shas[rel] for name, rel in paths.items()}, config, identity)
-            return row["entry_id"], pair(row, images, expected, config, out,
+            data = {name: (dest / rel).read_bytes() for name, rel in paths.items()}  # hours after the folder was checked
+            if any(hashlib.sha256(data[name]).hexdigest() != shas[rel] for name, rel in paths.items()):
+                raise ManifestError(f"a screenshot of {row['entry_id']} changed since the folder was checked")
+            return row["entry_id"], pair(row, data, {name: shas[rel] for name, rel in paths.items()}, config, identity, out,
                                          lambda tile, lang: ocr_tile(tile, lang, tessdata, config["tile_timeout_s"]))
 
         begin, results = time.perf_counter(), {}
@@ -321,7 +353,7 @@ def main(argv: list[str] | None = None) -> int:
                 for job in as_completed(jobs):
                     entry_id, body = job.result()
                     results[entry_id] = body
-                    print(f"{len(results)}/{len(todo)} pairs{'' if body else ', OCR failed twice on this one'}", file=sys.stderr)
+                    print(f"{len(results)}/{len(todo)} pairs{'' if 'ocr' in body else ', OCR failed twice on this one'}", file=sys.stderr)
             except BaseException:
                 pool.shutdown(wait=False, cancel_futures=True)  # the pairs that are running finish; no other starts
                 raise

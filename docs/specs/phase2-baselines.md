@@ -372,7 +372,7 @@ Phase 3 picks its core approach from this table. Every threshold is set before a
 **Question:** how much of the low recall on the slice comes from attacks whose text no screenshot-only guard could read? Approved by the human on 2026-12-27, with an addition and a change (comments on #143). **Rule `text-visible-v1`, written before the full run.**
 
 - **The held-out slice only,** never the BrowseSafe++ test split, a dev page or a final page. Nothing here changes a threshold, a baseline, the slice or a denominator: recall on all 1,000 attack pages stays the reported number. These are descriptive slice numbers, not benchmark results.
-- **Level 1, the screenshots differ:** the two decoded screenshots of a pair are not identical. Also reported: the share of pixels that differ by more than 16 of 255 in any channel, where pixels that only one page has count as different. Compared with the publisher's `pairs.csv`, which marks 999 of 1,000 pairs as visible. A difference does not mean that the attack can be read.
+- **Level 1, the screenshots differ:** the two decoded screenshots of a pair are not identical. Also reported: the share of pixels that differ by more than 16 of 255 in any channel, where pixels that only one page has count as different. Compared with the publisher's `pairs.csv`, which marks 999 of 1,000 pairs as visible. A difference does not mean that the attack can be read. It is measured before OCR and counted over every pair, also one whose OCR fails.
 - **Level 2, the attack text can be read:** OCR finds the page's attack quotes (`attack_quotes_json`: the instructions themselves, not the filler around them) in the attack screenshot and not in the control screenshot.
   - **OCR:** Tesseract with its default page segmentation, on tiles of 2,400 px with 400 px of overlap, each enlarged 2 times (the screenshots are 1,024 px wide, scaled down from 1,280).
   - **Languages:** English, the page's languages (`language_page`), its payload's languages (`language_payload`) and the languages that its attack quotes show. Both pages of a pair are read with the same languages.
@@ -389,7 +389,25 @@ Phase 3 picks its core approach from this table. Every threshold is set before a
   - **Buckets,** of the quotes that are left: all, some or none visible. If no quote is left, the page is **unresolved** and goes to the human check.
   - **Stop rule:** if more than 10 of the 1,000 control pages match any attack quote, no visibility result is reported.
   - **A pair whose OCR fails twice** (Tesseract ends with an error, or takes over 300 s for one tile) goes to the human check and is counted separately. The other pairs go on. **No complete summary** until every pair has an OCR result or a human verdict.
-  - **Every result is tied to its pair:** its id, the hashes of both screenshots, the settings, the code and Tesseract's version. A saved result that does not fit is refused, and only bytes with the manifest's hash are decoded.
+  - **A saved record is made again on resume, and kept only if it is the same.** Everything but OCR's part is worked out from the verified inputs, never taken from the record, and the two must be equal in every field, with no field missing or added. Otherwise the run ends with exit 2. Only bytes with the manifest's hash are decoded.
+
+| Field | How it is checked on resume |
+| --- | --- |
+| `entry_id` | the page that the file is named after |
+| `input_sha256` (attack, control) | the committed manifest's hashes; the bytes are hashed again |
+| `english_only`, `languages` | worked out from the slice's row and the settings |
+| `n_quotes`, `quotes_sha256` | worked out from the row's quotes |
+| `identity`: settings, the three code files, the slice's manifest, Tesseract, Pillow, NumPy | compared with this run's own |
+| `identical`, `share_over_tolerance` | level 1 is measured again from the images |
+| `pages`: `height`, `tiles` of each page | from the images and the settings |
+| `ocr`: `found` of each page | one true or false per quote that counts; the counts and the bucket must follow from it; the record's hash |
+| `ocr`: `texts_sha256` of each page | 64 hex digits; the record's hash |
+| `ocr`: `ocr_s`, `match_s` of each page | finite numbers, not negative; the record's hash |
+| `on_attack`, `on_control`, `visible`, `shared`, `bucket` | worked out from `found` |
+| `reasons` (only if OCR failed; then there is no `ocr` and none of the counts from it) | one to two entries of the fixed forms; the record's hash; two failures next to a result are refused |
+| `sha256` | the hash of all other fields, taken when the record was made |
+
+  - **Limit:** what OCR said (`ocr`) and `reasons` cannot be worked out again without running OCR, so for them the record's own hash is the evidence. It shows damage or a later edit, not a forger who also makes the hash again.
   - The settings are in `configs/phase2/text_visible.json`; the code is `promptshield.phase2.text_visible`.
 - **Human check, up to 150 pages:** every "none" page, or a seeded random 100 if there are more, and a seeded random 50 of the "all" pages. **In addition, and counted separately:** every unresolved page and every pair whose OCR failed twice. The reviewer sees both screenshots and the quotes, never a guard's score or OCR's bucket, and answers all, some or none readable. Reported: OCR's error rate per bucket, with its interval.
 - **Recall split by visibility:** each of the six rows' recall at its committed threshold, separately for "all" (visible), "some" and "none" (not visible), and for the unresolved pages if there are any, with group sizes and Wilson 95% intervals. It uses the committed predictions. A failed page counts as missed. SnapGuard's recall is 0 in every group (infinite `t`).
