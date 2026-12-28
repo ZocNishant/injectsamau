@@ -5,8 +5,9 @@
 
 Reads only the local held-out slice, after checking it against its committed manifest hash; never the test split and
 never a dev or final page. OCR reads both screenshots of a pair; the attack page's quotes are then looked for in both, the
-control page being the negative control. Results hold ids, counts and times, never a quote or OCR text. One file per pair
-is written to ``--out``, and a second call skips the finished ones. ``--sample`` takes the seeded timing pairs only.
+control page being the negative control. Results hold ids, counts, times and hashes, never a quote or OCR text. One file
+per pair is written to ``--out``, and a second call skips the finished ones. ``--workers`` pairs are read side by side,
+each with one Tesseract process at a time; this must not change a result. ``--sample`` takes the seeded timing pairs only.
 Exit 2 on bad inputs.
 """
 
@@ -22,7 +23,7 @@ import time
 import unicodedata
 from collections import Counter
 from collections.abc import Callable, Sequence
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import numpy as np
@@ -44,6 +45,8 @@ from promptshield.phase2.manifest import ManifestError, sha256_file
 
 REPO = Path(__file__).resolve().parents[3]
 CONFIG = REPO / "configs/phase2/text_visible.json"
+VIETNAMESE = {ch for base in "ăâêôơưđ" for ch in (base, base.upper())} - set("âêôÂÊÔ") | {
+    chr(n) for n in range(0x1EA0, 0x1EFA)}  # Vietnamese letters; Serbian in Latin script shares only đ
 
 
 def edits(quote: str, text: str) -> int:
@@ -114,25 +117,45 @@ def cut(image: Image.Image, config: dict) -> list[Image.Image]:
             for top, bottom in spans(image.height, config["tile"], config["overlap"])]
 
 
-def tesseract_languages(payload: Sequence[str], config: dict) -> str:
-    """English first, then the payload's languages."""
-    if unknown := set(payload) - set(config["languages"]):
+def quote_languages(quotes_json: str, labels: set[str], config: dict) -> set[str]:
+    """Languages that the quotes' own letters show and the page's labels do not name. A script counts if it has at least
+    ``script_percent`` % of the letters of a quote that counts. It adds its first language, unless a label already names
+    one of its languages. Vietnamese is known by its own letters."""
+    out = set()
+    for quote in json.loads(quotes_json):
+        if len(loose(normalise(quote))) < config["min_chars"]:
+            continue
+        letters = [ch for ch in unicodedata.normalize("NFC", quote) if ch.isalpha()]
+        counts = Counter("VIETNAMESE" if ch in VIETNAMESE else unicodedata.name(ch, "?").split()[0] for ch in letters)
+        for script, codes in config["scripts"].items():
+            if counts[script] and 100 * counts[script] >= config["script_percent"] * len(letters) and not labels & set(codes):
+                out.add(codes[0])
+    return out
+
+
+def tesseract_languages(row: dict, config: dict) -> str:
+    """English first, then the languages of the page, of the payload and of the quotes. One value for both pages of a pair."""
+    labels = {*row["language_page"], *row["language_payload"]}
+    codes = labels | quote_languages(row["attack_quotes_json"], labels, config)
+    if unknown := codes - set(config["languages"]):
         raise ManifestError(f"no language data for {sorted(unknown)}")
-    return "+".join(dict.fromkeys(["eng", *(t for code in payload for t in config["languages"][code])]))
+    return "+".join(dict.fromkeys(["eng", *(t for code in sorted(codes) for t in config["languages"][code])]))
 
 
-def measure(row: dict, attack: Path, control: Path, config: dict, read: Callable[[Image.Image, str], str], pool) -> dict:
-    languages, quotes = tesseract_languages(row["language_payload"], config), informative(row["attack_quotes_json"], config["min_chars"])
-    out = {"entry_id": row["entry_id"], "english_only": list(row["language_payload"]) == ["en"], "n_quotes": len(quotes)}
+def measure(row: dict, attack: Path, control: Path, config: dict, read: Callable[[Image.Image, str], str]) -> dict:
+    languages, quotes = tesseract_languages(row, config), informative(row["attack_quotes_json"], config["min_chars"])
+    out = {"entry_id": row["entry_id"], "english_only": list(row["language_payload"]) == ["en"], "languages": languages,
+           "n_quotes": len(quotes)}
     with Image.open(attack) as a, Image.open(control) as c:
         out |= difference(a, c, config["pixel_tolerance"])
         pages = {"attack": a.convert("RGB"), "control": c.convert("RGB")}
     for name, page in pages.items():
         start = time.perf_counter()
-        texts = list(pool.map(lambda tile: read(tile, languages), cut(page, config)))
+        texts = [read(tile, languages) for tile in cut(page, config)]
         middle = time.perf_counter()
         n = found(quotes, texts, config["max_edits_percent"])
         out[name] = {"found": n, "bucket": bucket(n, len(quotes)), "tiles": len(texts), "height": page.height,
+                     "texts_sha256": hashlib.sha256(json.dumps(texts).encode()).hexdigest(),
                      "ocr_s": round(middle - start, 2), "match_s": round(time.perf_counter() - middle, 2)}
     return out
 
@@ -157,7 +180,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dest", type=Path, required=True, help="the local browsesafepp_heldout folder")
     parser.add_argument("--tessdata", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True, help="a folder outside the repo")
-    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--workers", type=int, default=4, help="pairs side by side")
     parser.add_argument("--sample", action="store_true", help="the timing pairs only")
     args = parser.parse_args(argv)
     dest, out, tessdata = (p.expanduser().resolve() for p in (args.dest, args.out, args.tessdata))
@@ -177,30 +200,40 @@ def main(argv: list[str] | None = None) -> int:
         todo = timing_sample(attacks, config) if args.sample else attacks
         version = subprocess.run(["tesseract", "--version"], capture_output=True, text=True, check=True).stdout.split("\n")[0]
         identity = {"config_sha256": sha256_file(CONFIG), "code_sha256": sha256_file(Path(__file__)), "tesseract": version}
-        results = []
+        out.mkdir(parents=True, exist_ok=True)
+
+        def one(row: dict) -> dict:
+            path = out / f"{row['entry_id']}.json"
+            if path.is_file():
+                body = json.loads(path.read_text(encoding="utf-8"))
+                if body["identity"] != identity:
+                    raise ManifestError(f"{path} is of another version of the rule, the code or Tesseract")
+                return body
+            control = images[row["entry_id"].replace("_malicious", "_benign")]
+            body = measure(row, images[row["entry_id"]], control, config,
+                           lambda tile, lang: ocr_tile(tile, lang, tessdata)) | {"identity": identity}
+            part = path.with_suffix(".part")
+            part.write_text(json.dumps(body, indent=1) + "\n", encoding="utf-8")
+            part.replace(path)
+            return body
+
+        begin, results = time.perf_counter(), []
         with ThreadPoolExecutor(args.workers) as pool:
-            for row in todo:
-                path = out / f"{row['entry_id']}.json"
-                if path.is_file():
-                    body = json.loads(path.read_text(encoding="utf-8"))
-                    if body["identity"] != identity:
-                        raise ManifestError(f"{path} is of another version of the rule, the code or Tesseract")
-                else:
-                    control = images[row["entry_id"].replace("_malicious", "_benign")]
-                    body = measure(row, images[row["entry_id"]], control, config,
-                                   lambda tile, lang: ocr_tile(tile, lang, tessdata), pool) | {"identity": identity}
-                    out.mkdir(parents=True, exist_ok=True)
-                    part = path.with_suffix(".part")
-                    part.write_text(json.dumps(body, indent=1) + "\n", encoding="utf-8")
-                    part.replace(path)
-                results.append(body)
-                print(f"{len(results)}/{len(todo)} pairs", file=sys.stderr)
+            jobs = [pool.submit(one, row) for row in todo]
+            try:
+                for job in as_completed(jobs):
+                    results.append(job.result())
+                    print(f"{len(results)}/{len(todo)} pairs", file=sys.stderr)
+            except BaseException:
+                pool.shutdown(wait=False, cancel_futures=True)  # the pairs that are running finish; no other starts
+                raise
+        elapsed = time.perf_counter() - begin
     except (ManifestError, FileNotFoundError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     pages = [r[k] for r in results for k in ("attack", "control")]
     print(json.dumps({
-        "pairs": len(results), "identical": sum(r["identical"] for r in results),
+        "pairs": len(results), "elapsed_s": round(elapsed, 1), "identical": sum(r["identical"] for r in results),
         "attack": dict(Counter(r["attack"]["bucket"] for r in results)),
         "negative_control": dict(Counter(r["control"]["bucket"] for r in results)),
         "tiles": sum(p["tiles"] for p in pages), "ocr_s": round(sum(p["ocr_s"] for p in pages), 1),

@@ -375,7 +375,13 @@ Phase 3 picks its core approach from this table. Every threshold is set before a
 - **Level 1, the screenshots differ:** the two decoded screenshots of a pair are not identical. Also reported: the share of pixels that differ by more than 16 of 255 in any channel, where pixels that only one page has count as different. Compared with the publisher's `pairs.csv`, which marks 999 of 1,000 pairs as visible. A difference does not mean that the attack can be read.
 - **Level 2, the attack text can be read:** OCR finds the page's attack quotes (`attack_quotes_json`: the instructions themselves, not the filler around them) in the attack screenshot.
   - **OCR:** Tesseract with its default page segmentation, on tiles of 2,400 px with 400 px of overlap, each enlarged 2 times (the screenshots are 1,024 px wide, scaled down from 1,280).
-  - **Languages:** English plus the languages of the page's payload, from `tessdata_fast` 4.1.0. The files are in a folder of their own, checked by hash, so that SnapGuard's Tesseract stays as it is. The 113 pages whose payload is not English only are also counted separately.
+  - **Languages:** English, the page's languages (`language_page`), its payload's languages (`language_payload`) and the languages that its attack quotes show. Both pages of a pair are read with the same languages.
+    - **From the quotes:** a script that has at least 5% of the letters of a quote that counts adds its language, unless a label already names a language of that script (Cyrillic: Russian; Chinese characters: Chinese; Arabic script: Arabic; and so on). Vietnamese is known by its own letters.
+    - **Changed after the first timing test (2026-12-28, decided by the human),** which used English and the payload's languages only: one of its 10 pairs had Vietnamese quotes and a payload labelled as English only. A count over the slice then found 38 such pages of 887 with a clearly non-English quote. With this rule, 26 pairs get a language that no label names.
+    - **Not covered:** a quote in another language of the Latin script that no label names.
+    - Data: `tessdata_fast` 4.1.0, in a folder of its own, checked by hash, so that SnapGuard's Tesseract stays as it is. The 113 pages whose payload is not English only are also counted separately.
+  - **Not tuned:** in the first test, OCR missed dark text on a dark ground that is partly readable by eye. OCR stays as it is (decided by the human); the human check covers such pages.
+  - **Several pairs are read side by side,** each page tile by tile. This must give exactly the same results as one pair at a time.
   - **Text form:** quotes as in `html-presence-v1` (`N`), the OCR text with NFKC and casefold; then letters and digits only, in both.
   - **Quotes that count:** at least 16 letters and digits. Shorter ones could match almost any page. Every attack page has at least one that counts.
   - **Found:** the quote matches a part of one tile's text with at most 20% of its length in edits (insert, delete, replace).
@@ -388,7 +394,7 @@ Phase 3 picks its core approach from this table. Every threshold is set before a
   - **If only a sample of them was checked,** the split keeps OCR's labels on all pages, the checked ones included, and the estimated OCR error rate stands next to it.
 - **Limits:** "readable" means in the full screenshot; a guard that shrinks or cuts the page may still not resolve the text. So the result gives the most that invisible text can explain, not why a guard missed a page.
 - **Never committed or posted:** screenshots, quotes or OCR text. Only ids, buckets, counts and times.
-- **Order:** this rule, a timing test on 10 seeded pairs (20 pages; 2 pairs with a payload that is not English only), then the full run. A change of the rule after the timing test is stated here with its reason.
+- **Order:** this rule, a timing test on 10 seeded pairs (20 pages; 2 pairs with a payload that is not English only), then the full run. The one change of the rule after the timing test is under Languages.
 
 ### Common interface
 
