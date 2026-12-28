@@ -837,7 +837,13 @@ def test_the_same_reviews_give_the_same_final_summary(final):
 
 # --- the page in a browser ---
 
-KEPT = "database.then((db) => request(db.transaction('kept').objectStore('kept').get('sheet')))"
+KEPT = """new Promise((yes) => {
+  const open = indexedDB.open(KEY, 1);
+  open.onsuccess = () => {
+    const get = open.result.transaction("kept").objectStore("kept").get("sheet");
+    get.onsuccess = () => { open.result.close(); yes(get.result); };
+  };
+})"""
 
 
 @pytest.mark.slow
@@ -890,6 +896,7 @@ def test_a_page_cannot_be_judged_before_its_image_is_there(world):
         page.locator("[data-verdict=clean]:enabled").wait_for()
         page.keyboard.press("1")
         page.get_by_text("did not load").wait_for()
+        assert page.locator("#retry").is_visible()
         assert page.locator("[data-verdict]:disabled").count() == 3 and page.locator("#reason").is_disabled()
         for key in "123":
             page.keyboard.press(key)
@@ -960,21 +967,142 @@ def test_the_next_page_is_shown_only_once_the_answer_is_kept(world):
         browser.close()
 
 
+BREAKABLE = """window.broken = "";
+for (const name of ["get", "put"]) {
+  const real = IDBObjectStore.prototype[name];
+  IDBObjectStore.prototype[name] = function (...args) {
+    if (window.broken === name) throw new Error("broken");
+    return real.apply(this, args);
+  };
+}"""
+
+
 @pytest.mark.slow
-@pytest.mark.parametrize("broken", ["IDBObjectStore.prototype.put = () => { throw new Error('full'); }",
-                                    "IDBObjectStore.prototype.get = () => { throw new Error('unreadable'); }",
-                                    "Object.defineProperty(window, 'indexedDB', {value: undefined})"])
-def test_a_browser_that_cannot_keep_the_answers_says_so_and_goes_on(world, broken):
+def test_a_failed_save_stays_on_the_page_and_can_be_tried_again(world):
     from playwright.sync_api import expect, sync_playwright
 
     out = make_sheet(world)[1]
+    n = len(entries(out))
+    third = out / "pages/0003.png"
+    third.rename(out / "away.png")
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page()
-        page.add_init_script(broken)
+        page.add_init_script(BREAKABLE)
         page.goto((out / "index.html").as_uri())
-        page.locator("[data-verdict=clean]:enabled").wait_for()
+        position, message, retry = (page.locator(x) for x in ("#position", "#message", "#retry"))
+        ready = page.locator("[data-verdict=clean]:enabled")
+        ready.wait_for()
         page.keyboard.press("1")
-        expect(page.locator("#position")).to_have_text(f"2 of {len(entries(out))}")
-        expect(page.locator("#message")).to_contain_text("cannot keep your answers")
+        expect(position).to_have_text(f"2 of {n}")
+        ready.wait_for()
+        page.evaluate("window.broken = 'put'")
+        for again in (lambda: page.keyboard.press("1"), retry.click, lambda: page.keyboard.press("ArrowRight")):
+            again()
+            expect(message).to_contain_text("not saved")
+            expect(ready).to_be_visible()
+            assert position.inner_text() == f"2 of {n}" and "reload" not in message.inner_text().lower()
+            assert page.locator("[data-verdict=clean]").get_attribute("aria-pressed") == "true"  # the answer is still there
+        assert [a["verdict"] for a in page.evaluate(KEPT)["answers"][:2]] == ["clean", ""]
+        page.evaluate("window.broken = ''")
+        retry.click()  # saves the answer, then moves on: to the page whose image is missing
+        expect(position).to_have_text(f"3 of {n}")
+        expect(message).to_contain_text("did not load")
+        assert "reload" not in message.inner_text().lower()
+        kept = page.evaluate(KEPT)
+        assert kept["at"] == 2 and [a["verdict"] for a in kept["answers"][:3]] == ["clean", "clean", ""]
+        (out / "away.png").rename(third)
+        retry.click()  # loads the image again, without a reload
+        ready.wait_for()
+        assert position.inner_text() == f"3 of {n}" and retry.is_hidden()
+        browser.close()
+
+
+@pytest.mark.slow
+def test_a_tab_with_older_answers_stops_and_the_newer_ones_stay(world):
+    from playwright.sync_api import expect, sync_playwright
+
+    out = make_sheet(world)[1]
+    n = len(entries(out))
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        context = browser.new_context()
+        a, b, c = (context.new_page() for _ in range(3))
+        for page in (a, b, c):
+            page.goto((out / "index.html").as_uri())
+            page.locator("[data-verdict=clean]:enabled").wait_for()
+        a.keyboard.press("1")
+        expect(a.locator("#position")).to_have_text(f"2 of {n}")
+        for page, key in ((b, "ArrowRight"), (c, "3")):  # moving and judging both try to save
+            page.keyboard.press(key)
+            expect(page.locator("#message")).to_contain_text("another tab")
+            assert "reload" not in page.locator("#message").inner_text().lower()
+            assert page.locator("button:enabled:visible").count() == 0 and page.locator("#reason").is_disabled()
+            page.keyboard.press("1")
+        a.locator("[data-verdict=clean]:enabled").wait_for()
+        a.keyboard.press("1")  # the tab with the newer answers goes on
+        expect(a.locator("#position")).to_have_text(f"3 of {n}")
+        a.reload()
+        a.locator("[data-verdict=clean]:enabled").wait_for()
+        assert a.locator("#position").inner_text() == f"3 of {n}"
+        assert [x["verdict"] for x in a.evaluate(KEPT)["answers"]] == ["clean", "clean", *[""] * (n - 2)]
+        browser.close()
+
+
+@pytest.mark.slow
+def test_a_tab_with_older_answers_saves_no_file(world):
+    from playwright.sync_api import expect, sync_playwright
+
+    out = make_sheet(world)[1]
+    n = len(entries(out))
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        context = browser.new_context()
+        a, b = context.new_page(), context.new_page()
+        a.goto((out / "index.html").as_uri())
+        for _ in range(n):
+            a.locator("[data-verdict=clean]:enabled").wait_for()
+            a.keyboard.press("1")
+        expect(a.locator("#save")).to_be_enabled()
+        b.goto((out / "index.html").as_uri())  # finished too, until the other tab changes an answer
+        expect(b.locator("#save")).to_be_enabled()
+        a.locator("[data-verdict=clean]:enabled").wait_for()
+        a.keyboard.press("ArrowLeft")
+        expect(a.locator("#position")).to_have_text(f"{n - 1} of {n}")
+        downloads = []
+        b.on("download", lambda d: downloads.append(d))
+        b.locator("#save").click()
+        expect(b.locator("#message")).to_contain_text("another tab")
+        assert not downloads
+        browser.close()
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(("broken", "repair"), [
+    ("window.broken = 'get';", "window.broken = ''"),
+    ("window.real = indexedDB; Object.defineProperty(window, 'indexedDB', {value: undefined, configurable: true});",
+     "Object.defineProperty(window, 'indexedDB', {value: window.real})")])
+def test_nothing_can_be_judged_until_the_kept_answers_are_read(world, broken, repair):
+    from playwright.sync_api import expect, sync_playwright
+
+    out = make_sheet(world)[1]
+    n = len(entries(out))
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        context = browser.new_context()
+        first, page = context.new_page(), context.new_page()
+        first.goto((out / "index.html").as_uri())
+        first.locator("[data-verdict=clean]:enabled").wait_for()
+        first.keyboard.press("1")
+        expect(first.locator("#position")).to_have_text(f"2 of {n}")
+        page.add_init_script(BREAKABLE + broken)
+        page.goto((out / "index.html").as_uri())
+        expect(page.locator("#message")).to_contain_text("could not be read")
+        for key in ("1", "ArrowRight"):
+            page.keyboard.press(key)
+        assert page.locator("#position").inner_text() == "" and page.locator("[data-verdict]:enabled").count() == 0
+        page.evaluate(repair)
+        page.locator("#retry").click()
+        page.locator("[data-verdict=clean]:enabled").wait_for()
+        assert page.locator("#position").inner_text() == f"2 of {n}"
         browser.close()

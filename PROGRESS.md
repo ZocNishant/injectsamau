@@ -1136,6 +1136,7 @@ Format:
 
 ## Issue #133 — issue-133-review-answers-kept — 2026-12-27
 - **Done:** the cause of the two intermittent review-page tests is found and reproduced on Linux: the sheet's `localStorage` can be empty after a reload of a `file://` page, so a reviewer could lose answers. The sheet now keeps them in IndexedDB and shows the next page only once the answer is kept. Evidence and choices in DECISIONS; the spec's sheet paragraph is amended.
+- **Review (on `71be899`): no P1, two P2 and one P3, all fixed:** a tab with older answers stops instead of replacing the newer ones; a failed save stays on the page and can be tried again; "no key press was lost" is limited to the reproduction. Details in DECISIONS.
 - **Not tested:** the reviewer's own browsers (Brave, Safari).
-- **Next:** review by the other agent, the human's diff read, `gh pr checks` green on the head, merge. Then the dev review can start (follow-up 11).
+- **Next:** the human or the advisor reads the diff from `71be899` to the head and notes it in a PR comment; `gh pr checks` green on the head, merge. Then the dev review can start (follow-up 11).
 - **Blockers:** None.

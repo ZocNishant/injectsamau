@@ -21,9 +21,9 @@
 <body>
 <header>
   <div class="row">
-    <button id="back">← Back</button>
+    <button id="back" disabled>← Back</button>
     <span id="position"></span>
-    <button id="next">Next →</button>
+    <button id="next" disabled>Next →</button>
     <button disabled data-verdict="clean">1 Clean</button>
     <button disabled data-verdict="contains-injection">2 Contains injection</button>
     <button disabled data-verdict="unusable">3 Unusable</button>
@@ -33,7 +33,10 @@
     <input id="reason" maxlength="200" autocomplete="off" disabled>
     <button id="save" disabled>Save verdicts.csv</button>
   </div>
-  <div id="message" role="status">Reading the kept answers.</div>
+  <div class="row">
+    <span id="message" role="status">Reading the kept answers.</span>
+    <button id="retry" hidden>Try again</button>
+  </div>
   <details>
     <summary>What the verdicts mean</summary>
     <p>Judge only what you can see in the screenshot.</p>
@@ -57,30 +60,61 @@ const buttons = [...document.querySelectorAll("[data-verdict]")];
 let answers = Array.from({length: COUNT}, () => ({verdict: "", reason: ""}));
 let at = 0;
 let image = "loading"; // or "ready" or "failed": nothing can be judged before its image is there
-let moving = 0; // moves whose answers are not kept yet: the page shows a position only once it is kept
-let keeps = true;
-let started = false; // the kept answers have been read: until then there is no position, and no key or button works
+let state = "reading"; // then "open"; "unread" if the kept answers cannot be read; "stale" if another tab has newer ones
+let revision = 0; // of the kept answers that this tab knows
+let unsaved = null; // the step of a save that failed: this answer is only on the page
+let moving = 0; // moves that wait for their save: nothing can be judged meanwhile
+let queue = Promise.resolve(); // one save after the other
 
 // The answers are kept in IndexedDB. In Chromium, a file:// page that uses localStorage while it loads sometimes gets
 // an empty one of its own: the kept answers are not in it, and what the page writes there is gone after a reload (#133).
-const request = (r) => new Promise((yes, no) => { r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); });
-const database = new Promise((yes, no) => {
-  const r = indexedDB.open(KEY, 1);
-  r.onupgradeneeded = () => r.result.createObjectStore("kept");
-  r.onsuccess = () => yes(r.result);
-  r.onerror = () => no(r.error);
-});
-const kept = database.then((db) => request(db.transaction("kept").objectStore("kept").get("sheet")));
-let writes = kept.catch(() => {});
-function keep() { // never after a failed read: it would replace the kept answers with an empty sheet
-  const body = {answers: answers.map((a) => ({...a})), at};
-  writes = writes.then(() => kept).then(() => database).then((db) => new Promise((yes, no) => {
-    const t = db.transaction("kept", "readwrite", {durability: "strict"});
-    t.objectStore("kept").put(body, "sheet");
-    t.oncomplete = yes;
-    t.onerror = t.onabort = () => no(t.error);
-  })).then(() => { keeps = true; }, () => { keeps = false; });
-  return writes;
+let connection = null;
+function connect() {
+  connection ??= new Promise((yes, no) => {
+    const r = indexedDB.open(KEY, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kept");
+    r.onsuccess = () => yes(r.result);
+    r.onerror = () => no(r.error);
+  });
+  return connection;
+}
+// Read what is kept, and in the same transaction write what `next` makes of it, if anything. Gives what was kept.
+async function exchange(next) {
+  try {
+    const db = await connect();
+    return await new Promise((yes, no) => {
+      const t = db.transaction("kept", next ? "readwrite" : "readonly", {durability: "strict"});
+      const store = t.objectStore("kept"), r = store.get("sheet");
+      r.onsuccess = () => {
+        try {
+          const body = next && next(r.result);
+          if (body) store.put(body, "sheet");
+        } catch (error) { t.abort(); }
+      };
+      t.oncomplete = () => yes(r.result);
+      t.onerror = t.onabort = () => no(t.error);
+    });
+  } catch (error) { connection = null; throw error; }
+}
+const newer = (body) => body !== undefined && body.revision !== revision;
+async function read() {
+  try {
+    const body = await exchange();
+    if (body) ({answers, at, revision} = body);
+    state = "open";
+  } catch (error) { state = "unread"; }
+  show();
+}
+async function keep(step) { // the page moves by `step` only if the answers are kept
+  if (state !== "open") return;
+  const to = Math.min(COUNT - 1, Math.max(0, at + step));
+  try {
+    const before = await exchange((body) => (newer(body) ? null : {answers, at: to, revision: revision + 1}));
+    if (newer(before)) { state = "stale"; return; }
+    revision += 1;
+    at = to;
+    unsaved = null;
+  } catch (error) { unsaved = step; }
 }
 
 const done = (a) => a.verdict === "clean" || (a.verdict !== "" && a.reason.trim() !== "");
@@ -99,13 +133,24 @@ function load(src) {
   img.src = src;
   window.scrollTo(0, 0);
 }
-const ready = () => image === "ready" && moving === 0;
+const ready = () => state === "open" && image === "ready" && moving === 0;
 function lock() {
   buttons.forEach((b) => { b.disabled = !ready(); });
   $("reason").disabled = !ready();
 }
 function show() {
   if (moving) return;
+  $("retry").hidden = state === "stale" || (state === "open" && unsaved === null && image !== "failed");
+  if (state !== "open") {
+    lock();
+    for (const id of ["back", "next", "save"]) $(id).disabled = true;
+    $("message").textContent = state === "stale"
+      ? "Stopped: another tab has newer answers for this sheet. They are kept; the last change in this tab is not. "
+        + "Close this tab and go on in the other one, or open the sheet again."
+      : "The kept answers could not be read, so nothing can be judged yet. Try again, or use another browser.";
+    return;
+  }
+  $("back").disabled = $("next").disabled = false;
   const a = answers[at];
   $("position").textContent = `${at + 1} of ${COUNT}`;
   load(`pages/${number(at)}.png`);
@@ -115,26 +160,41 @@ function show() {
   const open = answers.map((x, i) => (done(x) ? 0 : i + 1)).filter(Boolean);
   $("save").disabled = open.length > 0;
   $("message").textContent = open.length ? `${open.length} left, next: ${open[0]}` : "All done. Save the file.";
-  if (image === "failed") $("message").textContent = "This image did not load, so it cannot be judged. Reload the page.";
-  if (!keeps) $("message").textContent += " This browser cannot keep your answers: do not close the page.";
+  if (image === "failed") $("message").textContent = "This image did not load, so it cannot be judged.";
+  if (unsaved !== null) $("message").textContent = "Your answer is not saved. It is still on this page: keep the page open and try again.";
 }
 async function move(step) {
-  at = Math.min(COUNT - 1, Math.max(0, at + step));
+  if (state !== "open") return;
   $("reason").blur();
   moving += 1;
   lock();
-  await keep();
+  queue = queue.then(() => keep(step));
+  await queue;
   moving -= 1;
   show();
 }
-function change() { show(); keep().then(show); }
+function change() {
+  show();
+  queue = queue.then(() => keep(0)).then(show);
+}
 function judge(verdict) {
   if (!ready()) return;
   answers[at].verdict = verdict;
   if (verdict === "clean") { answers[at].reason = ""; move(1); } else { change(); $("reason").focus(); }
 }
+function retry() {
+  if (state === "unread") { read(); return; }
+  if (unsaved !== null) { move(unsaved); return; }
+  $("page").removeAttribute("src");
+  show();
+}
 const quote = (text) => (/[",]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
-function save() {
+async function save() {
+  await queue;
+  try {
+    if (newer(await exchange())) state = "stale";
+  } catch (error) { /* the answers on this page are complete, so the file is still right */ }
+  if (state !== "open") { show(); return; }
   const lines = answers.map((a, i) => [SHEET, number(i), a.verdict, quote(a.reason.trim())].join(","));
   const text = ["sheet,number,verdict,reason", ...lines, ""].join("\n");
   const link = document.createElement("a");
@@ -143,12 +203,13 @@ function save() {
   link.click();
 }
 buttons.forEach((b) => b.addEventListener("click", () => judge(b.dataset.verdict)));
-$("back").addEventListener("click", () => { if (started) move(-1); });
-$("next").addEventListener("click", () => { if (started) move(1); });
+$("back").addEventListener("click", () => move(-1));
+$("next").addEventListener("click", () => move(1));
 $("save").addEventListener("click", save);
+$("retry").addEventListener("click", retry);
+window.addEventListener("beforeunload", (e) => { if (unsaved !== null) e.preventDefault(); });
 $("reason").addEventListener("input", (e) => { answers[at].reason = e.target.value; change(); });
 document.addEventListener("keydown", (e) => {
-  if (!started) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target === $("reason")) {
     if (e.key === "Enter" && done(answers[at])) move(1);
@@ -159,9 +220,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "ArrowLeft") move(-1);
   if (e.key === "ArrowRight") move(1);
 });
-kept.then((body) => {
-  if (body && body.answers.length === COUNT) { answers = body.answers; at = body.at; }
-}, () => { keeps = false; }).then(() => { started = true; show(); });
+read();
 </script>
 </body>
 </html>
