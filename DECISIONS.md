@@ -2981,3 +2981,10 @@ Format:
   - **Stop limits:** 5.0 s/page for WARD, 4.0 for the Qwen judge, and 14 units per runtime, from the time since the start at 2.73 units/h.
   - **More than 1% failed pages stop the session.** Going on needs `GO_ON_AFTER_FAILURES = True`, which the human decides.
   - **`scripts/check_dev_run.py`** checks a finished dev run before it is committed: commit, GPU, row, set, thresholds file, package versions of the generative rows, page ids and input hashes. The Mac's runs go through it too.
+- **Review of #147 (on `74bbde5`: one P1, four P2), all fixed:**
+  - **The checker prints fixed reasons only (P1).** It passed on the final guard's own message, which can name final pages, and other errors can name dev pages. Now every reason is written in the script and holds counts and field names at most. The text of any other error is dropped.
+  - **The setup is derived from the run's own GPU, batch size and package versions,** not only read from its `scored_with`. A row that writes no text must have exactly the calibration's versions.
+  - **Every input hash of every page is compared** with what the guarded dev folder gives, the HTML and the task included.
+  - **The 14 units count from the first start on the VM,** kept in a file on its disk, and are checked before each run starts, not only while it runs.
+  - **Unpacking shows no text of its own:** a wrong hash, a full disk or the exit code, and the zip's name.
+  - **The new checker was run again on every Mac run that was finished then.** All passed. No error text of the old checker had come up for them.

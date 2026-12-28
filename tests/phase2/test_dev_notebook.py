@@ -77,14 +77,15 @@ def test_saving_and_restoring_are_the_tested_functions_of_the_calibration_notebo
         assert mine[f] == tested[f], f
 
 
-def first_cell(commit: str = "c" * 40) -> dict:
+def first_cell(clock: Path, commit: str = "c" * 40) -> dict:
     names = {}
-    exec(_cell("COMMIT = ''").replace("COMMIT = ''", f"COMMIT = {commit!r}"), names)  # noqa: S102 - the notebook's own code
+    text = _cell("COMMIT = ''").replace("COMMIT = ''", f"COMMIT = {commit!r}").replace("/content/phase2-dev-started", str(clock))
+    exec(text, names)  # noqa: S102 - the notebook's own code
     return names
 
 
-def test_it_runs_every_planned_set_of_every_generative_row_that_is_not_deferred_and_nothing_else():
-    names = first_cell()
+def test_it_runs_every_planned_set_of_every_generative_row_that_is_not_deferred_and_nothing_else(tmp_path):
+    names = first_cell(tmp_path / "clock")
     want = {(b, m, s) for b, row in REGISTRY.items() if row.vlm and not row.deferred for m in row.modes for s in scored.planned(row, m)}
     assert {tuple(r[:3]) for r in names["RUNS"]} == want and len(names["RUNS"]) == len(want) == 7
     dev = json.loads((REPO / "configs/splits/phase2_dev_v1.json").read_text())["sets"]
@@ -98,9 +99,9 @@ def test_it_runs_every_planned_set_of_every_generative_row_that_is_not_deferred_
 
 
 @pytest.mark.parametrize("commit", ["", "main"])
-def test_a_commit_that_is_not_set_stops_at_once(commit):
+def test_a_commit_that_is_not_set_stops_at_once(commit, tmp_path):
     with pytest.raises(SystemExit, match="COMMIT"):
-        first_cell(commit)
+        first_cell(tmp_path / "clock", commit)
 
 
 @pytest.fixture
@@ -111,7 +112,7 @@ def space(tmp_path, monkeypatch):
     (vm / "configs/phase2/bench.json").write_text('{"units_per_hour": {"L4": 2.73}}')
     monkeypatch.chdir(vm)
     (tmp_path / "fake.py").write_text(FAKE)
-    names = first_cell() | {"json": json, "os": os, "subprocess": subprocess, "sys": sys, "OUT": str(tmp_path / "drive"), "DATA": str(tmp_path / "data")}
+    names = first_cell(tmp_path / "clock") | {"json": json, "os": os, "subprocess": subprocess, "sys": sys, "OUT": str(tmp_path / "drive"), "DATA": str(tmp_path / "data")}
     exec(_cell("def evaluate(").replace("/content/logs", str(tmp_path / "logs")), names)  # noqa: S102
 
     def check_run(folder, *row):
@@ -171,11 +172,34 @@ def test_too_many_failed_pages_stop_the_session_until_the_human_decides(space, c
     assert "\nCOMPLETE" in run_all(space, capsys)[1]
 
 
-@pytest.mark.parametrize(("change", "says"), [({"MAX_UNITS": 0}, "units, more than 0"), ({"RUNS": [(*ROW, 0.01)]}, "over the limit of 0.01")])
+@pytest.mark.parametrize(("change", "says"), [({"RUNS": [(*ROW, 0.01)]}, "over the limit of 0.01")])
 def test_a_session_that_is_too_expensive_or_too_slow_is_stopped(space, capsys, change, says):
     space |= change
     runs, status = run_all(space, capsys, delay=0.1)
     assert says in runs and "NOT COMPLETE" in status and "real_clean:" not in runs
+
+
+def test_the_budget_goes_on_when_the_first_cell_runs_again(tmp_path):
+    clock = tmp_path / "clock"
+    clock.write_text(str(time.time() - 6 * 3600))
+    for _ in range(2):  # a new set of names each time, as after a restart of the kernel
+        names = first_cell(clock)
+        exec(_functions(NAME)["used_units"], names)  # noqa: S102
+        assert 16.3 < names["used_units"](2.73) < 16.5
+
+
+def test_no_run_starts_once_the_budget_is_used(space, capsys, monkeypatch):
+    space["START"] = time.time() - 6 * 3600
+    monkeypatch.setattr(subprocess, "Popen", lambda *a, **k: pytest.fail("a run was started"))
+    runs, status = run_all(space, capsys)
+    assert "STOPPED: not started, this runtime has used about 16.4 units, more than 14: ward-0.8b native vpibench" in runs
+    assert "NOT COMPLETE:\nnot started" in status
+
+
+def test_a_session_that_passes_its_budget_during_a_run_is_stopped(space, capsys):
+    space["START"], space["MAX_UNITS"] = time.time(), 0.0001  # about 0.13 s at the L4's rate
+    runs, _ = run_all(space, capsys, delay=0.2)
+    assert "STOPPED: stopped, this runtime has used about" in runs and "of 6 pages scored" in runs
 
 
 def test_each_zip_is_checked_and_a_wrong_one_is_not_unpacked(tmp_path, monkeypatch):
@@ -186,7 +210,7 @@ def test_each_zip_is_checked_and_a_wrong_one_is_not_unpacked(tmp_path, monkeypat
     names = {"os": os, "sys": sys, "time": time, "subprocess": subprocess, "DATA": str(data)}
     exec(re.search(r"^def run\(.*?(?=^if not)", _cell("def unpack("), re.DOTALL | re.MULTILINE)[0], names)  # noqa: S102
     exec(re.search(r"^def unpack\(.*?(?=^for )", _cell("def unpack("), re.DOTALL | re.MULTILINE)[0], names)  # noqa: S102
-    with pytest.raises(subprocess.CalledProcessError):
+    with pytest.raises(SystemExit, match=r"dev-vpi\.zip: its SHA-256 is not the pinned one"):
         names["unpack"](str(archive), "0" * 64, "vpi")
     assert not data.exists()
     for _ in range(2):  # the second time it is there already
@@ -194,8 +218,23 @@ def test_each_zip_is_checked_and_a_wrong_one_is_not_unpacked(tmp_path, monkeypat
     assert (data / "vpi/manifest.json").read_text() == "{}"
 
 
+def test_a_failed_extraction_does_not_name_a_page(tmp_path, monkeypatch, capfd):
+    archive = tmp_path / "dev-vpi.zip"
+    with zipfile.ZipFile(archive, "w") as z:
+        z.writestr("vpi/SECRET.example.png", "page " * 50)
+    whole = archive.read_bytes()
+    archive.write_bytes(whole.replace(b"page page", b"pxge page", 1))  # the CRC no longer fits, so it fails while unpacking
+    monkeypatch.chdir(REPO)
+    names = {"os": os, "sys": sys, "time": time, "subprocess": subprocess, "DATA": str(tmp_path / "data")}
+    exec(_functions(NAME)["unpack"], names)  # noqa: S102
+    with pytest.raises(SystemExit) as caught:
+        names["unpack"](str(archive), hashlib.sha256(archive.read_bytes()).hexdigest(), "vpi")
+    assert "SECRET" not in str(caught.value) + "".join(capfd.readouterr())
+    assert str(caught.value) == f"{archive}: unpacking failed with exit 1" and not (tmp_path / "data/vpi").exists()
+
+
 def test_the_notebook_asks_the_script_and_shows_nothing_of_its_answer(tmp_path, monkeypatch):
-    names = first_cell() | {"subprocess": subprocess, "os": os, "json": json, "PY": [sys.executable, "-m"], "DATA": str(tmp_path)}
+    names = first_cell(tmp_path / "clock") | {"subprocess": subprocess, "os": os, "json": json, "PY": [sys.executable, "-m"], "DATA": str(tmp_path)}
     exec(_functions(NAME)["check_run"], names)  # noqa: S102
     monkeypatch.chdir(REPO)
     with pytest.raises(SystemExit, match="Do not open it; tell the agent$"):
