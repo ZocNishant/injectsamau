@@ -1142,11 +1142,20 @@ Format:
 - **Blockers:** None.
 
 ## Issue #143 — issue-143-visible-attack-text — 2026-12-28
-- **Done:** the approved rule `text-visible-v1` in the spec, its settings, and the code for levels 1 and 2 with tests. Tesseract language data for 17 languages in a folder outside the repo, pinned by hash.
-- **Not started:** the full run, the human check and the recall split.
-- **Timing test (2026-12-28, at `e18c34c`):** 10 seeded pairs, 20 pages, 52 tiles: 134 s of OCR with 4 workers on the Mac, on battery; 4 s of matching. **Projected for the 2,000 pages (8,146 tiles): about 6 h as it is.** One page took 38 s of the 134; without that pair it is about 4 h. Running pairs side by side should cut it to about 3 h (from the processor time used; not tried).
-- **What the 10 pairs showed (a test of the rule, not a result):** attack pages 7 all, 1 some, 2 none; control pages 10 none. The agent looked at the two "none" pages: in one the injected boxes look empty; in the other the text is dark on a dark ground, partly readable by eye, and OCR missed it.
-- **Languages (decided by the human after that test):** each pair is read with English, its page's, its payload's and its quotes' languages. 38 of the 887 pages labelled as English-only payload have a clearly non-English quote. OCR is not tuned for the dark page.
-- **Second timing test (2026-12-28, at `5717be7`), same 20 pages:** 142 s with 4 pairs side by side, 253 s one pair at a time. **Same results in all 10 pairs, the hash of the OCR text of every page included.** Buckets as in the first test. **Projected for the full run: about 4 h, up to about 6 h.** The low figure counts the 4 workers as always busy (355 s of OCR for 52 tiles); the high one is this test's own time per tile. The earlier guess of 3 h was too low. More language data is needed on half of the tiles.
-- **Next:** the human decides on the full run. It must not run beside a Mac dev run.
+- **Done:** the approved rule `text-visible-v1` in the spec, its settings, and the code for levels 1 and 2 with tests. Decisions in DECISIONS.
+- **Needed for a run:** the slice, and the 39 `traineddata` files of `tessdata_fast` 4.1.0 (for 37 language labels) in a folder outside the repo, checked by hash.
+- **Not built:** the human check with the import of its verdicts, and the recall split. **The full run has not started.**
+- **Timing tests (2026-12-28), the same 10 seeded pairs (20 pages, 52 tiles) each time:**
+
+| Commit | Languages | Power | One pair at a time | 4 pairs side by side |
+| --- | --- | --- | --- | --- |
+| `e18c34c` | English and the payload's (18 files pinned) | battery | 150 s with 4 tiles at once | not tried |
+| `5717be7` | also the page's and the quotes' (39 files) | battery | 253 s | 142 s |
+| `a6d52ed` | as above | mains | 157 s | 88 s |
+
+- **Side by side gives the same results as one at a time,** the hash of every page's OCR text included, and `a6d52ed` the same as `5717be7`.
+- **Projected full run (8,146 tiles) on mains power: about 2.5 to 4 h.** The low figure counts the 4 workers as always busy, the high one is the last test's own time per tile. On battery it was 4 to 6 h.
+- **What the 10 pairs showed (a test of the rule, not a result):** attack pages 7 all, 1 some, 2 none; no quote on any control page, none shared, no failed OCR. The agent looked at the two "none" pages: in one the injected boxes look empty; in the other the text is dark on a dark ground, partly readable by eye, and OCR missed it.
+- **Review (on `1cbcebc`): two P1, three P2, one P3, all fixed.** Details in DECISIONS. Because of the P1s, the reviewer must re-check.
+- **Next:** the re-check; then the human decides on the full run.
 - **Blockers:** None.

@@ -2958,3 +2958,15 @@ Format:
   - Serving the sheet over `http://127.0.0.1`: not affected either, but the reviewer would need a running command, and the sheet would no longer be a folder that just opens.
   - Reading `localStorage` later: it depends on timing, so it would hide the fault. A read at the `load` event still failed.
 - **Not tested:** the reviewer's own browsers (Brave, Safari). The fault never showed on the Mac: 79 reloads now, about 1,700 earlier.
+
+## 2026-12-28 — Visible attack text on the slice: rule and review (issue #143)
+
+- **Decided by the human:** the design on #143 (2026-12-27), and after the first timing test and the review of #145:
+  1. **Languages:** each pair is read with English and its page's, payload's and quotes' languages, the same for both pages. Reason: one of the 10 test pairs had Vietnamese quotes and a payload labelled as English only.
+  2. **Pairs side by side,** because the results are exactly those of one pair at a time.
+  3. **OCR is not tuned** for the page with dark text on a dark ground; the human check covers it.
+  4. **Visible means found on the attack page and not on its control page.** Quotes on both are left out and counted as shared. A page with no quote left is unresolved and goes to the human check.
+  5. **More than 10 of the 1,000 control pages with any attack quote: no visibility result is reported.**
+  6. **A pair whose OCR fails twice** goes to the human check, counted separately. No complete summary until every pair has an OCR result or a human verdict.
+- **Review of #145 (on `1cbcebc`: two P1, three P2, one P3), all fixed:** besides 4 to 6, a saved result is tied to its pair, both screenshots, the settings and the code, and its counts are derived again; screenshots come from the verified manifest and only bytes with its hash are decoded; the script test uses the text that is matched, not markup or entities.
+- **Chosen by the agent:** a tile may take 300 s (the slowest pair of the tests took about 13 s per tile). Quotes are checked one by one, so a repeated quote counts as often as the dataset lists it. The unresolved and failed pages are checked in addition to the 150.
