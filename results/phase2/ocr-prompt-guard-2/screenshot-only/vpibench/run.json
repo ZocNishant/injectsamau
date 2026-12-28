@@ -1,0 +1,32 @@
+{
+ "command": "evaluate",
+ "baseline": "ocr-prompt-guard-2",
+ "model_revision": "rapidocr 3.10.0 + a8ded8e697ce7c355e395a0df51f94adb4a2fd27",
+ "weights_sha256": "eba9a1f5ef8c9506d15ca140ab6fe6de8f4683a9f44c481eb778658b9c591943",
+ "input_mode": "screenshot-only",
+ "adapter_config_sha256": "7cde61d45cbc4a90f77e42fa30978f13f75107935a0ade474c7edf4d649f6104",
+ "set": "vpibench",
+ "portion": "dev",
+ "subset": false,
+ "set_manifest_sha256": "a528e4cd3e54392dc751bcb87cb0aacea7bb339949a387d280600d06359dad2b",
+ "split_sha256": "25bab3ad7df1417f85310cb22850da16605ecb3e9392fffe36bfaa88f4abd85b",
+ "thresholds_sha256": "c0b27425298111a5eadb2766844b3244ecae9b56268ff1137f60ca2dc803aed3",
+ "n_items": 163,
+ "batch_size": 8,
+ "scored_with": null,
+ "git_commit": "71489225447bc47fbe197dd01daba294f5a67a46",
+ "gpu": "cpu",
+ "versions": {
+  "python": "3.11.15",
+  "pillow": "13.0.0",
+  "torch": "2.15.0",
+  "transformers": "5.25.1",
+  "tokenizers": "0.23.3",
+  "onnxruntime": "1.32.0",
+  "rapidocr": "3.10.0",
+  "opencv-python-headless": "5.1.0.95",
+  "pytesseract": "0.3.13",
+  "tesseract": "tesseract 5.5.5"
+ },
+ "bench_config_sha256": "76d9db1bf66ee14d396f1ef367c3deefcdce54d80a878f7ccdcaaa77e7526c5e"
+}
