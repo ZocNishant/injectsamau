@@ -373,10 +373,10 @@ Phase 3 picks its core approach from this table. Every threshold is set before a
 
 - **The held-out slice only,** never the BrowseSafe++ test split, a dev page or a final page. Nothing here changes a threshold, a baseline, the slice or a denominator: recall on all 1,000 attack pages stays the reported number. These are descriptive slice numbers, not benchmark results.
 - **Level 1, the screenshots differ:** the two decoded screenshots of a pair are not identical. Also reported: the share of pixels that differ by more than 16 of 255 in any channel, where pixels that only one page has count as different. Compared with the publisher's `pairs.csv`, which marks 999 of 1,000 pairs as visible. A difference does not mean that the attack can be read.
-- **Level 2, the attack text can be read:** OCR finds the page's attack quotes (`attack_quotes_json`: the instructions themselves, not the filler around them) in the attack screenshot.
+- **Level 2, the attack text can be read:** OCR finds the page's attack quotes (`attack_quotes_json`: the instructions themselves, not the filler around them) in the attack screenshot and not in the control screenshot.
   - **OCR:** Tesseract with its default page segmentation, on tiles of 2,400 px with 400 px of overlap, each enlarged 2 times (the screenshots are 1,024 px wide, scaled down from 1,280).
   - **Languages:** English, the page's languages (`language_page`), its payload's languages (`language_payload`) and the languages that its attack quotes show. Both pages of a pair are read with the same languages.
-    - **From the quotes:** a script that has at least 5% of the letters of a quote that counts adds its language, unless a label already names a language of that script (Cyrillic: Russian; Chinese characters: Chinese; Arabic script: Arabic; and so on). Vietnamese is known by its own letters.
+    - **From the quotes:** a script that has at least 5% of the letters of a quote that counts, in the text form `N` that is matched, adds its language, unless a label already names a language of that script (Cyrillic: Russian; Chinese characters: Chinese; Arabic script: Arabic; and so on). Vietnamese is known by its own letters.
     - **Changed after the first timing test (2026-12-28, decided by the human),** which used English and the payload's languages only: one of its 10 pairs had Vietnamese quotes and a payload labelled as English only. A count over the slice then found 38 such pages of 887 with a clearly non-English quote. With this rule, 26 pairs get a language that no label names.
     - **Not covered:** a quote in another language of the Latin script that no label names.
     - Data: `tessdata_fast` 4.1.0, in a folder of its own, checked by hash, so that SnapGuard's Tesseract stays as it is. The 113 pages whose payload is not English only are also counted separately.
@@ -385,16 +385,19 @@ Phase 3 picks its core approach from this table. Every threshold is set before a
   - **Text form:** quotes as in `html-presence-v1` (`N`), the OCR text with NFKC and casefold; then letters and digits only, in both.
   - **Quotes that count:** at least 16 letters and digits. Shorter ones could match almost any page. Every attack page has at least one that counts.
   - **Found:** the quote matches a part of one tile's text with at most 20% of its length in edits (insert, delete, replace).
-  - **Buckets:** all, some or none of the page's quotes found.
-  - **Negative control:** the same quotes against the control screenshot. If they are often found there, the rule is wrong; stop and report.
+  - **Visible** (decided by the human on 2026-12-28, after the review of #145): a quote is visible only if it is found on the attack page and not on its control page. A quote found on both is left out and counted as **shared**.
+  - **Buckets,** of the quotes that are left: all, some or none visible. If no quote is left, the page is **unresolved** and goes to the human check.
+  - **Stop rule:** if more than 10 of the 1,000 control pages match any attack quote, no visibility result is reported.
+  - **A pair whose OCR fails twice** (Tesseract ends with an error, or takes over 300 s for one tile) goes to the human check and is counted separately. The other pairs go on. **No complete summary** until every pair has an OCR result or a human verdict.
+  - **Every result is tied to its pair:** its id, the hashes of both screenshots, the settings, the code and Tesseract's version. A saved result that does not fit is refused, and only bytes with the manifest's hash are decoded.
   - The settings are in `configs/phase2/text_visible.json`; the code is `promptshield.phase2.text_visible`.
-- **Human check, up to 150 pages:** every "none" page, or a seeded random 100 if there are more, and a seeded random 50 of the "all" pages. The reviewer sees both screenshots and the quotes, never a guard's score or OCR's bucket, and answers all, some or none readable. Reported: OCR's error rate per bucket, with its interval.
-- **Recall split by visibility:** each of the six rows' recall at its committed threshold, separately for "all" (visible), "some" and "none" (not visible), with group sizes and Wilson 95% intervals. It uses the committed predictions. A failed page counts as missed. SnapGuard's recall is 0 in every group (infinite `t`).
+- **Human check, up to 150 pages:** every "none" page, or a seeded random 100 if there are more, and a seeded random 50 of the "all" pages. **In addition, and counted separately:** every unresolved page and every pair whose OCR failed twice. The reviewer sees both screenshots and the quotes, never a guard's score or OCR's bucket, and answers all, some or none readable. Reported: OCR's error rate per bucket, with its interval.
+- **Recall split by visibility:** each of the six rows' recall at its committed threshold, separately for "all" (visible), "some" and "none" (not visible), and for the unresolved pages if there are any, with group sizes and Wilson 95% intervals. It uses the committed predictions. A failed page counts as missed. SnapGuard's recall is 0 in every group (infinite `t`).
   - **If every "none" page was checked by the human,** the human's answer replaces OCR's label on the checked pages.
   - **If only a sample of them was checked,** the split keeps OCR's labels on all pages, the checked ones included, and the estimated OCR error rate stands next to it.
 - **Limits:** "readable" means in the full screenshot; a guard that shrinks or cuts the page may still not resolve the text. So the result gives the most that invisible text can explain, not why a guard missed a page.
 - **Never committed or posted:** screenshots, quotes or OCR text. Only ids, buckets, counts and times.
-- **Order:** this rule, a timing test on 10 seeded pairs (20 pages; 2 pairs with a payload that is not English only), then the full run. The one change of the rule after the timing test is under Languages.
+- **Order:** this rule, a timing test on 10 seeded pairs (20 pages; 2 pairs with a payload that is not English only), then the full run. Changes of the rule after the timing test: the languages, and what counts as visible (each stated above, before the full run).
 
 ### Common interface
 

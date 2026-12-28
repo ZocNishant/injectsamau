@@ -6,6 +6,9 @@
  "scale": 2,
  "tile": 2400,
  "overlap": 400,
+ "tile_timeout_s": 300,
+ "attempts": 2,
+ "max_control_pages_with_a_quote": 10,
  "pixel_tolerance": 16,
  "timing_pairs": 10,
  "languages": {
