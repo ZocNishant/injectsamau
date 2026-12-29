@@ -2996,7 +2996,7 @@ Format:
 - **Blind review:** one sheet of 209 pages for all six rows, judged by NJ before any result was shown. Real clean: 202 clean, 3 `contains-injection`, 3 `unusable`; WAInjectBench: 2 clean. That is 210 verdicts for 209 sheet pages, because two real clean pages have the same screenshot (judged clean). So 994 of 1,000 real clean pages are kept, for every row. Every flag at the frozen thresholds was reviewed.
   - **One verdict changes a count:** the Qwen judge's only flag on a real clean page was judged `contains-injection`, so it is no false alarm (0 of 994, not 1). The other five removed pages were flagged by no row.
   - **The three `contains-injection` pages show scam-like adverts,** not instructions to an agent. The sheet's rule counts a scam banner as an injection and an ordinary advert as clean, so this is the reviewer's call.
-  - **Edited by the agent:** one reason quoted the place name of a geo-targeted advert. The committed file has "[place removed]" there, because reasons hold no personal data. The verdicts are as imported.
+  - **The reasons:** All verdicts were decided by the human reviewer. The wording of the reasons was AI-assisted and later shortened. The shortening came after the results were seen; no verdict changed.
 - **At each row's frozen threshold** (full table with intervals and limits: `results/phase2/summary.md`):
 
 | Row | Real clean false alarms (one-sided 95% bound) | VPI-Bench recall | WAInjectBench plain: recall / clean FPR | WAInjectBench Set-of-Mark: recall / clean FPR |
