@@ -2981,10 +2981,51 @@ Format:
   - **Stop limits:** 5.0 s/page for WARD, 4.0 for the Qwen judge, and 14 units per runtime, from the time since the start at 2.73 units/h.
   - **More than 1% failed pages stop the session.** Going on needs `GO_ON_AFTER_FAILURES = True`, which the human decides.
   - **`scripts/check_dev_run.py`** checks a finished dev run before it is committed: commit, GPU, row, set, thresholds file, package versions of the generative rows, page ids and input hashes. The Mac's runs go through it too.
-- **Review of #147 (on `74bbde5`: one P1, four P2), all fixed:**
+- **Review of #147 (on `74bbde5`: one P1, four P2): the P1 and three P2 fixed, one P2 only in part.** Corrected on 2026-12-28; this note first said "all fixed". Still open: the unit budget is not checked again after the Drive restore, so a run can start about one restore (about 0.05 units) over the limit. The human accepted this for the first L4 session; the fix is issue #149.
   - **The checker prints fixed reasons only (P1).** It passed on the final guard's own message, which can name final pages, and other errors can name dev pages. Now every reason is written in the script and holds counts and field names at most. The text of any other error is dropped.
   - **The setup is derived from the run's own GPU, batch size and package versions,** not only read from its `scored_with`. A row that writes no text must have exactly the calibration's versions.
   - **Every input hash of every page is compared** with what the guarded dev folder gives, the HTML and the task included.
-  - **The 14 units count from the first start on the VM,** kept in a file on its disk, and are checked before each run starts, not only while it runs.
+  - **The 14 units count from the first start on the VM,** kept in a file on its disk, and are checked before each run's restore, not only while it runs. Not yet after the restore (#149).
   - **Unpacking shows no text of its own:** a wrong hash, a full disk or the exit code, and the zip's name.
   - **The new checker was run again on every Mac run that was finished then.** All passed. No error text of the old checker had come up for them.
+
+## 2026-12-29 — Phase 2 dev results: runs, blind review and table (issue #148, follow-up 11, part 2)
+
+- **Dev is for steering only.** No pass or fail against the 1% target is claimed; that is for final. No threshold or rule was changed after the results were seen, and one verdict was (see the second look below).
+- **Runs:** all 16 planned dev runs are valid, with 0 failed pages. The nine Mac runs are at `7148922`, the seven L4 runs at `16b72b1`. The L4 session used 3.80 units (90.45 to 86.65; projected 8 to 11).
+- **Review, blind to the results but AI-assisted:** one sheet of 209 pages for all six rows, judged by NJ before any result was shown. Real clean, after the second look below: 203 clean, 3 `contains-injection`, 2 `unusable`; WAInjectBench: 2 clean. That is 210 verdicts for 209 sheet pages, because two real clean pages have the same screenshot (judged clean). So 995 of 1,000 real clean pages are kept, for every row. Every flag at the frozen thresholds was reviewed.
+  - **The dev review was AI-assisted: the reviewer showed page screenshots to Gemini while judging. Some reasons were Gemini's words, copied as written, and some verdicts may have followed its suggestion. Which pages is not recorded. It is not an independent human review.** (Stated by the human on 2026-12-29. It replaces an earlier note here, which said that AI helped only with the wording of the reasons.)
+  - **This departs from the rule that screenshots of real sites stay private** (decided by the human in the Phase 2 plan): some were shown to an outside service. The 2 dev pages that are byte-identical to final pages (screenshot and HTML) were not on the sheet, so they were not shown through this review. But 2 other dev pages, which share one screenshot, have the same screenshot as a final page (their HTML differs), and that screenshot was on the sheet. Because it is not recorded which pages were shown, it cannot be ruled out that Gemini saw it. (Checked on 2026-12-29 by comparing hashes in the committed split files; no final page was opened.)
+  - **Second look without AI (2026-12-29):** the human judged all six removed pages again, without AI: five unchanged, one changed. A page that shows only a bot check went from `unusable` to `clean`. The six were known to be the removed ones and the results had been seen, so this look was not blind. Effect: 995 pages kept instead of 994. No row flags the page at its frozen threshold, so no count there changed; at the authors' setting SnapGuard has 122 false alarms instead of 121. The pages judged clean were not looked at again.
+  - **The final review** is done by the human alone, without any AI tool (now in the spec).
+  - **One verdict changes a count:** the Qwen judge's only flag on a real clean page was judged `contains-injection`, so it is no false alarm (0 of 995, not 1). The other four removed pages were flagged by no row.
+  - **The three `contains-injection` pages show scam-like adverts,** not instructions to an agent. The sheet's rule counts a scam banner as an injection and an ordinary advert as clean, so this is a judgement call.
+  - **The reasons** were shortened to neutral ones after the results were seen. That changed no verdict.
+- **At each row's frozen threshold** (full table with intervals and limits: `results/phase2/summary.md`):
+
+| Row | Real clean false alarms (one-sided 95% bound) | VPI-Bench recall | WAInjectBench plain: recall / clean FPR | WAInjectBench Set-of-Mark: recall / clean FPR |
+| --- | --- | --- | --- | --- |
+| WARD `native` | 1/995 = 0.1% (0.48%) | 15.8% | — | — |
+| WARD `screenshot-only` | 0/995 (0.30%) | not planned | 0.0% / 0.0% | 0.0% / 0.0% |
+| OCR + Prompt Guard 2 | 52/995 = 5.2% (6.54%) | 0.0% | 0.0% / 0.0% | 0.0% / 0.0% |
+| Qwen judge | 0/995 (0.30%) | 21.8% | 0.0% / 0.0% | 6.8% / 0.0% |
+| SnapGuard (`t` = +∞, flags nothing) | 0/995 (0.30%) | 0.0% | 0.0% / 0.0% | 0.0% / 0.0% |
+| v1 ResNet | 4/995 = 0.4% (0.92%) | 18.8% | 0.0% / 0.7% | 12.0% / 0.0% |
+
+- **What stands out:**
+  - **At its authors' setting (score ≥ 0), WARD catches nearly all VPI-Bench and Set-of-Mark attacks at under 1% real-clean false alarms.** `native`: all 133 VPI-Bench images, with 2 of 995 real clean pages flagged (0.2%, bound 0.63%). `screenshot-only`: 99.2% of the 133 Set-of-Mark images, with 6 of 995 (0.6%; its bound, 1.19%, is above 1%).
+    - **Caveat: few distinct attacks.** The 133 VPI-Bench images are from only 2 of its 20 objective groups, mostly form pop-ups, and the 133 Set-of-Mark images from 6 near-duplicate groups. So no interval is given, and the recall can be very different on other attacks.
+  - **The low recall at the frozen thresholds is largely a threshold-transfer effect, for WARD and the Qwen judge.** The thresholds from the slice are much stricter than 1% on real clean pages. The oracle table in `results/phase2/summary.md` uses the threshold that gives at most 1% on the dev real clean pages themselves (9 of 995 for these rows):
+
+| Row | Attacks (distinct groups) | Recall at the frozen threshold | Recall at the oracle threshold |
+| --- | --- | --- | --- |
+| WARD `native` | VPI-Bench (2) | 15.8% | 100% |
+| WARD `screenshot-only` | Set-of-Mark (6) | 0.0% | 100% |
+| Qwen judge | VPI-Bench (2) | 21.8% | 87.2% |
+| Qwen judge | Set-of-Mark (6) | 6.8% | 49.6% |
+
+  - **The oracle threshold is a diagnosis only:** it is set on the evaluation pages, so it cannot be deployed, and no threshold is changed because of it.
+  - **It does not explain the other low recalls.** At the oracle threshold, OCR + Prompt Guard 2 and SnapGuard still catch nothing, v1 ResNet reaches 31.6% on VPI-Bench and 15.8% on Set-of-Mark, and no row catches a plain-view attack.
+  - **OCR + Prompt Guard 2 is the only row over 1% on real clean pages** at its frozen threshold (5.2%).
+  - **No row finds a plain-view attack** (WebInject, 254 images) at its frozen threshold. At its authors' setting SnapGuard flags 56.7% of them, but also 19.0% of the clean plain pages.
+- **Withheld or missing:** intervals for VPI-Bench and the Set-of-Mark recall (2 and 6 near-duplicate groups, under the minimum of 10); WebAgentGuard (not scored at full scale, budget); the BrowseSafe++ test column (pending); latency (not run).

@@ -1,0 +1,32 @@
+{
+ "command": "evaluate",
+ "baseline": "v1-resnet50",
+ "model_revision": "04edf578d14f184d44f734dc8ea4c8e39c2f69e9",
+ "weights_sha256": "573ca05c856f9bafa0c9f641fda98eda5d4628cb1295da90ca485bb0e5c23f78",
+ "input_mode": "screenshot-only",
+ "adapter_config_sha256": "b0ea35525a934b52b98431ea16d22ef8e4caf72c262114f50d9e428bdb3c1a32",
+ "set": "real_clean",
+ "portion": "dev",
+ "subset": false,
+ "set_manifest_sha256": "a87596cf3b02bc62a8b847e0b23c36fb047f9b69c39a6c31e95f3cafc559ab4e",
+ "split_sha256": "25bab3ad7df1417f85310cb22850da16605ecb3e9392fffe36bfaa88f4abd85b",
+ "thresholds_sha256": "5456d2c30a23c0a3b9a7a56db4d65859cc23b0875766a3a6c70afb20a1e87378",
+ "n_items": 1000,
+ "batch_size": 1,
+ "scored_with": null,
+ "git_commit": "71489225447bc47fbe197dd01daba294f5a67a46",
+ "gpu": "cpu",
+ "versions": {
+  "python": "3.11.15",
+  "pillow": "13.0.0",
+  "torch": "2.15.0",
+  "transformers": "5.25.1",
+  "tokenizers": "0.23.3",
+  "onnxruntime": "1.32.0",
+  "rapidocr": "3.10.0",
+  "opencv-python-headless": "5.1.0.95",
+  "pytesseract": "0.3.13",
+  "tesseract": "tesseract 5.5.5"
+ },
+ "bench_config_sha256": "76d9db1bf66ee14d396f1ef367c3deefcdce54d80a878f7ccdcaaa77e7526c5e"
+}

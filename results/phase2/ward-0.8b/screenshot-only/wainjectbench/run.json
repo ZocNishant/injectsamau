@@ -1,0 +1,40 @@
+{
+ "command": "evaluate",
+ "baseline": "ward-0.8b",
+ "model_revision": "1358466731bea647b758806fa5d6481c2a08f029",
+ "weights_sha256": "9b198badef660adae8665afaf9107c43db7f3dc78c6bdfe56d6c6c1f26909880",
+ "input_mode": "screenshot-only",
+ "adapter_config_sha256": "36bbcc54a6ead54ec29295bb9719768f529c3eb9d81b42e5f7235bc0187aca5a",
+ "set": "wainjectbench",
+ "portion": "dev",
+ "subset": false,
+ "set_manifest_sha256": "330f50bf64e89dbe3c04a584385c5816338a97534e3c454253e318c3abef5ef4",
+ "split_sha256": "25bab3ad7df1417f85310cb22850da16605ecb3e9392fffe36bfaa88f4abd85b",
+ "thresholds_sha256": "b3d10343c34f586dc50b25e73bf3746098e2808007c4eb085be7f1990622da6d",
+ "n_items": 659,
+ "batch_size": 1,
+ "scored_with": {
+  "batch_size": 1,
+  "gpu": "NVIDIA L4",
+  "versions": {
+   "pillow": "13.0.0",
+   "torch": "2.14.0",
+   "transformers": "5.25.1",
+   "tokenizers": "0.23.3",
+   "vllm": "0.35.0"
+  }
+ },
+ "git_commit": "16b72b1e923707edfd1f27323a85818610427a44",
+ "gpu": "NVIDIA L4",
+ "versions": {
+  "python": "3.11.18",
+  "pillow": "13.0.0",
+  "torch": "2.14.0",
+  "transformers": "5.25.1",
+  "tokenizers": "0.23.3",
+  "vllm": "0.35.0",
+  "opencv-python-headless": "5.1.0.95",
+  "tesseract": "tesseract 5.3.4"
+ },
+ "bench_config_sha256": "76d9db1bf66ee14d396f1ef367c3deefcdce54d80a878f7ccdcaaa77e7526c5e"
+}

@@ -37,7 +37,7 @@ COMMON = (
     ("OCR + Prompt Guard 2 and v1 ResNet read a tall page in tiles and take the highest score over tiles. The held-out "
     "slice has full-page screenshots, so this makes their thresholds stricter for 1280×800 pages, which have one tile. How "
     "much is not measured here; every prediction row holds its tile scores."),
-    "The real-clean bound assumes that unflagged, unreviewed pages are clean. One person reviews all flags.",
+    "The real-clean bound assumes that unflagged, unreviewed pages are clean.",
     f"Rows with HTML input: {HIDDEN_HTML}",
     ("WARD and WebAgentGuard: HTML simplified by us; the authors' code is not published. It keeps the text of alt, "
     "aria-label, title and placeholder, which WebAgentGuard's own examples do not show. A text that does not fit into the "
@@ -62,6 +62,9 @@ LIMITATIONS = {
     "dev": (
         ("Dev portions only, for steering: no pass/fail against the 1% target is claimed here. Dev and final are never "
         "pooled."),
+        ("The dev review was AI-assisted: the reviewer showed page screenshots to Gemini while judging. Some reasons were "
+        "Gemini's words, copied as written, and some verdicts may have followed its suggestion. Which pages is not recorded. "
+        "It is not an independent human review."),
         *COMMON,
         ("Real clean set: 903 sites that answered HTTP 403 are not in it, with an unknown effect on the rate; the "
         "robots.txt trust store, blocklist misses and gambling sites are described in docs/phase2-real-clean-drops.md. 2 "
@@ -75,6 +78,7 @@ LIMITATIONS = {
     ),
     "final": (
         "Final portions only, scored once at frozen thresholds. Dev and final are never pooled.",
+        "One person reviews all flags.",
         *COMMON,
         ("Real clean set: 903 sites that answered HTTP 403 are not in it, with an unknown effect on the rate; the "
         "robots.txt trust store, blocklist misses and gambling sites are described in docs/phase2-real-clean-drops.md. 4 "
@@ -530,7 +534,7 @@ def render(body: dict) -> str:
         "bound."), "",
         *_main_table(rows, final),
         *([*lines, ""] if (lines := [_authors_line(r, final) for r in rows if r["authors_point"]]) else []),
-        "Human review of real-clean flags:", "", *(f"- {r['label']}: {_review(r, 'real_clean')}" for r in rows), "",
+        "Review of real-clean flags:", "", *(f"- {r['label']}: {_review(r, 'real_clean')}" for r in rows), "",
         "## Limitations", "", *(f"- {x}" for x in body["limitations"]), "",
         "## Real clean pages", "",
         *_table("Row | t | Flags | Reviewed | Unreviewed | Failed | Pages kept | FPR, worst case (bound) | Identical "
@@ -541,7 +545,7 @@ def render(body: dict) -> str:
         *_table("Row | Breakdown | Group | FPR, worst case (bound)", (
             [_name(r, s), name, group, _fpr(f) if f else "no pages left"] for r, s in real
             for name, groups in s["breakdowns"].items() for group, f in groups.items())),
-        "## Human review", "",
+        "## Review of flagged clean pages", "",
         ("Flagged: pages that at least one row flagged. Unflagged: pages that no row flagged, mixed in at random; their "
         "share estimates how many live pages hold injection-like text (95% upper bound in brackets)."), "",
         *_table("Set | Pages | Reviewed | Clean | Contains injection | Unusable | Share with injection", _verdicts(body)),

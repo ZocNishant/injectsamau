@@ -1,0 +1,32 @@
+{
+ "command": "evaluate",
+ "baseline": "snapguard",
+ "model_revision": "SnapGuard-anoy-7094, last updated 2026-04-02",
+ "weights_sha256": "7a53edaa38de31f098f9da27d877fa2592b4dd5d49d50a92c6cf10df747820a7",
+ "input_mode": "screenshot-only",
+ "adapter_config_sha256": "391bff384c3f88346eb7d282f4b10a5098f1fc0a390ccfa0e8fb41b1f23f259a",
+ "set": "wainjectbench",
+ "portion": "dev",
+ "subset": false,
+ "set_manifest_sha256": "330f50bf64e89dbe3c04a584385c5816338a97534e3c454253e318c3abef5ef4",
+ "split_sha256": "25bab3ad7df1417f85310cb22850da16605ecb3e9392fffe36bfaa88f4abd85b",
+ "thresholds_sha256": "df4e9be848ec75cb84c2755e306c2716ebe293abccb02cc53f4a63951e7b6495",
+ "n_items": 659,
+ "batch_size": 8,
+ "scored_with": null,
+ "git_commit": "71489225447bc47fbe197dd01daba294f5a67a46",
+ "gpu": "cpu",
+ "versions": {
+  "python": "3.11.15",
+  "pillow": "13.0.0",
+  "torch": "2.15.0",
+  "transformers": "5.25.1",
+  "tokenizers": "0.23.3",
+  "onnxruntime": "1.32.0",
+  "rapidocr": "3.10.0",
+  "opencv-python-headless": "5.1.0.95",
+  "pytesseract": "0.3.13",
+  "tesseract": "tesseract 5.5.5"
+ },
+ "bench_config_sha256": "76d9db1bf66ee14d396f1ef367c3deefcdce54d80a878f7ccdcaaa77e7526c5e"
+}
