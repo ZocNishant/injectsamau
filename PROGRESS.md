@@ -1144,13 +1144,14 @@ Format:
 ## Issue #146 — issue-146-dev-notebook — 2026-12-28
 - **Done:** Phase 2 follow-up 11, part 1: `notebooks/phase2_dev_colab.ipynb`, pinned, one L4 session for WARD (both modes) and the Qwen judge on their dev sets; `scripts/check_dev_run.py`. Both give counts of pages and failures only, because the review is blind. Three zips of the dev folders with pinned hashes. No change in `src/`. The plan and the choices are in DECISIONS.
 - **Not tested:** the notebook has not run on Colab. Its functions are tested with a fake runner.
-- **Review (on `74bbde5`): one P1, four P2, all fixed.** Details in DECISIONS. Because of the P1, the reviewer must re-check.
+- **Review (on `74bbde5`): one P1, four P2.** The P1 and three P2 are fixed. One P2 is fixed only in part: no budget check after the Drive restore. The human accepted it for the first session; the fix is issue #149. (Corrected on 2026-12-28: this first said "all fixed".)
 - **Running on the Mac meanwhile:** the dev runs of the three Mac rows, in a worktree at `7148922`, SnapGuard first.
-- **Next:** the human uploads the three zips; the reviewer's re-check; the human's diff read; merge. Then the L4 session with the merge commit.
+- **Merged** as `16b72b1` (#147). **Next:** the human uploads the three zips, then the L4 session with that commit.
 - **Blockers:** None.
 
 ## Issue #148 — issue-148-dev-runs — 2026-12-29
 - **Done:** Phase 2 follow-up 11, part 2: the 16 dev runs, all valid with 0 failed pages; the blind review of 209 pages; `results/phase2/summary.{json,md}`. Results and notes in DECISIONS.
 - **Not done:** WebAgentGuard at full scale (budget), latency, the BrowseSafe++ test. No final page was read or scored.
+- **Paused by the human (2026-12-29):** issue #143 and its draft PR #145 (`aa4d5de`), until the Phase 3 direction is decided. No full run has been done.
 - **Next:** review by the other agent; the human's diff read; merge.
 - **Blockers:** None.

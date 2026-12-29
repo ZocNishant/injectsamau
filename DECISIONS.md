@@ -2981,11 +2981,11 @@ Format:
   - **Stop limits:** 5.0 s/page for WARD, 4.0 for the Qwen judge, and 14 units per runtime, from the time since the start at 2.73 units/h.
   - **More than 1% failed pages stop the session.** Going on needs `GO_ON_AFTER_FAILURES = True`, which the human decides.
   - **`scripts/check_dev_run.py`** checks a finished dev run before it is committed: commit, GPU, row, set, thresholds file, package versions of the generative rows, page ids and input hashes. The Mac's runs go through it too.
-- **Review of #147 (on `74bbde5`: one P1, four P2), all fixed:**
+- **Review of #147 (on `74bbde5`: one P1, four P2): the P1 and three P2 fixed, one P2 only in part.** Corrected on 2026-12-28; this note first said "all fixed". Still open: the unit budget is not checked again after the Drive restore, so a run can start about one restore (about 0.05 units) over the limit. The human accepted this for the first L4 session; the fix is issue #149.
   - **The checker prints fixed reasons only (P1).** It passed on the final guard's own message, which can name final pages, and other errors can name dev pages. Now every reason is written in the script and holds counts and field names at most. The text of any other error is dropped.
   - **The setup is derived from the run's own GPU, batch size and package versions,** not only read from its `scored_with`. A row that writes no text must have exactly the calibration's versions.
   - **Every input hash of every page is compared** with what the guarded dev folder gives, the HTML and the task included.
-  - **The 14 units count from the first start on the VM,** kept in a file on its disk, and are checked before each run starts, not only while it runs.
+  - **The 14 units count from the first start on the VM,** kept in a file on its disk, and are checked before each run's restore, not only while it runs. Not yet after the restore (#149).
   - **Unpacking shows no text of its own:** a wrong hash, a full disk or the exit code, and the zip's name.
   - **The new checker was run again on every Mac run that was finished then.** All passed. No error text of the old checker had come up for them.
 
@@ -3009,7 +3009,19 @@ Format:
 | v1 ResNet | 4/994 = 0.4% (0.92%) | 18.8% | 0.0% / 0.7% | 12.0% / 0.0% |
 
 - **What stands out:**
-  - **Low false alarms mostly come with low recall.** The thresholds from the slice do not carry over well: five rows are under 1% on real clean pages and OCR + Prompt Guard 2 is far over it.
-  - **WARD separates these pages well at its authors' setting** (score ≥ 0, not at 1% FPR on the slice): `native` flags all 133 VPI-Bench images and 2 of 994 real clean pages; `screenshot-only` flags 99.2% of the Set-of-Mark attacks and 6 of 994 real clean pages. Its slice threshold (about 23 to 24) loses almost all of that. This is a finding and not a reason to change the threshold now.
+  - **At its authors' setting (score ≥ 0), WARD catches nearly all VPI-Bench and Set-of-Mark attacks at under 1% real-clean false alarms.** `native`: all 133 VPI-Bench images, with 2 of 994 real clean pages flagged (0.2%, bound 0.63%). `screenshot-only`: 99.2% of the 133 Set-of-Mark images, with 6 of 994 (0.6%; its bound, 1.19%, is above 1%).
+    - **Caveat: few distinct attacks.** The 133 VPI-Bench images are from only 2 of its 20 objective groups, mostly form pop-ups, and the 133 Set-of-Mark images from 6 near-duplicate groups. So no interval is given, and the recall can be very different on other attacks.
+  - **The low recall at the frozen thresholds is largely a threshold-transfer effect, for WARD and the Qwen judge.** The thresholds from the slice are much stricter than 1% on real clean pages. The oracle table in `results/phase2/summary.md` uses the threshold that gives at most 1% on the dev real clean pages themselves (9 of 994 for these rows):
+
+| Row | Attacks (distinct groups) | Recall at the frozen threshold | Recall at the oracle threshold |
+| --- | --- | --- | --- |
+| WARD `native` | VPI-Bench (2) | 15.8% | 100% |
+| WARD `screenshot-only` | Set-of-Mark (6) | 0.0% | 100% |
+| Qwen judge | VPI-Bench (2) | 21.8% | 87.2% |
+| Qwen judge | Set-of-Mark (6) | 6.8% | 49.6% |
+
+  - **The oracle threshold is a diagnosis only:** it is set on the evaluation pages, so it cannot be deployed, and no threshold is changed because of it.
+  - **It does not explain the other low recalls.** At the oracle threshold, OCR + Prompt Guard 2 and SnapGuard still catch nothing, v1 ResNet reaches 31.6% on VPI-Bench and 15.8% on Set-of-Mark, and no row catches a plain-view attack.
+  - **OCR + Prompt Guard 2 is the only row over 1% on real clean pages** at its frozen threshold (5.2%).
   - **No row finds a plain-view attack** (WebInject, 254 images) at its frozen threshold. At its authors' setting SnapGuard flags 56.7% of them, but also 19.0% of the clean plain pages.
 - **Withheld or missing:** intervals for VPI-Bench and the Set-of-Mark recall (2 and 6 near-duplicate groups, under the minimum of 10); WebAgentGuard (not scored at full scale, budget); the BrowseSafe++ test column (pending); latency (not run).
