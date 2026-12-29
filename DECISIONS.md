@@ -2958,3 +2958,33 @@ Format:
   - Serving the sheet over `http://127.0.0.1`: not affected either, but the reviewer would need a running command, and the sheet would no longer be a folder that just opens.
   - Reading `localStorage` later: it depends on timing, so it would hide the fault. A read at the `load` event still failed.
 - **Not tested:** the reviewer's own browsers (Brave, Safari). The fault never showed on the Mac: 79 reloads now, about 1,700 earlier.
+
+## 2026-12-28 — Phase 2 dev runs: plan, zips and notebook (issue #146, follow-up 11, part 1)
+
+- **Decided by the human (the plan):**
+  1. The three Mac rows start before the notebook's PR merges. They run in a worktree pinned to one commit on main (`7148922`).
+  2. **Before each Mac run, its package and Tesseract versions are compared with the row's calibration.** Any difference stops it before a page is scored.
+  3. The GPU rows (WARD in both modes, the Qwen judge) run in one L4 session. **The dev folders go to Drive as three zips, each with a pinned SHA-256.**
+  4. **One review sheet for all six rows,** made after all of them are committed. Until the review is finished, there is no results PR, and only "valid", failure counts and reasons are reported: never page ids, flags or rates. The same if a stop rule hits.
+- **Projected (nothing timed on dev pages before):** Mac about 3 h, L4 about 8 to 11 units from 90.45.
+- **The zips** (built from `data/phase2/` after the final guard accepted each folder; exactly the manifest's files, uncompressed):
+
+| Zip | Files | Bytes | SHA-256 |
+| --- | --- | --- | --- |
+| `dev-vpi.zip` | 268 | 16,646,659 | `8886e0e0f581d4cb8154db5598371885653014343a51c4ed8118e86245406489` |
+| `dev-wainjectbench.zip` | 660 | 404,557,071 | `5f58330e6d8502e57957eaae1d0f15d26582a0b91e4be6cd8a1b5b5dcb1ae940` |
+| `dev-real_clean.zip` | 7,209 | 790,210,352 | `1a9c3e96142e35f9544f20a47772911deeb640318598228d853f22d7159292c8` |
+
+- **Chosen by the agent:**
+  - **A notebook of its own,** `phase2_dev_colab.ipynb`. Its functions for saving and restoring are the calibration notebook's, word for word (a test compares them), so that notebook and its tests stay as they are.
+  - **A crash shows only the kind of error,** because a message can name a page. The log is on Drive, and the human does not open it.
+  - **Stop limits:** 5.0 s/page for WARD, 4.0 for the Qwen judge, and 14 units per runtime, from the time since the start at 2.73 units/h.
+  - **More than 1% failed pages stop the session.** Going on needs `GO_ON_AFTER_FAILURES = True`, which the human decides.
+  - **`scripts/check_dev_run.py`** checks a finished dev run before it is committed: commit, GPU, row, set, thresholds file, package versions of the generative rows, page ids and input hashes. The Mac's runs go through it too.
+- **Review of #147 (on `74bbde5`: one P1, four P2), all fixed:**
+  - **The checker prints fixed reasons only (P1).** It passed on the final guard's own message, which can name final pages, and other errors can name dev pages. Now every reason is written in the script and holds counts and field names at most. The text of any other error is dropped.
+  - **The setup is derived from the run's own GPU, batch size and package versions,** not only read from its `scored_with`. A row that writes no text must have exactly the calibration's versions.
+  - **Every input hash of every page is compared** with what the guarded dev folder gives, the HTML and the task included.
+  - **The 14 units count from the first start on the VM,** kept in a file on its disk, and are checked before each run starts, not only while it runs.
+  - **Unpacking shows no text of its own:** a wrong hash, a full disk or the exit code, and the zip's name.
+  - **The new checker was run again on every Mac run that was finished then.** All passed. No error text of the old checker had come up for them.
