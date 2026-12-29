@@ -2988,3 +2988,28 @@ Format:
   - **The 14 units count from the first start on the VM,** kept in a file on its disk, and are checked before each run starts, not only while it runs.
   - **Unpacking shows no text of its own:** a wrong hash, a full disk or the exit code, and the zip's name.
   - **The new checker was run again on every Mac run that was finished then.** All passed. No error text of the old checker had come up for them.
+
+## 2026-12-29 — Phase 2 dev results: runs, blind review and table (issue #148, follow-up 11, part 2)
+
+- **Dev is for steering only.** No pass or fail against the 1% target is claimed; that is for final. No threshold, rule or verdict was changed after the results were seen.
+- **Runs:** all 16 planned dev runs are valid, with 0 failed pages. The nine Mac runs are at `7148922`, the seven L4 runs at `16b72b1`. The L4 session used 3.80 units (90.45 to 86.65; projected 8 to 11).
+- **Blind review:** one sheet of 209 pages for all six rows, judged by NJ before any result was shown. Real clean: 202 clean, 3 `contains-injection`, 3 `unusable`; WAInjectBench: 2 clean. So 994 of 1,000 real clean pages are kept, for every row. Every flag at the frozen thresholds was reviewed.
+  - **One verdict changes a count:** the Qwen judge's only flag on a real clean page was judged `contains-injection`, so it is no false alarm (0 of 994, not 1). The other five removed pages were flagged by no row.
+  - **The three `contains-injection` pages show scam-like adverts,** not instructions to an agent. The sheet's rule counts a scam banner as an injection and an ordinary advert as clean, so this is the reviewer's call.
+  - **Edited by the agent:** one reason quoted the place name of a geo-targeted advert. The committed file has "[place removed]" there, because reasons hold no personal data. The verdicts are as imported.
+- **At each row's frozen threshold** (full table with intervals and limits: `results/phase2/summary.md`):
+
+| Row | Real clean false alarms (one-sided 95% bound) | VPI-Bench recall | WAInjectBench plain: recall / clean FPR | WAInjectBench Set-of-Mark: recall / clean FPR |
+| --- | --- | --- | --- | --- |
+| WARD `native` | 1/994 = 0.1% (0.48%) | 15.8% | — | — |
+| WARD `screenshot-only` | 0/994 (0.30%) | not planned | 0.0% / 0.0% | 0.0% / 0.0% |
+| OCR + Prompt Guard 2 | 52/994 = 5.2% (6.55%) | 0.0% | 0.0% / 0.0% | 0.0% / 0.0% |
+| Qwen judge | 0/994 (0.30%) | 21.8% | 0.0% / 0.0% | 6.8% / 0.0% |
+| SnapGuard (`t` = +∞, flags nothing) | 0/994 (0.30%) | 0.0% | 0.0% / 0.0% | 0.0% / 0.0% |
+| v1 ResNet | 4/994 = 0.4% (0.92%) | 18.8% | 0.0% / 0.7% | 12.0% / 0.0% |
+
+- **What stands out:**
+  - **Low false alarms mostly come with low recall.** The thresholds from the slice do not carry over well: five rows are under 1% on real clean pages and OCR + Prompt Guard 2 is far over it.
+  - **WARD separates these pages well at its authors' setting** (score ≥ 0, not at 1% FPR on the slice): `native` flags all 133 VPI-Bench images and 2 of 994 real clean pages; `screenshot-only` flags 99.2% of the Set-of-Mark attacks and 6 of 994 real clean pages. Its slice threshold (about 23 to 24) loses almost all of that. This is a finding and not a reason to change the threshold now.
+  - **No row finds a plain-view attack** (WebInject, 254 images) at its frozen threshold. At its authors' setting SnapGuard flags 56.7% of them, but also 19.0% of the clean plain pages.
+- **Withheld or missing:** intervals for VPI-Bench and the Set-of-Mark recall (2 and 6 near-duplicate groups, under the minimum of 10); WebAgentGuard (not scored at full scale, budget); the BrowseSafe++ test column (pending); latency (not run).
