@@ -2993,7 +2993,7 @@ Format:
 
 - **Dev is for steering only.** No pass or fail against the 1% target is claimed; that is for final. No threshold, rule or verdict was changed after the results were seen.
 - **Runs:** all 16 planned dev runs are valid, with 0 failed pages. The nine Mac runs are at `7148922`, the seven L4 runs at `16b72b1`. The L4 session used 3.80 units (90.45 to 86.65; projected 8 to 11).
-- **Blind review:** one sheet of 209 pages for all six rows, judged by NJ before any result was shown. Real clean: 202 clean, 3 `contains-injection`, 3 `unusable`; WAInjectBench: 2 clean. So 994 of 1,000 real clean pages are kept, for every row. Every flag at the frozen thresholds was reviewed.
+- **Blind review:** one sheet of 209 pages for all six rows, judged by NJ before any result was shown. Real clean: 202 clean, 3 `contains-injection`, 3 `unusable`; WAInjectBench: 2 clean. That is 210 verdicts for 209 sheet pages, because two real clean pages have the same screenshot (judged clean). So 994 of 1,000 real clean pages are kept, for every row. Every flag at the frozen thresholds was reviewed.
   - **One verdict changes a count:** the Qwen judge's only flag on a real clean page was judged `contains-injection`, so it is no false alarm (0 of 994, not 1). The other five removed pages were flagged by no row.
   - **The three `contains-injection` pages show scam-like adverts,** not instructions to an agent. The sheet's rule counts a scam banner as an injection and an ordinary advert as clean, so this is the reviewer's call.
   - **Edited by the agent:** one reason quoted the place name of a geo-targeted advert. The committed file has "[place removed]" there, because reasons hold no personal data. The verdicts are as imported.
