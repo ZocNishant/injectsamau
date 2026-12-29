@@ -209,6 +209,8 @@ Phase 3 picks its core approach from this table. Every threshold is set before a
 - Unflagged pages outside the extra are not reviewed. A missed injection among them would wrongly stay in the denominator; the pass rule states this assumption, and the measured unflagged share bounds its size.
 
 **Single reviewer:** the human is the only person who can see the private screenshots, so they are the only reviewer.
+- **The final review is done by the human alone. No AI tool may see a final page or suggest a verdict** (decided by the human, 2026-12-29).
+- **The dev review departed from this:** it was AI-assisted (Gemini), and real-site screenshots were shown to that service. Recorded in DECISIONS, 2026-12-29, and in the dev summary's limitations.
 - Every `contains-injection` verdict needs a one-line reason, with no personal data.
 - Single-reviewer judgement is listed as a limitation in the results.
 - **Limitation, printed beside every row that reads the HTML:** the reviewer judges only what is visible. A flag for injection text hidden in the HTML gets a `clean` verdict, so it counts as a false alarm (follow-up 7b).

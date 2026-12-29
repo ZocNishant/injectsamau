@@ -1150,8 +1150,8 @@ Format:
 - **Blockers:** None.
 
 ## Issue #148 — issue-148-dev-runs — 2026-12-29
-- **Done:** Phase 2 follow-up 11, part 2: the 16 dev runs, all valid with 0 failed pages; the blind review of 209 pages; `results/phase2/summary.{json,md}`. Results and notes in DECISIONS.
+- **Done:** Phase 2 follow-up 11, part 2: the 16 dev runs, all valid with 0 failed pages; the review of 209 pages, blind to the results but AI-assisted (Gemini; see DECISIONS), so not an independent human review; `results/phase2/summary.{json,md}`. Results and notes in DECISIONS.
 - **Not done:** WebAgentGuard at full scale (budget), latency, the BrowseSafe++ test. No final page was read or scored.
 - **Paused by the human (2026-12-29):** issue #143 and its draft PR #145 (`aa4d5de`), until the Phase 3 direction is decided. No full run has been done.
-- **Next:** review by the other agent; the human's diff read; merge.
+- **Next:** the human judges the six removed pages again, without AI, before the merge; then the diff read and the merge.
 - **Blockers:** None.

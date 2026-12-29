@@ -1106,3 +1106,9 @@ def test_nothing_can_be_judged_until_the_kept_answers_are_read(world, broken, re
         page.locator("[data-verdict=clean]:enabled").wait_for()
         assert page.locator("#position").inner_text() == f"2 of {n}"
         browser.close()
+
+
+def test_only_the_dev_summary_says_that_its_review_was_ai_assisted():
+    says = {side: any("AI-assisted" in x and "not an independent human review" in x for x in summary.LIMITATIONS[side])
+            for side in ("dev", "final")}
+    assert says == {"dev": True, "final": False}
