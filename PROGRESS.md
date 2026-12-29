@@ -1156,3 +1156,9 @@ Format:
 - **Second look without AI:** all six removed pages, five unchanged, one changed to `clean`. 995 of 1,000 real clean pages are kept.
 - **Next:** the human's diff read and the merge.
 - **Blockers:** None.
+
+## Issue #151 — issue-151-phase3-feasibility — 2026-12-29
+- **Done:** Phase 3 direction recorded; spec `docs/specs/phase3-feasibility.md` for both feasibility tests; `promptshield.phase3` with the matching rule of #143, the checked file of true attack texts with its checking sheet, and Test 1 (`ocr_reads`). Settings in `configs/phase3/feasibility.json`.
+- **Not done:** no dev image was read by OCR or scored. No code for Test 2 yet.
+- **Next:** review of the spec; the human's check of the 133 Set-of-Mark images; then Test 1 on the Mac.
+- **Blockers:** Test 1 refuses to run until all 133 checks are committed as correct.

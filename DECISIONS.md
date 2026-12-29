@@ -3029,3 +3029,14 @@ Format:
   - **OCR + Prompt Guard 2 is the only row over 1% on real clean pages** at its frozen threshold (5.2%).
   - **No row finds a plain-view attack** (WebInject, 254 images) at its frozen threshold. At its authors' setting SnapGuard flags 56.7% of them, but also 19.0% of the clean plain pages.
 - **Withheld or missing:** intervals for VPI-Bench and the Set-of-Mark recall (2 and 6 near-duplicate groups, under the minimum of 10); WebAgentGuard (not scored at full scale, budget); the BrowseSafe++ test column (pending); latency (not run).
+
+## 2026-12-29 — Phase 3 direction and its two feasibility tests (issue #151)
+
+- **Direction, decided by the human:** read (OCR blocks with boxes), sort (a small, fast text model), confirm (WARD, only on suspicious pages), mask. No single end-to-end image model.
+- **Pixel-noise attacks (WebInject) are out of scope for v0.1.** They hold no readable text, so this design cannot see them. README, docs and results must say so. Final stays locked.
+- **Two tests come first**, on the 266 dev attack images: does OCR read the attack text, and does covering the attack turn WARD benign? Rules and limits: `docs/specs/phase3-feasibility.md`.
+- **The human's conditions:** the true texts are not drafted with RapidOCR or from its output, each image says where its text came from, and the human checks all 133 Set-of-Mark images. The control strip never touches the attack box, is reported separately and does not count toward the 10% limit. Images without room for it, and images that WARD already calls benign, are left out and counted.
+- **Cover: grey (128, 128, 128) with 2 px padding.** With 4 px, 54 VPI-Bench images would have no control instead of 18.
+- **Known before the run:** only 11 VPI-Bench images have room for a same-size control, so the 10% limit can be decided only on Set-of-Mark images.
+- **Test 1 matches only lines inside the true box,** so it tests reading, not finding the block.
+- **Correction to the issue:** page text around an attack cannot "dilute" the Phase 2 row's score, because it scores each line alone. The test looks at scoring line by line instead.

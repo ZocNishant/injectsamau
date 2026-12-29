@@ -1,0 +1,6 @@
+{
+ "match": {"min_chars": 16, "edit_percent": 20},
+ "pass": {"overall_percent": 95, "type_percent": 90, "type_min_images": 30},
+ "prompt_guard": {"cutoffs": {"half": 0.5}, "threshold_file": "results/phase2/thresholds/ocr-prompt-guard-2-screenshot-only.json"},
+ "timing": {"set": "vpibench", "size": [1280, 800], "warm_up": 3}
+}
