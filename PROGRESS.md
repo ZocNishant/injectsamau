@@ -1153,5 +1153,6 @@ Format:
 - **Done:** Phase 2 follow-up 11, part 2: the 16 dev runs, all valid with 0 failed pages; the review of 209 pages, blind to the results but AI-assisted (Gemini; see DECISIONS), so not an independent human review; `results/phase2/summary.{json,md}`. Results and notes in DECISIONS.
 - **Not done:** WebAgentGuard at full scale (budget), latency, the BrowseSafe++ test. No final page was read or scored.
 - **Paused by the human (2026-12-29):** issue #143 and its draft PR #145 (`aa4d5de`), until the Phase 3 direction is decided. No full run has been done.
-- **Next:** the human judges the six removed pages again, without AI, before the merge; then the diff read and the merge.
+- **Second look without AI:** all six removed pages, five unchanged, one changed to `clean`. 995 of 1,000 real clean pages are kept.
+- **Next:** the human's diff read and the merge.
 - **Blockers:** None.

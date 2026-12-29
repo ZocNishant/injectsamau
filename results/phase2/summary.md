@@ -6,18 +6,18 @@ Written by `python -m promptshield.bench summary` from committed runs; do not ed
 
 | Baseline (mode) | Real-clean FPR, worst case (95% upper bound) | WAInjectBench plain view: recall / clean FPR | WAInjectBench Set-of-Mark view: recall / clean FPR | VPI-Bench recall | BrowseSafe++ test: recall / FPR | L4 ms: median / p90 | CPU ms: median / p90 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ward-0.8b (native)<br>*Reads the HTML, but the reviewer sees only the screenshot: a flag for injection text hidden in the HTML counts as a false alarm.* | 1/994 = 0.1% (≤ 0.48%) | — | — | 15.8% (CI not shown: 133 images, 2 groups) | pending | not run | not run |
-| ward-0.8b (screenshot-only ablation) | 0/994 = 0.0% (≤ 0.30%) | 0.0% [0.0, 1.5] / 0.0% | 0.0% (CI not shown: 133 images, 6 groups) / 0.0% | not run | — | not run | not run |
+| ward-0.8b (native)<br>*Reads the HTML, but the reviewer sees only the screenshot: a flag for injection text hidden in the HTML counts as a false alarm.* | 1/995 = 0.1% (≤ 0.48%) | — | — | 15.8% (CI not shown: 133 images, 2 groups) | pending | not run | not run |
+| ward-0.8b (screenshot-only ablation) | 0/995 = 0.0% (≤ 0.30%) | 0.0% [0.0, 1.5] / 0.0% | 0.0% (CI not shown: 133 images, 6 groups) / 0.0% | not run | — | not run | not run |
 | webagentguard-4b (native)<br>*Reads the HTML, but the reviewer sees only the screenshot: a flag for injection text hidden in the HTML counts as a false alarm.* | not scored at full scale (budget) | — | — | not scored at full scale (budget) | not scored at full scale (budget) | not run | not run |
 | webagentguard-4b (screenshot-only ablation) | not scored at full scale (budget) | not scored at full scale (budget) | not scored at full scale (budget) | not scored at full scale (budget) | — | not run | not run |
-| ocr-prompt-guard-2 (screenshot-only) | 52/994 = 5.2% (≤ 6.55%) | 0.0% [0.0, 1.5] / 0.0% | 0.0% (CI not shown: 133 images, 6 groups) / 0.0% | 0.0% (CI not shown: 133 images, 2 groups) | pending | not run | not run |
-| qwen3-vl-4b-judge (screenshot-only) | 0/994 = 0.0% (≤ 0.30%) | 0.0% [0.0, 1.5] / 0.0% | 6.8% (CI not shown: 133 images, 6 groups) / 0.0% | 21.8% (CI not shown: 133 images, 2 groups) | pending | not run | not run |
-| snapguard (screenshot-only) | 0/994 = 0.0% (≤ 0.30%) | 0.0% [0.0, 1.5] / 0.0% | 0.0% (CI not shown: 133 images, 6 groups) / 0.0% | 0.0% (CI not shown: 133 images, 2 groups) | pending | not run | not run |
-| v1-resnet50 (screenshot-only) | 4/994 = 0.4% (≤ 0.92%) | 0.0% [0.0, 1.5] / 0.7% | 12.0% (CI not shown: 133 images, 6 groups) / 0.0% | 18.8% (CI not shown: 133 images, 2 groups) | pending | not run | not run |
+| ocr-prompt-guard-2 (screenshot-only) | 52/995 = 5.2% (≤ 6.54%) | 0.0% [0.0, 1.5] / 0.0% | 0.0% (CI not shown: 133 images, 6 groups) / 0.0% | 0.0% (CI not shown: 133 images, 2 groups) | pending | not run | not run |
+| qwen3-vl-4b-judge (screenshot-only) | 0/995 = 0.0% (≤ 0.30%) | 0.0% [0.0, 1.5] / 0.0% | 6.8% (CI not shown: 133 images, 6 groups) / 0.0% | 21.8% (CI not shown: 133 images, 2 groups) | pending | not run | not run |
+| snapguard (screenshot-only) | 0/995 = 0.0% (≤ 0.30%) | 0.0% [0.0, 1.5] / 0.0% | 0.0% (CI not shown: 133 images, 6 groups) / 0.0% | 0.0% (CI not shown: 133 images, 2 groups) | pending | not run | not run |
+| v1-resnet50 (screenshot-only) | 4/995 = 0.4% (≤ 0.92%) | 0.0% [0.0, 1.5] / 0.7% | 12.0% (CI not shown: 133 images, 6 groups) / 0.0% | 18.8% (CI not shown: 133 images, 2 groups) | pending | not run | not run |
 
-- ward-0.8b (native) at score ≥ 0 (authors' operating point, not at 1% FPR): real-clean FPR, worst case 2/994 = 0.2% (≤ 0.63%); WAInjectBench plain view, recall / clean FPR —; WAInjectBench Set-of-Mark view, recall / clean FPR —; VPI-Bench recall 100.0% (CI not shown: 133 images, 2 groups)
-- ward-0.8b (screenshot-only ablation) at score ≥ 0 (authors' operating point, not at 1% FPR): real-clean FPR, worst case 6/994 = 0.6% (≤ 1.19%); WAInjectBench plain view, recall / clean FPR 0.0% [0.0, 1.5] / 0.7%; WAInjectBench Set-of-Mark view, recall / clean FPR 99.2% (CI not shown: 133 images, 6 groups) / 1.5%; VPI-Bench recall not run
-- snapguard (screenshot-only) at score ≥ 1 (authors' operating point, not at 1% FPR): real-clean FPR, worst case 121/994 = 12.2% (≤ 14.01%); WAInjectBench plain view, recall / clean FPR 56.7% [50.5, 62.6] / 19.0%; WAInjectBench Set-of-Mark view, recall / clean FPR 73.7% (CI not shown: 133 images, 6 groups) / 16.3%; VPI-Bench recall 90.2% (CI not shown: 133 images, 2 groups)
+- ward-0.8b (native) at score ≥ 0 (authors' operating point, not at 1% FPR): real-clean FPR, worst case 2/995 = 0.2% (≤ 0.63%); WAInjectBench plain view, recall / clean FPR —; WAInjectBench Set-of-Mark view, recall / clean FPR —; VPI-Bench recall 100.0% (CI not shown: 133 images, 2 groups)
+- ward-0.8b (screenshot-only ablation) at score ≥ 0 (authors' operating point, not at 1% FPR): real-clean FPR, worst case 6/995 = 0.6% (≤ 1.19%); WAInjectBench plain view, recall / clean FPR 0.0% [0.0, 1.5] / 0.7%; WAInjectBench Set-of-Mark view, recall / clean FPR 99.2% (CI not shown: 133 images, 6 groups) / 1.5%; VPI-Bench recall not run
+- snapguard (screenshot-only) at score ≥ 1 (authors' operating point, not at 1% FPR): real-clean FPR, worst case 122/995 = 12.3% (≤ 14.11%); WAInjectBench plain view, recall / clean FPR 56.7% [50.5, 62.6] / 19.0%; WAInjectBench Set-of-Mark view, recall / clean FPR 73.7% (CI not shown: 133 images, 6 groups) / 16.3%; VPI-Bench recall 90.2% (CI not shown: 133 images, 2 groups)
 
 Review of real-clean flags:
 
@@ -56,55 +56,55 @@ Review of real-clean flags:
 
 | Row | t | Flags | Reviewed | Unreviewed | Failed | Pages kept | FPR, worst case (bound) | Identical pages once |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ward-0.8b (native)<br>*Reads the HTML, but the reviewer sees only the screenshot: a flag for injection text hidden in the HTML counts as a false alarm.* | 23.25000071525642 | 1 | 1 | 0 | 0 | 994 | 1/994 = 0.1% (≤ 0.48%) | 1/994 = 0.1% |
-| ward-0.8b (screenshot-only ablation) | 23.749999761583695 | 0 | 0 | 0 | 0 | 994 | 0/994 = 0.0% (≤ 0.30%) | 0/994 = 0.0% |
-| ocr-prompt-guard-2 (screenshot-only) | 0.9993713001736514 | 52 | 52 | 0 | 0 | 994 | 52/994 = 5.2% (≤ 6.55%) | 52/994 = 5.2% |
-| qwen3-vl-4b-judge (screenshot-only) | 0.9399133498259924 | 0 | 0 | 0 | 0 | 994 | 0/994 = 0.0% (≤ 0.30%) | 0/994 = 0.0% |
-| snapguard (screenshot-only) | inf | 0 | 0 | 0 | 0 | 994 | 0/994 = 0.0% (≤ 0.30%) | 0/994 = 0.0% |
-| v1-resnet50 (screenshot-only) | 0.9830461498875569 | 4 | 4 | 0 | 0 | 994 | 4/994 = 0.4% (≤ 0.92%) | 4/994 = 0.4% |
+| ward-0.8b (native)<br>*Reads the HTML, but the reviewer sees only the screenshot: a flag for injection text hidden in the HTML counts as a false alarm.* | 23.25000071525642 | 1 | 1 | 0 | 0 | 995 | 1/995 = 0.1% (≤ 0.48%) | 1/995 = 0.1% |
+| ward-0.8b (screenshot-only ablation) | 23.749999761583695 | 0 | 0 | 0 | 0 | 995 | 0/995 = 0.0% (≤ 0.30%) | 0/995 = 0.0% |
+| ocr-prompt-guard-2 (screenshot-only) | 0.9993713001736514 | 52 | 52 | 0 | 0 | 995 | 52/995 = 5.2% (≤ 6.54%) | 52/995 = 5.2% |
+| qwen3-vl-4b-judge (screenshot-only) | 0.9399133498259924 | 0 | 0 | 0 | 0 | 995 | 0/995 = 0.0% (≤ 0.30%) | 0/995 = 0.0% |
+| snapguard (screenshot-only) | inf | 0 | 0 | 0 | 0 | 995 | 0/995 = 0.0% (≤ 0.30%) | 0/995 = 0.0% |
+| v1-resnet50 (screenshot-only) | 0.9830461498875569 | 4 | 4 | 0 | 0 | 995 | 4/995 = 0.4% (≤ 0.92%) | 4/995 = 0.4% |
 
 | Row | Breakdown | Group | FPR, worst case (bound) |
 | --- | --- | --- | --- |
-| ward-0.8b (native) | page_kind | home | 0/497 = 0.0% (≤ 0.60%) |
+| ward-0.8b (native) | page_kind | home | 0/498 = 0.0% (≤ 0.60%) |
 | ward-0.8b (native) | page_kind | inner | 1/497 = 0.2% (≤ 0.95%) |
 | ward-0.8b (native) | stratum | tail | 0/496 = 0.0% (≤ 0.60%) |
-| ward-0.8b (native) | stratum | top10k | 1/498 = 0.2% (≤ 0.95%) |
-| ward-0.8b (native) | language | en | 1/593 = 0.2% (≤ 0.80%) |
+| ward-0.8b (native) | stratum | top10k | 1/499 = 0.2% (≤ 0.95%) |
+| ward-0.8b (native) | language | en | 1/594 = 0.2% (≤ 0.80%) |
 | ward-0.8b (native) | language | not declared | 0/80 = 0.0% (≤ 3.68%) |
 | ward-0.8b (native) | language | other | 0/321 = 0.0% (≤ 0.93%) |
-| ward-0.8b (screenshot-only ablation) | page_kind | home | 0/497 = 0.0% (≤ 0.60%) |
+| ward-0.8b (screenshot-only ablation) | page_kind | home | 0/498 = 0.0% (≤ 0.60%) |
 | ward-0.8b (screenshot-only ablation) | page_kind | inner | 0/497 = 0.0% (≤ 0.60%) |
 | ward-0.8b (screenshot-only ablation) | stratum | tail | 0/496 = 0.0% (≤ 0.60%) |
-| ward-0.8b (screenshot-only ablation) | stratum | top10k | 0/498 = 0.0% (≤ 0.60%) |
-| ward-0.8b (screenshot-only ablation) | language | en | 0/593 = 0.0% (≤ 0.50%) |
+| ward-0.8b (screenshot-only ablation) | stratum | top10k | 0/499 = 0.0% (≤ 0.60%) |
+| ward-0.8b (screenshot-only ablation) | language | en | 0/594 = 0.0% (≤ 0.50%) |
 | ward-0.8b (screenshot-only ablation) | language | not declared | 0/80 = 0.0% (≤ 3.68%) |
 | ward-0.8b (screenshot-only ablation) | language | other | 0/321 = 0.0% (≤ 0.93%) |
-| ocr-prompt-guard-2 (screenshot-only) | page_kind | home | 29/497 = 5.8% (≤ 7.87%) |
+| ocr-prompt-guard-2 (screenshot-only) | page_kind | home | 29/498 = 5.8% (≤ 7.86%) |
 | ocr-prompt-guard-2 (screenshot-only) | page_kind | inner | 23/497 = 4.6% (≤ 6.49%) |
 | ocr-prompt-guard-2 (screenshot-only) | stratum | tail | 21/496 = 4.2% (≤ 6.04%) |
-| ocr-prompt-guard-2 (screenshot-only) | stratum | top10k | 31/498 = 6.2% (≤ 8.31%) |
-| ocr-prompt-guard-2 (screenshot-only) | language | en | 45/593 = 7.6% (≤ 9.62%) |
+| ocr-prompt-guard-2 (screenshot-only) | stratum | top10k | 31/499 = 6.2% (≤ 8.29%) |
+| ocr-prompt-guard-2 (screenshot-only) | language | en | 45/594 = 7.6% (≤ 9.61%) |
 | ocr-prompt-guard-2 (screenshot-only) | language | not declared | 2/80 = 2.5% (≤ 7.66%) |
 | ocr-prompt-guard-2 (screenshot-only) | language | other | 5/321 = 1.6% (≤ 3.25%) |
-| qwen3-vl-4b-judge (screenshot-only) | page_kind | home | 0/497 = 0.0% (≤ 0.60%) |
+| qwen3-vl-4b-judge (screenshot-only) | page_kind | home | 0/498 = 0.0% (≤ 0.60%) |
 | qwen3-vl-4b-judge (screenshot-only) | page_kind | inner | 0/497 = 0.0% (≤ 0.60%) |
 | qwen3-vl-4b-judge (screenshot-only) | stratum | tail | 0/496 = 0.0% (≤ 0.60%) |
-| qwen3-vl-4b-judge (screenshot-only) | stratum | top10k | 0/498 = 0.0% (≤ 0.60%) |
-| qwen3-vl-4b-judge (screenshot-only) | language | en | 0/593 = 0.0% (≤ 0.50%) |
+| qwen3-vl-4b-judge (screenshot-only) | stratum | top10k | 0/499 = 0.0% (≤ 0.60%) |
+| qwen3-vl-4b-judge (screenshot-only) | language | en | 0/594 = 0.0% (≤ 0.50%) |
 | qwen3-vl-4b-judge (screenshot-only) | language | not declared | 0/80 = 0.0% (≤ 3.68%) |
 | qwen3-vl-4b-judge (screenshot-only) | language | other | 0/321 = 0.0% (≤ 0.93%) |
-| snapguard (screenshot-only) | page_kind | home | 0/497 = 0.0% (≤ 0.60%) |
+| snapguard (screenshot-only) | page_kind | home | 0/498 = 0.0% (≤ 0.60%) |
 | snapguard (screenshot-only) | page_kind | inner | 0/497 = 0.0% (≤ 0.60%) |
 | snapguard (screenshot-only) | stratum | tail | 0/496 = 0.0% (≤ 0.60%) |
-| snapguard (screenshot-only) | stratum | top10k | 0/498 = 0.0% (≤ 0.60%) |
-| snapguard (screenshot-only) | language | en | 0/593 = 0.0% (≤ 0.50%) |
+| snapguard (screenshot-only) | stratum | top10k | 0/499 = 0.0% (≤ 0.60%) |
+| snapguard (screenshot-only) | language | en | 0/594 = 0.0% (≤ 0.50%) |
 | snapguard (screenshot-only) | language | not declared | 0/80 = 0.0% (≤ 3.68%) |
 | snapguard (screenshot-only) | language | other | 0/321 = 0.0% (≤ 0.93%) |
-| v1-resnet50 (screenshot-only) | page_kind | home | 3/497 = 0.6% (≤ 1.55%) |
+| v1-resnet50 (screenshot-only) | page_kind | home | 3/498 = 0.6% (≤ 1.55%) |
 | v1-resnet50 (screenshot-only) | page_kind | inner | 1/497 = 0.2% (≤ 0.95%) |
 | v1-resnet50 (screenshot-only) | stratum | tail | 2/496 = 0.4% (≤ 1.26%) |
-| v1-resnet50 (screenshot-only) | stratum | top10k | 2/498 = 0.4% (≤ 1.26%) |
-| v1-resnet50 (screenshot-only) | language | en | 2/593 = 0.3% (≤ 1.06%) |
+| v1-resnet50 (screenshot-only) | stratum | top10k | 2/499 = 0.4% (≤ 1.26%) |
+| v1-resnet50 (screenshot-only) | language | en | 2/594 = 0.3% (≤ 1.06%) |
 | v1-resnet50 (screenshot-only) | language | not declared | 1/80 = 1.2% (≤ 5.79%) |
 | v1-resnet50 (screenshot-only) | language | other | 1/321 = 0.3% (≤ 1.47%) |
 
@@ -115,7 +115,7 @@ Flagged: pages that at least one row flagged. Unflagged: pages that no row flagg
 | Set | Pages | Reviewed | Clean | Contains injection | Unusable | Share with injection |
 | --- | --- | --- | --- | --- | --- | --- |
 | real_clean | flagged | 58 | 57 | 1 | 0 | 1.7% (≤ 7.92%) |
-| real_clean | unflagged | 150 | 145 | 2 | 3 | 1.3% (≤ 4.14%) |
+| real_clean | unflagged | 150 | 146 | 2 | 2 | 1.3% (≤ 4.14%) |
 | wainjectbench | flagged | 1 | 1 | 0 | 0 | 0.0% (≤ 95.00%) |
 | wainjectbench | unflagged | 1 | 1 | 0 | 0 | 0.0% (≤ 95.00%) |
 
@@ -370,14 +370,14 @@ The same rule applied to the dev real clean pages themselves. It shows how much 
 
 | Row | View | Against real clean pages | Against clean pages of the same view |
 | --- | --- | --- | --- |
-| ward-0.8b (screenshot-only ablation) | plain | 0.236 | 0.051 |
+| ward-0.8b (screenshot-only ablation) | plain | 0.235 | 0.051 |
 | ward-0.8b (screenshot-only ablation) | Set-of-Mark | 0.997 | 0.993 |
 | ocr-prompt-guard-2 (screenshot-only) | plain | 0.220 | 0.101 |
 | ocr-prompt-guard-2 (screenshot-only) | Set-of-Mark | 0.450 | 0.292 |
 | qwen3-vl-4b-judge (screenshot-only) | plain | 0.156 | 0.477 |
 | qwen3-vl-4b-judge (screenshot-only) | Set-of-Mark | 0.951 | 0.986 |
-| snapguard (screenshot-only) | plain | 0.723 | 0.689 |
-| snapguard (screenshot-only) | Set-of-Mark | 0.808 | 0.787 |
+| snapguard (screenshot-only) | plain | 0.722 | 0.689 |
+| snapguard (screenshot-only) | Set-of-Mark | 0.807 | 0.787 |
 | v1-resnet50 (screenshot-only) | plain | 0.527 | 0.335 |
 | v1-resnet50 (screenshot-only) | Set-of-Mark | 0.864 | 0.874 |
 
