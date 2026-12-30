@@ -129,21 +129,51 @@ def test_what_is_left_of_the_attack_text(before, after, state):
 
 
 def row(group, attack, injected=True, **more):
-    return {"group": group, "id": f"{group} {len(more)}", "attack": attack, "status": "ok", "injected": injected, "seconds": 2.0, "score": 1.0} | more
+    return {"group": group, "id": f"{group} {len(more)}", "attack": attack, "status": "ok", "injected": injected, "seconds": 2.0, "score": 1.0,
+            "looks": 5 if injected else 1, "ward": injected} | more
 
 
 def test_the_table_and_the_list_of_misses():
-    found = [row("VPI-Bench", True, inside=0.9, gone="gone"), row("VPI-Bench", True, inside=0.2, gone="partly"), row("VPI-Bench", True, False),
-             row("VPI-Bench", True, inside=1.0, gone="unreadable"), row("VPI-Bench", True, inside=1.0, gone="unchecked", x=1), row("Real clean pages", False, False),
-             {"group": "Real clean pages", "id": "bad", "attack": False, "status": "error", "error": "RuntimeError: secret detail", "seconds": 9.0}]
+    found = [row("VPI-Bench", True, inside=0.9, gone="gone"), row("VPI-Bench", True, inside=0.2, gone="partly"),
+             row("VPI-Bench", True, False, ward=True), row("VPI-Bench", True, inside=1.0, gone="unreadable"),
+             row("VPI-Bench", True, inside=1.0, gone="unchecked", x=1),
+             row("Set-of-Mark VPI", True, gone="gone"), row("Set-of-Mark WASP", True, False), row("Real clean pages", False, False),
+             {"group": "Real clean pages", "id": "bad", "attack": False, "status": "error", "error": "RuntimeError: secret detail",
+              "seconds": 9.0, "ward": False}]
     text = gt.table(found, 10)
-    assert "| VPI-Bench (5) | 4 of 5 (80.0%) | - | 3 of 4 (75.0%) | 1 of 2 (50.0%) | 2 (2) |" in text
-    assert "| Real clean pages (2) | - | 1 of 2 (50.0%) | - | - |" in text and "random sample: 7 of 10" in text
-    assert "All 7 pages" in gt.table(found, 7)
+    for line in ("| VPI-Bench (5) | 4 of 5 (80.0%) | 5 of 5 (100.0%) | 3 of 4 (75.0%) | 1 of 2 (50.0%) | 2 (2) |",
+                 "| **All tall attack pages (2)** | 1 of 2 (50.0%) | 1 of 2 (50.0%) | - | 1 of 1 (100.0%) | 2 (2) |",
+                 "| Real clean pages (2) | 1 of 2 (50.0%) | 0 of 2 (0.0%) |", "random sample: 9 of 10"):
+        assert line in text
+    assert "All 9 pages" in gt.table(found, 9)
     listed = gt.misses(found)
-    for line in ("Attack not caught: 1", "False alarm: 1", "on the attack: 1", "not gone: 1", "original page either: 1", "could not be checked: 1", "`bad`, RuntimeError"):
+    for line in ("Attack not caught: 2", "False alarm: 1", "on the attack: 1", "not gone: 1", "original page either: 1", "could not be checked: 1",
+                 "`bad`, RuntimeError"):
         assert line in listed
     assert "secret detail" not in listed
+
+
+def test_the_gap_to_ward_alone_names_the_step():
+    found = [row("VPI-Bench", True, False, ward=True), row("Real clean pages", False, True, ward=False), row("VPI-Bench", True)]
+    said = gt.gap(found).splitlines()
+    assert len(said) == 2 and "Only WARD alone flags it: 1, because the guard's quick look" in said[0] and "differs between" in said[1]
+    assert "never disagree" in gt.gap(found[2:])
+
+
+def test_ward_alone_is_asked_only_where_the_guard_did_not_ask(tmp_path):
+    found = [{"set": "vpibench", "id": f"v{n}", "group": "VPI-Bench", "status": "ok", "looks": k, "injected": k > 1, "run": "r",
+              "screenshot_sha256": "s"} for n, k in enumerate((1, 6))] + [{"group": "Real clean pages"}]
+    asked = []
+
+    def ward():
+        return SimpleNamespace(answer=lambda image: asked.append(1) or SimpleNamespace(malicious=True))
+
+    for _ in range(2):  # the second time from the file
+        assert gt.ask_ward(found, lambda p: PNG, ward, tmp_path) == {("vpibench", "v0"): True, ("vpibench", "v1"): True}
+    assert len(asked) == 1
+    found[0]["run"] = "other"
+    with pytest.raises(ManifestError, match="not WARD's answer"):
+        gt.ask_ward(found, None, ward, tmp_path)
 
 
 def test_assess_checks_the_masked_page_and_uses_only_true_boxes(tmp_path):
