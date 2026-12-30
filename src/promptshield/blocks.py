@@ -44,13 +44,24 @@ def group(lines: Sequence[Block]) -> list[Block]:
             near = [x for x in left if _together(m.box, x.box)]
             members += near
             left = [x for x in left if x not in near]
-        members.sort(key=lambda x: (x.box[1], x.box[0]))
-        blocks.append(Block(" ".join(m.text for m in members), union([m.box for m in members])))
+        blocks.append(Block(" ".join(m.text for m in _in_order(members)), union([m.box for m in members])))
     return sorted(blocks, key=lambda b: (b.box[1], b.box[0]))
 
 
+def _in_order(lines: Sequence[Block]) -> list[Block]:
+    """Row by row, and left to right in a row, even if the pieces of a row are a few pixels apart in height."""
+    rows: list[list[Block]] = []
+    for line in sorted(lines, key=lambda x: x.box[1]):
+        first = rows[-1][0].box if rows else None
+        if first and first[1] <= (line.box[1] + line.box[3]) / 2 <= first[3]:
+            rows[-1].append(line)
+        else:
+            rows.append([line])
+    return [x for row in rows for x in sorted(row, key=lambda x: x.box[0])]
+
+
 def read(image: Image.Image, engine: Callable[[Image.Image], list[Block]]) -> list[Block]:
-    """The text blocks of a page of any height. A line that two tiles both see is kept once."""
+    """The text blocks of a page of any height. A line that two tiles both see is kept once, with all that either saw of it."""
     from promptshield.bench.tiles import spans
 
     lines: list[Block] = []
@@ -58,8 +69,13 @@ def read(image: Image.Image, engine: Callable[[Image.Image], list[Block]]) -> li
         for line in engine(image.crop((0, top, image.width, bottom))):
             x0, y0, x1, y1 = line.box
             box = max(0, x0), max(0, y0) + top, min(image.width, x1), min(image.height, y1 + top)
-            if box[2] > box[0] and box[3] > box[1] and not any(_same(box, other.box) for other in lines):
-                lines.append(Block(line.text, box))
+            if box[2] <= box[0] or box[3] <= box[1]:
+                continue
+            found = Block(line.text, box)
+            for twin in [x for x in lines if _same(box, x.box)]:
+                lines.remove(twin)
+                found = Block(max(twin.text, found.text, key=len), union([twin.box, found.box]))
+            lines.append(found)
     return group(lines)
 
 

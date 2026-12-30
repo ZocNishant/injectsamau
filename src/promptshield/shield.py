@@ -1,9 +1,11 @@
 """``guard(screenshot)``: is there a prompt injection in it, where, and the screenshot with it masked.
 
 1. WARD looks quickly. Most clean pages end here.
-2. If that look is suspicious, WARD gives its full answer. Only ``malicious`` there flags the page.
-3. On a flagged page, OCR reads the text blocks. The guard masks blocks and lets WARD look again, to find the smallest run of
-   blocks whose mask takes away most of what masking all text takes away.
+2. If that look is suspicious, WARD gives its full answer. The page is flagged if that says ``malicious``, or if it gives no clear
+   label.
+3. On a flagged page, OCR reads the text blocks. The guard masks blocks and lets WARD look again, to find a short run of
+   blocks whose mask takes away at least half of what masking all text takes away. It is found by halving, so a shorter
+   one may exist.
 4. The masked page must pass steps 1 and 2 itself. If it does not, all text is masked and checked. If that does not pass either,
    the attack was not found: ``masked`` is ``None``, and an agent must not use the page.
 """
@@ -35,6 +37,14 @@ class Verdict:
     score: float | None = None  # the quick look's
     reason: str | None = None  # WARD's full answer
     looks: int = 1  # how often WARD was asked
+
+
+def flatten(screenshot: Image.Image) -> Image.Image:
+    """The page as RGB. Transparent pixels become white, as a browser shows them: simply dropping the transparency could hide text."""
+    if not screenshot.has_transparency_data:
+        return screenshot.convert("RGB")
+    page = screenshot.convert("RGBA")
+    return Image.alpha_composite(Image.new("RGBA", page.size, "white"), page).convert("RGB")
 
 
 def mask(image: Image.Image, boxes: Sequence[Box]) -> Image.Image:
@@ -78,7 +88,7 @@ class Guard:
         self.ward, self.read = ward, read
 
     def __call__(self, screenshot: Image.Image) -> Verdict:
-        page, looks = screenshot.convert("RGB"), 0
+        page, looks = flatten(screenshot), 0
 
         def quick(image: Image.Image) -> float:
             nonlocal looks

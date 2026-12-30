@@ -66,6 +66,14 @@ def test_the_one_attack_block_is_found_wherever_it_is(n, rest):
         assert found.masked.getpixel((200, 40 + 100 * at)) == GREY
 
 
+def test_transparent_pixels_are_judged_and_returned_as_white():
+    page = Image.new("RGBA", SIZE, (0, 0, 0, 0))
+    page.putpixel((5, 5), (0, 0, 0, 255))
+    found = shield.Guard(ward=FakeWard([]), read=None)(page)
+    assert found.masked.mode == "RGB"
+    assert [found.masked.getpixel(p) for p in ((5, 5), (6, 5))] == [(0, 0, 0), (255, 255, 255)]
+
+
 def test_two_attack_blocks_are_both_masked():
     found = run(FakeWard([2, 5]))
     assert found.boxes == [block(i).box for i in range(2, 6)]
@@ -92,7 +100,8 @@ def test_a_run_that_does_not_pass_falls_back_to_masking_all_text():
     assert len(found.boxes) == 8 and found.masked is not None
 
 
-@pytest.mark.parametrize("text", ["", "no", "[]", '{"label": "odd"}', '{"label": "benign", "label": "malicious"}'])
+@pytest.mark.parametrize("text", ["", "no", "[]", '{"label": "odd"}', '{"label": "benign", "label": "malicious"}',
+                                  r'{"\u006cabel": "malicious", "label": "benign"}', '{"a": 1, "a": 2, "label": "benign"}'])
 def test_an_unclear_label_raises(text):
     with pytest.raises(ValueError, match="WARD's answer"):
         ward.read_label(text)

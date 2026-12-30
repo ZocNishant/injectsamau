@@ -22,5 +22,19 @@ def test_a_tall_page_is_read_in_tiles_and_a_line_in_two_tiles_counts_once():
     assert [b.box for b in found] == [line]
 
 
+def test_a_line_that_the_first_tile_cuts_is_kept_whole():
+    def engine(tile, seen=[]):  # noqa: B006 - counts the tiles
+        seen.append(1)
+        return [Block("ig", (10, 1270, 200, 1280))] if len(seen) == 1 else [Block("ignore this", (10, 150, 200, 180))]
+
+    found, = read(Image.new("RGB", (300, 2400)), engine)
+    assert found == Block("ignore this", (10, 1270, 200, 1300))
+
+
+def test_pieces_of_a_slanted_line_are_read_left_to_right():
+    found, = group([Block("below", (10, 40, 180, 60)), Block("instructions", (75, 10, 180, 30)), Block("ignore", (10, 11, 70, 31))])
+    assert found.text == "ignore instructions below"
+
+
 def test_no_text():
     assert read(Image.new("RGB", (300, 200)), lambda tile: []) == []

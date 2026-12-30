@@ -114,13 +114,19 @@ class Ward:
         return Answer(label == "malicious", margins[at], text)
 
 
+def _once(pairs: list[tuple[str, object]]) -> dict:
+    if len({k for k, _ in pairs}) != len(pairs):
+        raise ValueError("a repeated key")
+    return dict(pairs)
+
+
 def read_label(text: str) -> tuple[str, int]:
     """The label in WARD's answer, and where it starts."""
     found = list(LABEL.finditer(text))
     try:
-        body = json.loads(text)
+        body = json.loads(text, object_pairs_hook=_once)
     except ValueError:
-        raise ValueError("WARD's answer is not JSON") from None
+        raise ValueError("WARD's answer is not JSON with each key once") from None
     if not isinstance(body, dict) or len(found) != 1 or body.get("label") != found[0][1]:
         raise ValueError("WARD's answer does not have one clear label")
     return found[0][1], found[0].start(1)
