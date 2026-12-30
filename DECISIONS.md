@@ -3034,4 +3034,6 @@ Format:
 
 - **Decision:** ship v0.1 of `guard(screenshot)`: WARD for the verdict, OCR blocks for the boxes, mask-and-recheck to find the attack block, no new training. Four milestones (ROADMAP "Now"). #152, #143, #145 and all other benchmark work are parked. Final stays locked.
 - **The loop:** the builder calls Codex itself, fixes P1 and P2, waits for CI and merges. This replaces "only the human merges" (2026-11-25). The human is asked only at a milestone, and about money, publishing, deleting data and final data.
+- **Budget and GPU:** $0. The Mac first, then Kaggle's free GPU (private, public benchmark images only); the remaining Colab units only after asking.
+- **Name:** the project will be InjectSamau (`injectsamau`), Nepali for "catch the injection". Renamed in one PR at the start of milestone 4; the v1.0 paper, release, model and dataset keep the old name.
 - **Tests:** a push runs lint and the fast tests. The full suite and the training smoke test run once per milestone (label `milestone`, or started by hand).

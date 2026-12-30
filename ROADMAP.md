@@ -19,7 +19,7 @@ An open-source guard that people actually use.
 
 ## Phases
 
-Each phase ends with a check. We don't start the next phase until the check passes.
+Each phase ends with a check. We don't start the next phase until the check passes. **For v0.1 the milestones under [Now](#now) replace phases 3 to 5 and their checks.**
 
 | Phase | What | Done when |
 | --- | --- | --- |
@@ -95,7 +95,11 @@ Inputs by benchmark:
 1. The guard works on real example screenshots.
 2. One results table on dev: attacks caught, false alarms, box correct, time per page.
 3. The existing Hugging Face Space is upgraded, and a video shows an agent with and without the guard.
-4. The v0.1 release, with a new README. The PyPI name `promptshield` is taken, so it needs another.
+4. The v0.1 release, with a new README. The PyPI name `promptshield` is taken, so the project is renamed first (below).
+
+**Name (decided 2026-12-30, not done yet):** the project becomes **InjectSamau**, package `injectsamau`, Nepali for "catch the injection". The rename is one PR at the start of milestone 4. The v1.0 paper, release, model and dataset keep the PromptShield name, with a note.
+
+**Budget: $0.** Models run on the Mac first, then on Kaggle's free weekly GPU.
 
 **Parked:** #152 and its 133-image check, #143, #145 and all other benchmark work. Final stays locked. Pixel-noise attacks (WebInject) are out of scope for v0.1.
 

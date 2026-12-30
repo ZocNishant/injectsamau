@@ -20,13 +20,15 @@ Rules for every AI agent (Claude, Gemini, Codex, Copilot, etc.) working in this 
 
 ## Stop and ask the human
 
-Only for these; otherwise decide, log it and go on:
+For these, and where rules 2 and 3 say so (work that is not in the roadmap, a split that looks wrong). Otherwise decide, log it and go on:
 
 - a milestone is finished;
-- spending money (Colab units included);
-- publishing anything public: a release, a package, a model, the Space, a video. Issues, branches and PRs in this repo are not in this list;
+- using the remaining Colab units. **The budget is $0:** never propose a paid service;
+- publishing anything public: a release, a package, a model, the Space, a video; renaming the GitHub repo or anything on Hugging Face. Issues, branches and PRs in this repo are not in this list;
 - deleting data;
 - anything that touches final data. **Final stays locked.**
+
+**GPU:** the Mac first, then Kaggle's free weekly GPU through its CLI. Kaggle kernels and datasets are private, and get only public benchmark images whose terms allow it: never the private real-site screenshots, never final data. The Kaggle token is never printed, logged or committed.
 
 **Reports to the human** have 10 lines or fewer, in plain words: what works, what to look at (a picture or a link), one recommendation, one question.
 
