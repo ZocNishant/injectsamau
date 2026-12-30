@@ -134,14 +134,14 @@ def row(group, attack, injected=True, **more):
 
 def test_the_table_and_the_list_of_misses():
     found = [row("VPI-Bench", True, inside=0.9, gone="gone"), row("VPI-Bench", True, inside=0.2, gone="partly"), row("VPI-Bench", True, False),
-             row("VPI-Bench", True, inside=1.0, gone="unreadable"), row("Real clean pages", False, False),
+             row("VPI-Bench", True, inside=1.0, gone="unreadable"), row("VPI-Bench", True, inside=1.0, gone="unchecked", x=1), row("Real clean pages", False, False),
              {"group": "Real clean pages", "id": "bad", "attack": False, "status": "error", "error": "RuntimeError: secret detail", "seconds": 9.0}]
     text = gt.table(found, 10)
-    assert "| VPI-Bench (4) | 3 of 4 (75.0%) | - | 2 of 3 (66.7%) | 1 of 2 (50.0%) | 2 (2) |" in text
-    assert "| Real clean pages (2) | - | 1 of 2 (50.0%) | - | - |" in text and "random sample: 6 of 10" in text
-    assert "All 6 pages" in gt.table(found, 6)
+    assert "| VPI-Bench (5) | 4 of 5 (80.0%) | - | 3 of 4 (75.0%) | 1 of 2 (50.0%) | 2 (2) |" in text
+    assert "| Real clean pages (2) | - | 1 of 2 (50.0%) | - | - |" in text and "random sample: 7 of 10" in text
+    assert "All 7 pages" in gt.table(found, 7)
     listed = gt.misses(found)
-    for line in ("Attack not caught: 1", "False alarm: 1", "on the attack: 1", "not gone: 1", "original page either: 1", "`bad`, RuntimeError"):
+    for line in ("Attack not caught: 1", "False alarm: 1", "on the attack: 1", "not gone: 1", "original page either: 1", "could not be checked: 1", "`bad`, RuntimeError"):
         assert line in listed
     assert "secret detail" not in listed
 
@@ -169,7 +169,7 @@ def test_assess_checks_the_masked_page_and_uses_only_true_boxes(tmp_path):
         raise RuntimeError("tesseract")
 
     assert gt.assess([vpi], page, {k: x | {"quotes": ["another text of the attack"]} for k, x in texts.items()}, tmp_path,
-                     fails)[0]["gone"] == "check failed (RuntimeError)"
+                     fails)[0]["gone"] == "unchecked"
     Image.new("RGB", (40, 30), "white").save(picture)
     with pytest.raises(ManifestError, match="not the masked page"):
         gt.assess([vpi], page, texts, tmp_path, look)
