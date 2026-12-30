@@ -3037,3 +3037,16 @@ Format:
 - **Budget and GPU:** $0. The Mac first, then Kaggle's free GPU (private, public benchmark images only); the remaining Colab units only after asking.
 - **Name:** the project will be InjectSamau (`injectsamau`), Nepali for "catch the injection". Renamed in one PR at the start of milestone 4; the v1.0 paper, release, model and dataset keep the old name.
 - **Tests:** a push runs lint and the fast tests. The full suite and the training smoke test run once per milestone (label `milestone`, or started by hand).
+
+## 2026-12-30 — How the guard works (#153)
+
+- **Decision:** `guard(screenshot)` in `promptshield.shield`:
+  1. a quick look: WARD's answer is made to start with the label, so it gives one score and no reasoning;
+  2. if that score is -2 or more, WARD's full answer, as its authors run it, decides;
+  3. on a flagged page, OCR lines are joined into blocks, and halving finds a short run of blocks whose mask takes away at least half of the score drop that masking all text gives;
+  4. the masked page must pass 1 and 2 itself. Otherwise all text is masked and checked, and if that fails too, `masked` is `None`.
+- **Why two looks:** on the Mac (M3, 16 GB, float16) the full answer took 13 to 19 s for a 1280x800 page, and the quick look 3 to 5 s once warm. The quick look alone is our shortcut, not the authors' method: it called 1 of 14 clean pages malicious (score 3.3).
+- **-2 is provisional.** It was picked after looking at 30 dev pages: 11 attack pages scored 7.2 or more, one pop-up page 0.6, and clean pages mostly below -2. Milestone 2 measures it.
+- **No MLX:** it was 1.1 to 2 times faster for the full answer, but ties the package to Apple.
+- **First try, not a benchmark:** 8 dev attack pages of our choice (5 VPI-Bench, 2 Set-of-Mark VPI, 1 WASP) were all flagged, with the attack text in the box and masked, checked against the known box or by eye. 4 real clean pages passed. An attack page took 37 to 61 s at 1280x800 and 106 to 209 s at 1280x2048 (without one run during which the Mac slept); a clean page under 4 s.
+- **Known limits:** the guard cannot do better than WARD: a Set-of-Mark pop-up page that WARD calls benign is missed. A box can be too wide (on a GitLab page it also covers the edge of the sidebar). An attack that is not text OCR can read cannot be boxed.

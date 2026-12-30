@@ -1161,3 +1161,8 @@ Format:
 - **Done:** AGENTS.md, ROADMAP.md and CI follow the human's new way of working (DECISIONS 2026-12-30). #152 is parked, not merged.
 - **Next:** the guard itself.
 - **Blockers:** None.
+
+## Milestone 1 — the guard (#153) — 2026-12-30
+- **Done:** `guard(screenshot)` and the command `promptshield page.png --out masked.png`, tested with a fake WARD, and by hand on 13 dev pages (DECISIONS 2026-12-30). Reviewed by Codex: two P1 and four P2 fixed, then re-checked.
+- **Next:** milestone 2, one results table on dev: attacks caught, false alarms, box correct, time per page.
+- **Blockers:** None.
