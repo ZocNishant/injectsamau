@@ -1156,3 +1156,8 @@ Format:
 - **Second look without AI:** all six removed pages, five unchanged, one changed to `clean`. 995 of 1,000 real clean pages are kept.
 - **Next:** the human's diff read and the merge.
 - **Blockers:** None.
+
+## Milestone 1 — way of working — 2026-12-30
+- **Done:** AGENTS.md, ROADMAP.md and CI follow the human's new way of working (DECISIONS 2026-12-30). #152 is parked, not merged.
+- **Next:** the guard itself.
+- **Blockers:** None.

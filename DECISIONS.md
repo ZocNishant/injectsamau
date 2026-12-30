@@ -3029,3 +3029,9 @@ Format:
   - **OCR + Prompt Guard 2 is the only row over 1% on real clean pages** at its frozen threshold (5.2%).
   - **No row finds a plain-view attack** (WebInject, 254 images) at its frozen threshold. At its authors' setting SnapGuard flags 56.7% of them, but also 19.0% of the clean plain pages.
 - **Withheld or missing:** intervals for VPI-Bench and the Set-of-Mark recall (2 and 6 near-duplicate groups, under the minimum of 10); WebAgentGuard (not scored at full scale, budget); the BrowseSafe++ test column (pending); latency (not run).
+
+## 2026-12-30 — New way of working and the v0.1 plan (human)
+
+- **Decision:** ship v0.1 of `guard(screenshot)`: WARD for the verdict, OCR blocks for the boxes, mask-and-recheck to find the attack block, no new training. Four milestones (ROADMAP "Now"). #152, #143, #145 and all other benchmark work are parked. Final stays locked.
+- **The loop:** the builder calls Codex itself, fixes P1 and P2, waits for CI and merges. This replaces "only the human merges" (2026-11-25). The human is asked only at a milestone, and about money, publishing, deleting data and final data.
+- **Tests:** a push runs lint and the fast tests. The full suite and the training smoke test run once per milestone (label `milestone`, or started by hand).
