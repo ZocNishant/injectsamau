@@ -1,5 +1,5 @@
-Closes #
+**What changed:**
 
-## What
+**How it was checked, and what was not:**
 
-<!-- What this PR changes, briefly. -->
+Issue: #

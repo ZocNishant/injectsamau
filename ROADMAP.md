@@ -19,7 +19,7 @@ An open-source guard that people actually use.
 
 ## Phases
 
-Each phase ends with a check. We don't start the next phase until the check passes.
+Each phase ends with a check. We don't start the next phase until the check passes. **For v0.1 the milestones under [Now](#now) replace phases 3 to 5 and their checks.**
 
 | Phase | What | Done when |
 | --- | --- | --- |
@@ -88,13 +88,25 @@ Inputs by benchmark:
 
 **Phase 1 — Landscape: done.** [docs/landscape.md](docs/landscape.md) is merged and the choices are recorded in [Decisions (Phase 1)](#decisions-phase-1).
 
-**Phase 2 — Honest baselines: in progress.** The spec is [docs/specs/phase2-baselines.md](docs/specs/phase2-baselines.md) (issue #92). Its last section lists the follow-up issues in order.
+**Phase 2 — Honest baselines: dev results merged** (`results/phase2/summary.md`). The rest of it is parked.
+
+**v0.1 — ship it (decided by the human, 2026-12-30).** `guard(screenshot)` gives a verdict, boxes and a masked screenshot. WARD gives the verdict, OCR text blocks give the boxes, and mask-and-recheck finds the block that holds the attack. No new training. Milestones, in order:
+
+1. The guard works on real example screenshots.
+2. One results table on dev: attacks caught, false alarms, box correct, time per page.
+3. The existing Hugging Face Space is upgraded, and a video shows an agent with and without the guard.
+4. The v0.1 release, with a new README. The PyPI name `promptshield` is taken, so the project is renamed first (below).
+
+**Name (decided 2026-12-30, not done yet):** the project becomes **InjectSamau**, package `injectsamau`, Nepali for "catch the injection". The rename is one PR at the start of milestone 4. The v1.0 paper, release, model and dataset keep the PromptShield name, with a note.
+
+**Budget: $0.** Models run on the Mac first, then on Kaggle's free weekly GPU.
+
+**Parked:** #152 and its 133-image check, #143, #145 and all other benchmark work. Final stays locked. Pixel-noise attacks (WebInject) are out of scope for v0.1.
 
 ## How we work
 
-- **Team:** for each PR one agent builds and a different one reviews on GitHub (comment-only); Codex or Claude Code can take either role (AGENTS.md rule 6). The human decides, checks that CI is green, merges. A separate Claude chat (the advisor) plans and checks results by reading the repo.
-- **Every task:** GitHub issue → branch → PR (links the issue) → review on the PR by the agent that did not build it → human checks that `gh pr checks N` is all green on the exact head (local `uv run pytest` only if CI is down) → human merges.
-- **One issue = one task = one PR.** If a task grows, split it into new issues.
+- **Team:** Claude Code builds, calls Codex for one review per PR, fixes, waits for CI and merges ([AGENTS.md](AGENTS.md), "The loop"). The human decides at each milestone, and on money, publishing, deleting data and final data.
+- **Small PRs.** The full test suite runs once per milestone.
 - **Shared context lives in the repo:** this file, AGENTS.md, DECISIONS.md, issues and PRs. Never only in a chat.
 - **Versions:** releases are tagged `v0.1.0`, `v0.2.0`, … with a CHANGELOG entry.
 - **Data:** every dataset has a recorded source and licence. No new synthetic training data unless a phase check says it's needed.

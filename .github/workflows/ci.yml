@@ -3,6 +3,8 @@ name: CI
 on:
   push:
   pull_request:
+    types: [opened, reopened, synchronize, labeled]
+  workflow_dispatch:  # the full suite, once per milestone (AGENTS.md "The loop")
 
 permissions:
   contents: read
@@ -10,7 +12,10 @@ permissions:
 jobs:
   fast:
     name: Lint + fast tests
-    if: github.event_name == 'push'
+    # a pull request from a fork has no push here
+    if: >-
+      github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'labeled'
+      && github.event.pull_request.head.repo.full_name != github.repository)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -23,7 +28,10 @@ jobs:
 
   full:
     name: Lint + full suite (Chromium)
-    if: github.event_name == 'pull_request'
+    if: >-
+      github.event_name == 'workflow_dispatch' || github.event.label.name == 'milestone' ||
+      (github.event_name == 'pull_request' && github.event.action != 'labeled'
+      && contains(github.event.pull_request.labels.*.name, 'milestone'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -43,6 +51,10 @@ jobs:
 
   train-smoke:
     name: Lean training smoke test (CPU, ml group)
+    if: >-
+      github.event_name == 'workflow_dispatch' || github.event.label.name == 'milestone' ||
+      (github.event_name == 'pull_request' && github.event.action != 'labeled'
+      && contains(github.event.pull_request.labels.*.name, 'milestone'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
