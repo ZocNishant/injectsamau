@@ -231,7 +231,7 @@ def gap(found: Sequence[dict]) -> str:
             return "the guard's quick look cleared it, so WARD's full answer was never asked for"
         if unclear(r):
             return "WARD gave no clear answer on this Mac, which the guard treats as an attack"
-        return "WARD's full answer on this Mac is not the one it gave on Phase 2's L4"
+        return "WARD's result on this Mac is not the one that Phase 2 recorded on an L4"
 
     out = []
     for group in GROUPS:

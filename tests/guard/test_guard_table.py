@@ -159,7 +159,7 @@ def test_the_gap_to_ward_alone_names_the_step():
              {"group": "Plain clean pages", "id": "bad", "attack": False, "status": "error", "ward": False}]
     said = gt.gap(found).splitlines()
     assert len(said) == 4 and "no clear answer" in said[2] and "failed on the page" in said[3]
-    assert "Only WARD alone flags it: 1, because the guard's quick look" in said[0] and "not the one it gave" in said[1]
+    assert "Only WARD alone flags it: 1, because the guard's quick look" in said[0] and "not the one that Phase 2" in said[1]
     assert "never disagree" in gt.gap(found[2:3])
 
 
