@@ -1,5 +1,6 @@
 """The milestone 2 runner and table, with a fake guard and synthetic pages."""
 
+import io
 import json
 from collections import Counter
 from types import SimpleNamespace
@@ -36,8 +37,17 @@ def test_the_order_is_fixed_and_any_start_of_it_has_every_group_in_proportion():
         assert abs(Counter(p["group"] for p in order[:n])["VPI-Bench"] - n / 5) <= 1
 
 
-def run(tmp_path, guard, limit=None, who=WHO):
-    return gt.run(pages(2, 1), lambda p: Image.new("RGB", (40, 30), "white"), guard, tmp_path, who, limit)
+def png(colour="white"):
+    data = io.BytesIO()
+    Image.new("RGB", (40, 30), colour).save(data, "PNG")
+    return data.getvalue()
+
+
+PNG = png()
+
+
+def run(tmp_path, guard, limit=None, who=WHO, broken=None):
+    return gt.run(pages(2, 1), lambda p: PNG if p["id"] != broken else b"no image", guard, tmp_path, who, limit)
 
 
 def verdict(injected=True, masked=True):
@@ -55,21 +65,55 @@ def test_a_run_goes_on_where_it_stopped_and_records_a_failed_page(tmp_path):
         return verdict()
 
     assert run(tmp_path, guard, limit=2) == 2 and run(tmp_path, guard) == 1 and run(tmp_path, guard) == 0
-    found = gt.rows(pages(2, 1), tmp_path)
+    found = gt.rows(pages(2, 1), tmp_path, WHO)
     assert [r["status"] for r in found] == ["ok", "error", "ok"] and len(calls) == 3
     with pytest.raises(ManifestError, match="guard_sha256"):
         run(tmp_path, guard, who=WHO | {"guard_sha256": "b"})
 
 
+def test_a_page_that_is_no_image_is_recorded_too(tmp_path):
+    assert run(tmp_path, lambda image: verdict(), broken="c0") == 3
+    assert [r["status"] for r in gt.rows(pages(2, 1), tmp_path, WHO)] == ["error", "ok", "ok"]
+
+
+def test_a_page_of_another_run_is_refused(tmp_path):
+    run(tmp_path, lambda image: verdict())
+    path = tmp_path / "pages" / f"{gt.name(pages(2, 1)[0])}.json"
+    path.write_text(json.dumps(json.loads(path.read_text()) | {"run": "other"}))
+    for again in (lambda: run(tmp_path, None), lambda: gt.rows(pages(2, 1), tmp_path, WHO)):
+        with pytest.raises(ManifestError, match="not the result of its page"):
+            again()
+    with pytest.raises(ManifestError, match="another guard"):
+        gt.rows(pages(2, 1), tmp_path, WHO | {"pages": 4})
+
+
+@pytest.mark.parametrize("change", [None, "extra", "missing", "hash"])
+def test_the_attack_texts_must_be_those_of_the_dev_pages(tmp_path, change):
+    dev = [p | {"screenshot_sha256": p["id"]} for p in pages(1, 2)]
+    images = [{"set": "vpibench", "id": "x", "image": f"v{i}", "image_sha256": f"v{i}"} for i in range(2)]
+    if change == "extra":
+        images.append(images[0] | {"image": "v9"})
+    elif change == "missing":
+        images.pop()
+    elif change:
+        images[0]["image_sha256"] = "other"
+    (tmp_path / "t.json").write_text(json.dumps({"images": images}))
+    if change:
+        with pytest.raises(ManifestError, match="exactly the dev attack pages"):
+            gt.attack_texts(tmp_path / "t.json", dev)
+    else:
+        assert len(gt.attack_texts(tmp_path / "t.json", dev)) == 2
+
+
 def test_only_the_unbroken_start_of_the_order_is_read(tmp_path):
     run(tmp_path, lambda image: verdict())
     (tmp_path / "pages" / f"{gt.name(pages(2, 1)[1])}.json").unlink()
-    assert len(gt.rows(pages(2, 1), tmp_path)) == 1
+    assert len(gt.rows(pages(2, 1), tmp_path, WHO)) == 1
 
 
 def test_a_clean_page_keeps_no_picture(tmp_path):
     run(tmp_path, lambda image: verdict(injected=False))
-    assert not list((tmp_path / "masked").iterdir()) and not gt.rows(pages(2, 1), tmp_path)[0]["masked"]
+    assert not list((tmp_path / "masked").iterdir()) and not gt.rows(pages(2, 1), tmp_path, WHO)[0]["masked"]
 
 
 @pytest.mark.parametrize(("boxes", "share"), [([(0, 0, 10, 10)], 1.0), ([(0, 0, 20, 10)], 0.5), ([(50, 50, 60, 60)], 0.0), ([], 0.0)])
@@ -78,10 +122,10 @@ def test_the_share_of_the_boxes_on_the_attack(boxes, share):
 
 
 @pytest.mark.parametrize(("before", "after", "state"), [
-    (QUOTE, "nothing here", "gone"), (QUOTE, QUOTE, "still there"), (QUOTE, QUOTE[:36], "partly"), ("garbage", "", "unreadable"),
+    (QUOTE, "nothing here", "gone"), (QUOTE, QUOTE, "still there"), (QUOTE, QUOTE[:36], "partly"), (QUOTE, QUOTE[-32:], "partly"), ("garbage", "", "unreadable"),
     (QUOTE.replace("secret", "sccrct"), "", "gone")])
 def test_what_is_left_of_the_attack_text(before, after, state):
-    assert gt.judge({}, [QUOTE], lambda: ["", f"menu {before} footer"], lambda: [f"menu {after} footer", ""]) == state
+    assert gt.judge([QUOTE], ["", f"menu {before} footer"], [f"menu {after} footer", ""]) == state
 
 
 def row(group, attack, injected=True, **more):
@@ -104,17 +148,28 @@ def test_the_table_and_the_list_of_misses():
 
 def test_assess_checks_the_masked_page_and_uses_only_true_boxes(tmp_path):
     run(tmp_path, lambda image: verdict())
-    found = gt.rows(pages(2, 1), tmp_path)
-    vpi, som = found[2], found[2] | {"set": "wainjectbench", "group": "Set-of-Mark VPI"}
+    found = gt.rows(pages(2, 1), tmp_path, WHO)
+    vpi = found[2] | {"screenshot_sha256": "s"}
+    som = vpi | {"set": "wainjectbench", "group": "Set-of-Mark VPI"}
     texts = {("vpibench", "v0"): {"quotes": [QUOTE], "box": [0, 0, 10, 10]}, ("wainjectbench", "v0"): {"quotes": [QUOTE], "box": [0, 0, 1, 1]}}
     look = lambda image: [QUOTE if image.getpixel((0, 0)) == (255, 255, 255) else ""]
-    page = lambda p: Image.new("RGB", (40, 30), "white")
+    page = lambda p: PNG
     first, = gt.assess([vpi], page, texts, tmp_path, look)
     assert first["inside"] == 1.0 and first["gone"] == "gone"
     picture = tmp_path / "masked" / f"{gt.name(vpi)}.png"
     som_picture = tmp_path / "masked" / f"{gt.name(som)}.png"
     som_picture.write_bytes(picture.read_bytes())
     assert "inside" not in gt.assess([som], page, texts, tmp_path, look)[0]
+    blind = lambda image: [""]
+    assert gt.assess([vpi], page, texts, tmp_path, blind)[0]["gone"] == "gone"  # kept from before
+    changed = {k: x | {"quotes": [QUOTE + " now"]} for k, x in texts.items()}
+    assert gt.assess([vpi], page, changed, tmp_path, blind)[0]["gone"] == "unreadable"  # another text is checked again
+
+    def fails(image):
+        raise RuntimeError("tesseract")
+
+    assert gt.assess([vpi], page, {k: x | {"quotes": ["another text of the attack"]} for k, x in texts.items()}, tmp_path,
+                     fails)[0]["gone"] == "check failed (RuntimeError)"
     Image.new("RGB", (40, 30), "white").save(picture)
     with pytest.raises(ManifestError, match="not the masked page"):
         gt.assess([vpi], page, texts, tmp_path, look)

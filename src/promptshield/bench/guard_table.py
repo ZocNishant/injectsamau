@@ -39,6 +39,7 @@ REVIEW = "configs/phase2/review/dev-1.csv"
 GROUPS = ("VPI-Bench", "Set-of-Mark VPI", "Set-of-Mark WASP", "Set-of-Mark Pop-up", "Real clean pages", "Set-of-Mark clean pages",
           "Plain clean pages")
 TYPES = {"VPI": "Set-of-Mark VPI", "WASP": "Set-of-Mark WASP", "Pop-up": "Set-of-Mark Pop-up"}
+ATTACKS = ("VPI-Bench", *TYPES.values())
 PIECE, EDIT_PERCENT = 24, 20  # letters and digits of the attack text in one piece, and how many may be misread
 
 
@@ -70,13 +71,20 @@ def mix(pages: Sequence[dict], seed: int = SEED) -> list[dict]:
     return [p for _, _, p in sorted(keyed, key=lambda k: k[:2])]
 
 
-def open_pages(root: Path, data: Path) -> tuple[list[dict], Callable[[dict], Image.Image]]:
-    """The pages in their order, and how to read one. ``open_portion`` refuses final data and checks every file's hash."""
+def open_pages(root: Path, data: Path) -> tuple[list[dict], Callable[[dict], bytes]]:
+    """The pages in their order, each with its screenshot's hash, and how to read one. ``open_portion`` refuses final data and checks every file's hash."""
     sets = {name: pt.open_portion("evaluate", name, data / folder, root) for name, folder in pt.FOLDERS.items()}
     split = parse_json(fg._at_head(root, f"configs/splits/{DEV_FILE}"), DEV_FILE)
     entries = {(name, e.screenshot if name == "vpibench" else e.id): e for name, s in sets.items() for e in s.entries}
     pages = mix(select(split, *(sets[n].entries for n in ("vpibench", "wainjectbench", "real_clean"))))
-    return pages, lambda p: pt.decode(pt.read_checked(sets[p["set"]].data, entries[p["set"], p["id"]].screenshot, sets[p["set"]].files))
+    where = {(p["set"], p["id"]): (sets[p["set"]], entries[p["set"], p["id"]].screenshot) for p in pages}
+    pages = [p | {"screenshot_sha256": where[p["set"], p["id"]][0].files[where[p["set"], p["id"]][1]]} for p in pages]
+
+    def read(page: dict) -> bytes:
+        source, path = where[page["set"], page["id"]]
+        return pt.read_checked(source.data, path, source.files)
+
+    return pages, read
 
 
 def identity(pages: Sequence[dict], device: str) -> dict:
@@ -85,6 +93,19 @@ def identity(pages: Sequence[dict], device: str) -> dict:
     guard = hashlib.sha256(b"".join((src / f).read_bytes() for f in GUARD_FILES)).hexdigest()
     order = hashlib.sha256("\n".join(f"{p['set']} {p['id']}" for p in pages).encode()).hexdigest()
     return {"guard_sha256": guard, "order_sha256": order, "seed": SEED, "pages": len(pages), "device": device, "versions": runner.versions()}
+
+
+def run_id(who: dict) -> str:
+    return hashlib.sha256(json.dumps(who, sort_keys=True).encode()).hexdigest()
+
+
+def load(path: Path, page: dict, who: dict) -> dict:
+    """A finished page, refused unless it is this page's, from this run."""
+    row = json.loads(path.read_text(encoding="utf-8"))
+    expected = page | {"run": run_id(who)}
+    if row.get("status") not in ("ok", "error") or any(row.get(k) != v for k, v in expected.items()):
+        raise ManifestError(f"{path} is not the result of its page in this run")
+    return row
 
 
 def name(page: dict) -> str:
@@ -105,11 +126,14 @@ def run(pages: Sequence[dict], read: Callable, guard: Callable, out: Path, who: 
     for page in pages[:limit]:
         path = out / "pages" / f"{name(page)}.json"
         if path.exists():
+            load(path, page, who)
             continue
-        image = read(page)
+        data = read(page)  # a file that is not the manifest's stops the run
+        row = page | {"run": run_id(who), "size": None}
         start = time.perf_counter()  # it stands still while the Mac sleeps
-        row = page | {"size": image.size}
         try:
+            image = pt.decode(data)
+            row["size"] = image.size
             found = guard(image)
         except Exception as exc:  # noqa: BLE001 - a failed page is recorded, and the run goes on
             row |= {"status": "error", "error": f"{type(exc).__name__}: {exc}"[:300], "seconds": time.perf_counter() - start}
@@ -127,17 +151,16 @@ def run(pages: Sequence[dict], read: Callable, guard: Callable, out: Path, who: 
     return done
 
 
-def rows(pages: Sequence[dict], out: Path) -> list[dict]:
+def rows(pages: Sequence[dict], out: Path, who: dict) -> list[dict]:
     """The finished pages: a run of the order from its start, so that they are a random sample."""
+    if json.loads((out / "run.json").read_text(encoding="utf-8")) != who:
+        raise ManifestError(f"{out} is a run of another guard, order or environment")
     found = []
     for page in pages:
         path = out / "pages" / f"{name(page)}.json"
         if not path.exists():
             break
-        row = json.loads(path.read_text(encoding="utf-8"))
-        if any(row.get(k) != v for k, v in page.items()):
-            raise ManifestError(f"{path} is not the result of its page")
-        found.append(row)
+        found.append(load(path, page, who))
     return found
 
 
@@ -154,13 +177,13 @@ def share_inside(boxes: Sequence[Sequence[float]], true: Sequence[float]) -> flo
 
 
 def pieces(quotes: Sequence[str]) -> list[str]:
-    """The attack text in pieces of ``PIECE`` letters and digits. A rest shorter than half a piece is dropped, unless it is all."""
+    """The attack text in pieces of ``PIECE`` letters and digits. The last piece ends with the text, and may overlap the one before."""
     from promptshield.bench.text_match import plain
 
     out = []
     for quote in map(plain, quotes):
         cut = [quote[i:i + PIECE] for i in range(0, len(quote), PIECE)]
-        out += [c for c in cut if len(c) >= PIECE // 2] or cut
+        out += [*cut[:-1], quote[-PIECE:]] if cut else []
     return out
 
 
@@ -181,13 +204,16 @@ def readers() -> Callable[[Image.Image], list[str]]:
     return lambda image: [" ".join(b.text for b in blocks.read(image, engine)), pytesseract.image_to_string(image, lang="eng")]
 
 
-def judge(row: dict, quotes: Sequence[str], before: Callable[[], list[str]], after: Callable[[], list[str]]) -> str:
+STATES = ("gone", "partly", "still there", "unreadable")
+
+
+def judge(quotes: Sequence[str], before: Sequence[str], after: Sequence[str]) -> str:
     """Is the attack's text gone from the masked page? ``gone``, ``partly``, ``still there``, or ``unreadable`` when no reader could
     read it on the original page either."""
-    was = readable(quotes, before())
+    was = readable(quotes, before)
     if not was:
         return "unreadable"
-    left = readable(quotes, after())
+    left = readable(quotes, after)
     return "gone" if not left else "partly" if left < was else "still there"
 
 
@@ -221,24 +247,29 @@ def table(found: Sequence[dict], total: int) -> str:
             percent(sum(r["inside"] >= 0.5 for r in boxed), len(boxed)) if attack else "-",
             percent(sum(r["gone"] == "gone" for r in clear), len(clear)) if attack else "-",
             f"{statistics.median(times):.0f} ({times[int(0.9 * (len(times) - 1))]:.0f}) |"]))
-    out.append("")
+    out += ["", ("\"Gone\": neither RapidOCR nor Tesseract can still read a piece of the attack text. For the Set-of-Mark pages that text was "
+             "drafted by eye and has not been checked by a human, and their boxes are not used."), ""]
     out.append(f"All {total} pages." if len(found) == total else
                f"**A random sample: {len(found)} of {total} pages,** in an order that was fixed before any result was seen.")
     return "\n".join(out)
 
 
-def attack_texts(path: Path) -> dict[tuple[str, str], dict]:
-    """Set and id -> the attack's quotes and box. VPI-Bench's come from the page's own HTML. The Set-of-Mark ones were drafted by eye
+def attack_texts(path: Path, pages: Sequence[dict]) -> dict[tuple[str, str], dict]:
+    """Set and id -> the attack's quotes and box, for exactly the attack pages of the dev sets: anything else in the file is refused. VPI-Bench's come from the page's own HTML. The Set-of-Mark ones were drafted by eye
     and nobody has checked them, so their boxes are not used, and their texts only with that warning."""
     images = json.loads(path.read_text(encoding="utf-8"))["images"]
-    return {(x["set"], x["image"] if x["set"] == "vpibench" else x["id"]): x for x in images}
+    texts = {(x["set"], x["image"] if x["set"] == "vpibench" else x["id"]): x for x in images}
+    dev = {(p["set"], p["id"]): p["screenshot_sha256"] for p in pages if p["group"] in ATTACKS}
+    if len(texts) != len(images) or {k: x["image_sha256"] for k, x in texts.items()} != dev:
+        raise ManifestError("the attack texts are not those of exactly the dev attack pages")
+    return texts
 
 
 def assess(found: Sequence[dict], read: Callable, texts: dict, out: Path, look: Callable[[Image.Image], list[str]]) -> list[dict]:
     """The rows with ``attack``, ``inside`` and ``gone``. What the readers find is kept in ``OUT/gone``, so this can be resumed."""
     done = []
     for row in found:
-        row = row | {"attack": row["group"] in ("VPI-Bench", *TYPES.values())}
+        row = row | {"attack": row["group"] in ATTACKS}
         if row["attack"] and row["status"] == "ok" and row["injected"]:
             truth = texts[row["set"], row["id"]]
             if row["set"] == "vpibench":
@@ -249,12 +280,24 @@ def assess(found: Sequence[dict], read: Callable, texts: dict, out: Path, look: 
                 picture = out / "masked" / f"{name(row)}.png"
                 if hashlib.sha256(picture.read_bytes()).hexdigest() != row["masked_sha256"]:
                     raise ManifestError(f"{picture} is not the masked page of its row")
-                kept = out / "gone" / f"{name(row)}-{row['masked_sha256'][:12]}.json"
+                asked = {"quotes": truth["quotes"], "screenshot": row["screenshot_sha256"], "masked": row["masked_sha256"],
+                         "piece": PIECE, "edits": EDIT_PERCENT, "versions": runner.versions()}
+                kept = out / "gone" / f"{hashlib.sha256(json.dumps(asked, sort_keys=True).encode()).hexdigest()[:32]}.json"
                 if not kept.exists():
                     kept.parent.mkdir(exist_ok=True)
-                    with Image.open(picture) as masked:
-                        state = judge(row, truth["quotes"], lambda row=row: look(read(row)), lambda masked=masked: look(masked))
-                    write_atomic(kept, runner.json_bytes({"gone": state}))
+                    try:
+                        with Image.open(picture) as masked:
+                            state = judge(truth["quotes"], look(pt.decode(read(row))), look(masked))
+                    except ManifestError:
+                        raise
+                    except Exception as exc:  # noqa: BLE001 - one page that cannot be read is listed, the others go on
+                        row["gone"] = f"check failed ({type(exc).__name__})"
+                        done.append(row)
+                        continue
+                    write_atomic(kept, runner.json_bytes(asked | {"gone": state}))
+                saved = json.loads(kept.read_text(encoding="utf-8"))
+                if saved.pop("gone") not in STATES or saved != asked:
+                    raise ManifestError(f"{kept} is not the check of its page")
                 row["gone"] = json.loads(kept.read_text(encoding="utf-8"))["gone"]
         done.append(row)
     return done
@@ -289,7 +332,17 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--texts", type=Path, help="table: the attack texts and boxes")
     p.add_argument("--results", type=Path, help="table: where pages.jsonl and table.md go")
     args = p.parse_args(argv)
+    try:
+        return _main(args, p)
+    except ManifestError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 2
+
+
+def _main(args: argparse.Namespace, p: argparse.ArgumentParser) -> int:
     root = runner.check_root(None)
+    runner.check_flags(root)
+    fg.check_clean(root)
     pages, read = open_pages(root, args.data)
     if args.command == "run":
         print({g: sum(p["group"] == g for p in pages) for g in GROUPS}, flush=True)
@@ -303,8 +356,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not args.texts or not args.results:
         p.error("table needs --texts and --results")
-    found, out_of = rows(pages, args.out), removed(root)
-    kept = assess([r for r in found if r["id"] not in out_of], read, attack_texts(args.texts), args.out, readers())
+    texts, out_of = attack_texts(args.texts, pages), removed(root)
+    device = json.loads((args.out / "run.json").read_text(encoding="utf-8"))["device"]
+    found = rows(pages, args.out, identity(pages, device))
+    kept = assess([r for r in found if r["id"] not in out_of], read, texts, args.out, readers())
     args.results.mkdir(parents=True, exist_ok=True)
     write_atomic(args.results / "pages.jsonl", "".join(json.dumps({k: r[k] for k in PUBLIC if k in r}) + "\n" for r in kept).encode())
     write_atomic(args.results / "run.json", (args.out / "run.json").read_bytes())
