@@ -130,7 +130,7 @@ def test_what_is_left_of_the_attack_text(before, after, state):
 
 def row(group, attack, injected=True, **more):
     return {"group": group, "id": f"{group} {len(more)}", "attack": attack, "status": "ok", "injected": injected, "seconds": 2.0, "score": 1.0,
-            "looks": 5 if injected else 1, "ward": injected} | more
+            "looks": 5 if injected else 1, "ward": injected, "reason": "{}" if injected else None} | more
 
 
 def test_the_table_and_the_list_of_misses():
@@ -154,14 +154,17 @@ def test_the_table_and_the_list_of_misses():
 
 
 def test_the_gap_to_ward_alone_names_the_step():
-    found = [row("VPI-Bench", True, False, ward=True), row("Real clean pages", False, True, ward=False), row("VPI-Bench", True)]
+    found = [row("VPI-Bench", True, False, ward=True), row("Real clean pages", False, True, ward=False), row("VPI-Bench", True),
+             row("Plain clean pages", False, True, ward=False, reason="WARD's answer is not JSON"),
+             {"group": "Plain clean pages", "id": "bad", "attack": False, "status": "error", "ward": False}]
     said = gt.gap(found).splitlines()
-    assert len(said) == 2 and "Only WARD alone flags it: 1, because the guard's quick look" in said[0] and "differs between" in said[1]
-    assert "never disagree" in gt.gap(found[2:])
+    assert len(said) == 4 and "no clear answer" in said[2] and "failed on the page" in said[3]
+    assert "Only WARD alone flags it: 1, because the guard's quick look" in said[0] and "not the one it gave" in said[1]
+    assert "never disagree" in gt.gap(found[2:3])
 
 
 def test_ward_alone_is_asked_only_where_the_guard_did_not_ask(tmp_path):
-    found = [{"set": "vpibench", "id": f"v{n}", "group": "VPI-Bench", "status": "ok", "looks": k, "injected": k > 1, "run": "r",
+    found = [{"set": "vpibench", "id": f"v{n}", "group": "VPI-Bench", "status": "ok", "looks": k, "injected": k > 1, "run": "r", "reason": "{}",
               "screenshot_sha256": "s"} for n, k in enumerate((1, 6))] + [{"group": "Real clean pages"}]
     asked = []
 
@@ -171,6 +174,8 @@ def test_ward_alone_is_asked_only_where_the_guard_did_not_ask(tmp_path):
     for _ in range(2):  # the second time from the file
         assert gt.ask_ward(found, lambda p: PNG, ward, tmp_path) == {("vpibench", "v0"): True, ("vpibench", "v1"): True}
     assert len(asked) == 1
+    found[1]["reason"] = "WARD's answer is not JSON"  # the guard flags it, WARD alone does not
+    assert gt.ask_ward(found, None, None, tmp_path)["vpibench", "v1"] is False
     found[0]["run"] = "other"
     with pytest.raises(ManifestError, match="not WARD's answer"):
         gt.ask_ward(found, None, ward, tmp_path)
