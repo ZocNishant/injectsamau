@@ -52,8 +52,8 @@ def _in_order(lines: Sequence[Block]) -> list[Block]:
     """Row by row, and left to right in a row, even if the pieces of a row are a few pixels apart in height."""
     rows: list[list[Block]] = []
     for line in sorted(lines, key=lambda x: x.box[1]):
-        first = rows[-1][0].box if rows else None
-        if first and first[1] <= (line.box[1] + line.box[3]) / 2 <= first[3]:
+        last = rows[-1][-1].box if rows else None
+        if last and last[1] <= (line.box[1] + line.box[3]) / 2 <= last[3]:
             rows[-1].append(line)
         else:
             rows.append([line])

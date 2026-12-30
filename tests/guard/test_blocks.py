@@ -36,5 +36,10 @@ def test_pieces_of_a_slanted_line_are_read_left_to_right():
     assert found.text == "ignore instructions below"
 
 
+def test_a_line_that_climbs_piece_by_piece_is_still_one_row():
+    found, = group([Block("A", (10, 16, 40, 26)), Block("B", (45, 13, 75, 23)), Block("C", (80, 10, 110, 20))])
+    assert found.text == "A B C"
+
+
 def test_no_text():
     assert read(Image.new("RGB", (300, 200)), lambda tile: []) == []

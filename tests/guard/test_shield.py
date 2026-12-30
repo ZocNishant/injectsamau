@@ -69,7 +69,7 @@ def test_the_one_attack_block_is_found_wherever_it_is(n, rest):
 def test_transparent_pixels_are_judged_and_returned_as_white():
     page = Image.new("RGBA", SIZE, (0, 0, 0, 0))
     page.putpixel((5, 5), (0, 0, 0, 255))
-    found = shield.Guard(ward=FakeWard([]), read=None)(page)
+    found = shield.Guard(ward=FakeWard([]), read=lambda image: [])(page)
     assert found.masked.mode == "RGB"
     assert [found.masked.getpixel(p) for p in ((5, 5), (6, 5))] == [(0, 0, 0), (255, 255, 255)]
 
