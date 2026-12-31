@@ -94,8 +94,8 @@ Inputs by benchmark:
 
 1. The guard works on real example screenshots.
 2. One results table on dev: attacks caught, false alarms, box correct, time per page.
-3. The existing Hugging Face Space is upgraded, and a video shows an agent with and without the guard.
-4. The v0.1 release, with a new README. The project is renamed first (below).
+3. The Hugging Face Space runs the guard, and a video shows an agent with and without it. Built and tried; neither is public yet.
+4. **Now:** the v0.1 release, with a new README. The project is renamed first (below).
 
 **Name (decided 2026-12-30):** the project is **InjectSamau**, package `injectsamau`, Nepali for "catch the injection". The GitHub repo is renamed when the human says so. The v1.0 paper, release, model and dataset keep the PromptShield name, with a note.
 

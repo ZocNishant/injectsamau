@@ -3117,3 +3117,12 @@ Format:
 - **Not changed, because it is history:** the v1.0 paper, release, model and dataset, PLAN.md, the merged specs, earlier entries here, and the notebooks that check out an old commit or bundle. The Phase 2 notebooks need a commit from before the rename.
 - **The model card's install line** (`docs/hf/`) names the last commit with the old package. The card on Hugging Face still installs from `main`, so it must be updated there too; that is public, so the human decides.
 - **The GitHub repo** is renamed when the human says so. Links use the old address until then.
+
+## 2026-12-31 — The Space, tried as private on ZeroGPU (#165)
+
+- **Where:** a new, private Space `zocnishant/injectsamau` on the free ZeroGPU. The public demo Space is unchanged.
+- **What happened:** the six example pages gave the right verdict, clicked in a browser: 16 to 23 s with an attack, 1 to 5 s without. The attack pages gave one box each. A made-up page of 2560x6000 px took 102 s.
+- **Reservation:** 45 s for a page of up to 1920x1200 px, 80 s for a larger one, instead of 120 s for all. ZeroGPU counts 1.5 times what is asked ("180s requested" for 120), and refuses a check that asks for more than the visitor has left. With 120 s, a visitor who is not signed in got one check.
+- **Page limit:** 2560x3000 px instead of 2560x6000.
+- **Used-up GPU time has its own message.** Before, it looked like a failed check.
+- **Not tested:** the 45 s reservation, a page at the new limit, how many checks a visitor gets now, and several visitors at once.
