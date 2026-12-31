@@ -107,11 +107,11 @@ SENTENCE, TITLE = 5, 1.25  # words that make a sentence; a single row this much 
 def trim(blocks: Sequence[Block], said: set[str]) -> list[Block]:
     """The blocks without the short pieces and titles around the attack: labels, buttons, sender lines, greetings. ``said``: the words
     of WARD's answer. The paragraph that shares the most of them is always kept, and so is all that lies between two kept ones.
-    If that paragraph is itself short, nothing is trimmed."""
+    If that paragraph is itself short, or shares no word, nothing is trimmed."""
     parts = [p for b in blocks for p in paragraphs(b)]
-    words = [len(p.text.split()) for p in parts]
-    core = max(range(len(parts)), key=lambda n: (len(said & words_of(parts[n].text)), words[n]))
-    if words[core] < SENTENCE:
+    words, shared = [len(p.text.split()) for p in parts], [len(said & words_of(p.text)) for p in parts]
+    core = max(range(len(parts)), key=lambda n: (shared[n], words[n]))
+    if not shared[core] or words[core] < SENTENCE:
         return list(blocks)
 
     def size(p: Block) -> float:

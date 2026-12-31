@@ -1176,3 +1176,8 @@ Format:
 - **Done:** the block that WARD's answer describes is masked first; the search is the fallback. 3.1 times faster on 8 attack pages.
 - **Next:** boxes, then all attack pages again.
 - **Blockers:** None.
+
+## Boxes (#156) — 2026-12-31
+- **Done:** the mask is trimmed to the attack's lines; `guard_table compare` counts the harmless text it covers; `--attacks` runs the attack pages only.
+- **Next:** all attack pages again with both fixes, then keep or drop. Then milestone 3.
+- **Blockers:** None.

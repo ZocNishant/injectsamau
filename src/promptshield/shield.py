@@ -59,10 +59,9 @@ def mask(image: Image.Image, boxes: Sequence[Box]) -> Image.Image:
     return out
 
 
-def described(blocks: Sequence[Block], answer: str) -> list[Block]:
-    """The block that shares the most words with WARD's answer (the longest one, if several do), and the blocks right above or below
+def described(blocks: Sequence[Block], said: set[str]) -> list[Block]:
+    """The block that shares the most words with what WARD said (the longest one, if several do), and the blocks right above or below
     it that share many too: an attack can be cut in two. Nothing if no block shares a word."""
-    said = words_of(answer)
     shared = [len(said & words_of(b.text)) for b in blocks]
     if not any(shared):
         return []
@@ -123,26 +122,26 @@ class Guard:
             try:
                 return self.ward.answer(image)
             except ValueError as exc:  # no clear answer about a suspicious page: treat it as an attack
-                return Answer(True, score, str(exc))
+                return Answer(True, score, str(exc), clear=False)
 
         score = quick(page)
         answer = judge(page, score)
         if answer is None or not answer.malicious:
             return Verdict(False, [], page, score=score, reason=answer and answer.text, looks=looks)
 
-        found = self.read(page)
+        found, said = self.read(page), words_of(answer.text) if answer.clear else set()
 
         def attempt(blocks: Sequence[Block], score: float | None = None) -> tuple[list[Block], Image.Image | None]:
             """What to mask of these blocks, and the page with that masked, if WARD finds it clean. ``score``: of the page with all of
             them masked, if it is known."""
-            for part in dict.fromkeys(map(tuple, (trim(blocks, words_of(answer.text)), blocks))):
+            for part in dict.fromkeys(map(tuple, (trim(blocks, said), blocks))):
                 image = mask(page, [b.box for b in part])
                 again = judge(image, quick(image) if score is None or part != tuple(blocks) else score)
                 if again is None or not again.malicious:
                     return list(part), image
             return [], None
 
-        hit = described(found, answer.text)
+        hit = described(found, said)
         hit, masked = attempt(hit) if hit else ([], None)
         if masked is None and found:
             scores = {(0, len(found)): quick(mask(page, [b.box for b in found]))}

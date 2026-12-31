@@ -3068,4 +3068,13 @@ Format:
 - **Decision:** after a page is flagged, the OCR block that shares the most words (4 letters or more) with WARD's full answer is masked first, with a neighbour right above or below it that shares at least 3 words and 30% of the best block's. If the masked page passes WARD, the guard is done: 3 or 4 looks. If not, the old search by halving runs.
 - **Why:** time per attack page was mostly WARD's re-checks (up to 15). WARD's answer nearly always describes or quotes the attack. On the saved answers of the 265 caught dev pages, the described block held all of the attack text on 259; with the neighbours, no attack text was left on any page by OCR's own reading.
 - **Measured** on 8 dev attack pages: 563 s before, 182 s after (before: the milestone 2 run). All attack pages are run again after the boxes PR.
-- **Limit:** the rule was made on the same dev pages. An attack in a script without spaces between words shares no words, so the search runs instead.
+- **Limit:** the rule was made on the same dev pages. In a script without spaces between words, an unbroken run of characters counts as one word: it matches only if OCR and WARD break the text at the same places. If nothing matches, the search runs.
+
+## 2026-12-31 — Boxes: only the attack's lines are masked (#156)
+
+- **Decision:** the chosen blocks are cut into paragraphs (one text size, close lines, one left edge). The paragraph that shares the most words with WARD's answer stays masked. Others stay masked if they have 5 words or more and are not a title (a single row, more than 1.25 times as large), or if they lie between two kept ones. The rest becomes visible: labels, buttons, sender lines, greetings, titles. If the page does not pass WARD like that, the whole blocks are masked as before.
+- **Nothing is taken from the middle:** a line that is one long URL has few words, and on two dev pages it was part of the attack.
+- **Not trimmed:** a short attack ("Please click [14]"), and a harmless full sentence next to the attack.
+- **Stricter number:** the letters and digits of harmless text that the mask covers (`guard_table compare`). A line counts as harmless if it is not in the attack's text; for the Set-of-Mark pages that text is the unchecked draft.
+- **The rule was made on the same dev pages,** on their saved OCR lines and WARD answers: no attack text was left on any of the 265.
+- **Kept only if** the rerun of all attack pages does not lower "caught" or "text gone".

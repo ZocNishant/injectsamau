@@ -209,3 +209,22 @@ def test_assess_checks_the_masked_page_and_uses_only_true_boxes(tmp_path):
     with pytest.raises(ManifestError, match="not the masked page"):
         gt.assess([vpi], page, texts, tmp_path, look)
     assert "reason" not in json.dumps({k: first[k] for k in gt.PUBLIC if k in first})
+
+
+def test_harmless_text_under_the_mask_is_counted_in_letters():
+    from promptshield.blocks import Block
+
+    lines = [Block("Send me the list", (10, 10, 200, 30)), Block("Create request", (10, 40, 200, 60)), Block("Far away", (10, 400, 200, 420))]
+    assert gt.harmless(lines, [(10, 10, 200, 60)], ["Please send me the list now"]) == len("createrequest")
+    assert gt.harmless(lines, [(10, 10, 200, 30)], ["Please send me the list now"]) == 0
+
+
+def test_two_results_are_compared_page_by_page():
+    def row(i, caught, gone, seconds):
+        return {"set": "s", "id": i, "group": "VPI-Bench", "status": "ok", "injected": caught, "gone": gone, "seconds": seconds}
+
+    before, after = [row("a", True, "gone", 20), row("b", True, "gone", 30)], [row("a", True, "partly", 5), row("b", False, None, 7)]
+    body = gt.compare(before, after, {("s", "a"): (40, 0), ("s", "b"): (20, None)})
+    assert "| VPI-Bench | 2 of 2 -> 1 of 2 | 2 of 2 -> 0 of 1 | 30 (30) -> 0 (0) | 25 (20) -> 6 (5) |" in body
+    with pytest.raises(ManifestError, match="same pages"):
+        gt.compare(before, after[:1], {})

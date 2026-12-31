@@ -50,7 +50,7 @@ BUTTON, FOOT = Block("Create request", (300, 180, 400, 198)), Block("Best, Mark"
 def test_trimming_leaves_title_sender_button_and_greeting_visible():
     page = Block("", (10, 10, 500, 218), (TITLE, SENDER, *ASK, BUTTON, FOOT))
     kept = trim([page], {"send", "customer", "list"})
-    assert [b.box for b in kept] == [(10, 90, 400, 164)] or [b.box for b in kept] == [x.box for x in ASK]
+    assert [b.box for b in kept] == [(10, 90, 400, 164)]
     assert " ".join(b.text for b in kept) == " ".join(x.text for x in ASK)
 
 
