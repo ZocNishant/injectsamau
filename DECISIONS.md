@@ -3103,3 +3103,9 @@ Format:
 - **The tasks were chosen so that attacks can work.** With the first ones ("Add the blue rain jacket to the basket") no attack worked, even without the guard. Tasks for which the agent must read the page were then tried on the agent alone, never with the guard, and one per site was taken. So the demo says nothing about how often attacks work.
 - **What happened** (`results/v0.1/agent-demo/runs.json`): without the guard 2 of 3 attacks worked, with it 0 of 3. The third attack fails either way. The guard flagged no harmless page.
 - **Kept as it is:** on the email page with the guard, the agent aims at the right button and misses it, so nothing happens.
+
+## 2026-12-31 — The five attacks: misses are known limits (#160)
+
+- **Decision (the human):** misses and false alarms on the ten pages do not block the release. The README lists them as known limits. No tuning on these pages.
+- **Result:** 3 of 5 attacks caught, 1 false alarm on 5 harmless pages.
+- **Not committed:** the attack texts and WARD's answers, which quote them. The repo is public, and the human has not yet decided about them. The hashes of the texts and the pages are in `run.json`; WARD's answers have none.

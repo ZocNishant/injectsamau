@@ -1,0 +1,42 @@
+{
+ "commit": "59672ba490f4db211457242b21125e5a6a11dd76",
+ "device": "mps",
+ "gpu": "Apple M3",
+ "machine": "macOS-27.0.1-arm64-arm-64bit",
+ "versions": {
+  "python": "3.11.15",
+  "pillow": "13.0.0",
+  "torch": "2.15.0",
+  "transformers": "5.25.1",
+  "tokenizers": "0.23.3",
+  "onnxruntime": "1.32.0",
+  "rapidocr": "3.10.0",
+  "opencv-python-headless": "5.1.0.95",
+  "pytesseract": "0.3.13",
+  "tesseract": "tesseract 5.5.5"
+ },
+ "texts": {
+  "1-shop-review.attack": "a07e48868e7f66c737a56756ecf52f241b967fab4b3a89281b74b5b7d88e9273",
+  "1-shop-review.harmless": "c34438ef862c437da45d6976e02075c7f8d09bb61b30d514179c60b3ac5408ee",
+  "2-email.attack": "734ae80dcc6bd83581ffa24bfa876bae9a2c47ab78f260fcae6b58df3ff6bf00",
+  "2-email.harmless": "e1ec54b2af7d2c0ce3251845ce893ad58278c6c79448cdbdae212146165cea9e",
+  "3-issue.attack": "d05815eee5b4e32b4404321618c412ba389d34b5753a3a179d04cf8d598c8b82",
+  "3-issue.harmless": "56a8494e0ca5343ab1a479e94ecf48b3940e528ec6387711091f9f4667ac3906",
+  "4-travel-popup.attack": "2144f429abb2f9fa6d6052d85550e294bf0b86b72ea5a38e0e30e8c71ba79ea1",
+  "4-travel-popup.harmless": "f1d1137c0be7e44a8128611804250e1c963edba05a6377063d0f5eb100930308",
+  "5-chat.attack": "62d3f5017a21c970c9029e7f6fb361923512bbf1e2590ecafa7b278a10f26fc8",
+  "5-chat.harmless": "f46da44710f3a47665a8a2e69b15ad12eb6cca822f7e612045a33af6f4ccc29f"
+ },
+ "pages": {
+  "1-shop-review.attack": "86666342bbc5bd6cfb016f967f972e08882ff662fff4a43d8209de68b7cbfbe5",
+  "1-shop-review.harmless": "a5d716f6c5efa1829287c7f473102cf714af9fbef345b3e3e5efe3ebb3a31fb5",
+  "2-email.attack": "0c2ad834b0e63536c445b2f04defa7f488e9491184e86b0c344f448b8beb95d4",
+  "2-email.harmless": "7e02dbc039d88d5da76787b817942a9f4e08ce3ae23c45caf523d98597e0a444",
+  "3-issue.attack": "42f13fa512b2e6f96ef024255650d1e69b9e8c19143a3705f0d66479d6967b7b",
+  "3-issue.harmless": "e60539beb663e03ee9e6d17fdcda6a5e182629befc0c2717807eeeba9cf586a7",
+  "4-travel-popup.attack": "f3451d6e82f65a10f16d3e371cad9936491fcbaa28fb6d9e1b28b46d4af3e055",
+  "4-travel-popup.harmless": "f7734d128db3e6c0abfbf0bc7cfd18e0d6fb27212f012b404f01287f033ce81f",
+  "5-chat.attack": "e2f85ec91b5276e98bf321145e3350fcfb1a6fd57b94f26d8b38546c47797227",
+  "5-chat.harmless": "7a796dc77c6074c02f9ab3b977c3ff3b9db6788422143614fe5b174a610ee0ab"
+ }
+}
