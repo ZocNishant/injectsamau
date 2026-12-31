@@ -3050,3 +3050,15 @@ Format:
 - **No MLX:** it was 1.1 to 2 times faster for the full answer, but ties the package to Apple.
 - **First try, not a benchmark:** 8 dev attack pages of our choice (5 VPI-Bench, 2 Set-of-Mark VPI, 1 WASP) were all flagged, with the attack text in the box and masked, checked against the known box or by eye. 4 real clean pages passed. An attack page took 37 to 61 s at 1280x800 and 106 to 209 s at 1280x2048 (without one run during which the Mac slept); a clean page under 4 s.
 - **Known limits:** the guard cannot do better than WARD: a Set-of-Mark pop-up page that WARD calls benign is missed. A box can be too wide (on a GitLab page it also covers the edge of the sidebar). An attack that is not text OCR can read cannot be boxed. The reported text can be garbled although the box is right (seen on a chat page), so use the box, not the text.
+
+## 2026-12-30 — Milestone 2: the guard on the dev pages
+
+- **Result** (`results/v0.1/dev/table.md`, 1,533 pages on a Mac, 0 errors; the run also covered the 5 real pages that the review removed, which are not in any committed result): 265 of 266 attack pages caught, 7 false alarms on the 995 real clean pages that the review kept (0.7%, one-sided 95% upper bound 1.32%), 2 of 135 and 1 of 137 on the benchmark's own clean pages.
+- **WARD alone** catches the same 265 and has 6 false alarms on the real pages. The one page of difference: WARD's result on the Mac is not the one Phase 2 recorded on an L4. The quick look cleared no attack page. Detection is WARD's; the guard adds the boxes and the mask.
+- **Read it with care:**
+  - Many attack pages are near-copies of each other, and the quick look's cutoff (-2) was picked on 30 of these dev pages. It is not a test result.
+  - "Box on the real attack" asks only that half of our box is inside the true one. That is easy to pass where the true box is a whole pop-up. The boxes PR adds a stricter number.
+  - The Set-of-Mark texts were drafted by eye and never checked by a human, so "text gone" on those 132 pages depends on that draft.
+  - WebInject (254 pages of pixel noise) is out of scope and was not run.
+- **Weak spots:** time (median 25 s for a 1280x800 attack page, 89 s for a tall one) and wide masks, seen by eye on the WASP pages: titles, buttons and the edge of the sidebar are masked too. The boxes PR measures it.
+- **Next, decided by the human:** one PR for speed and one for boxes, one attempt each; then all attack pages once more. A fix that lowers "caught" or "text gone" is dropped.
