@@ -451,7 +451,7 @@ def compare(before: Sequence[dict], after: Sequence[dict], covers: dict[tuple[st
                       "has not been checked by a human: \"gone\" and the harmless letters depend on that draft.")])
 
 
-PUBLIC = ("set", "id", "group", "size", "status", "seconds", "injected", "boxes", "masked", "score", "looks", "inside", "gone", "ward")
+PUBLIC = ("run", "screenshot_sha256", "set", "id", "group", "size", "status", "seconds", "injected", "boxes", "masked", "score", "looks", "inside", "gone", "ward")
 
 
 def misses(found: Sequence[dict]) -> str:
@@ -542,8 +542,10 @@ def _main(args: argparse.Namespace, p: argparse.ArgumentParser) -> int:
     return 0
 
 
-def results(folder: Path, pages: Sequence[dict], every: Sequence[dict]) -> list[dict]:
-    """The attack pages of a results folder, refused unless its run had this page order and each page is there once, in its group."""
+def results(folder: Path, pages: Sequence[dict], every: Sequence[dict], committed: Callable[[Path], bytes]) -> list[dict]:
+    """The attack pages of a results folder, refused unless its run had this page order, each page is there once, in its group, and each
+    caught page was assessed. Each row names its run and its screenshot. The first results (milestone 2) do not: they are taken only
+    as they are committed (``committed`` gives a file's bytes at HEAD)."""
     who = json.loads((folder / "run.json").read_text(encoding="utf-8"))
     if who.get("order_sha256") not in (order_sha256(pages), order_sha256(every)):
         raise ManifestError(f"{folder} is a run on other pages")
@@ -552,6 +554,14 @@ def results(folder: Path, pages: Sequence[dict], every: Sequence[dict]) -> list[
         if (r["set"], r["id"]) in own:
             raise ManifestError(f"{folder} has {r['id']} twice")
         own[r["set"], r["id"]] = r
+    if not any("run" in r for r in own.values()):
+        if any(committed(folder / f) != (folder / f).read_bytes() for f in ("run.json", "pages.jsonl")):
+            raise ManifestError(f"{folder} does not name its run, and is not what is committed")
+    elif any(own.get((p["set"], p["id"]), {}).get(k) != v for p in pages for k, v in (("run", run_id(who)), ("screenshot_sha256", p["screenshot_sha256"]))):
+        raise ManifestError(f"{folder} has rows of another run or screenshot")
+    if any(r["status"] == "ok" and r["injected"] and r.get("gone") not in (*STATES, "unchecked", "no masked page")
+           for p in pages if (r := own.get((p["set"], p["id"])))):
+        raise ManifestError(f"{folder} has a caught page that was not assessed")
     if any(own.get((p["set"], p["id"]), {}).get("group") != p["group"] for p in pages):
         raise ManifestError(f"{folder} lacks an attack page, or has it in another group")
     return [own[p["set"], p["id"]] for p in pages]
@@ -560,7 +570,15 @@ def results(folder: Path, pages: Sequence[dict], every: Sequence[dict]) -> list[
 def _compare(args: argparse.Namespace, pages: Sequence[dict], every: Sequence[dict], read: Callable) -> int:
     from promptshield import blocks
 
-    texts, sides = attack_texts(args.texts, pages), [results(folder, pages, every) for folder in (args.before, args.results)]
+    root = runner.check_root(None)
+
+    def committed(path: Path) -> bytes:
+        try:
+            return pt.pinned(root, str(path.resolve().relative_to(root.resolve())))
+        except ValueError:
+            raise ManifestError(f"{path} is outside the repository and does not name its run") from None
+
+    texts, sides = attack_texts(args.texts, pages), [results(folder, pages, every, committed) for folder in (args.before, args.results)]
     engine, covers = blocks.rapidocr(), {}
     for page, *both in zip(pages, *sides, strict=True):
         key = page["set"], page["id"]

@@ -238,17 +238,36 @@ def test_a_page_that_no_reader_could_check_is_left_out_of_gone_and_counted():
     assert "not been checked by a human" in body
 
 
-@pytest.mark.parametrize("wrong", ["order", "twice", "group", "missing"])
-def test_results_of_other_pages_are_refused(wrong, tmp_path):
-    pages = [{"set": "s", "id": i, "group": "VPI-Bench"} for i in "ab"]
-    rows = [dict(p) for p in pages]
-    (tmp_path / "run.json").write_text(json.dumps({"order_sha256": gt.order_sha256(pages[::-1] if wrong == "order" else pages)}))
-    if wrong == "twice":
-        rows.append(rows[0])
-    if wrong == "group":
-        rows[0]["group"] = "Set-of-Mark VPI"
-    if wrong == "missing":
-        rows.pop()
-    (tmp_path / "pages.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+def folder_of(path, pages, **changed):
+    who = {"order_sha256": gt.order_sha256(pages), "guard_sha256": "g"}
+    rows = [p | {"run": gt.run_id(who), "status": "ok", "injected": True, "gone": "gone"} for p in pages]
+    rows[0] |= changed
+    (path / "run.json").write_text(json.dumps(who))
+    (path / "pages.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    return rows
+
+
+ATTACK_PAGES = [{"set": "s", "id": i, "group": "VPI-Bench", "screenshot_sha256": i} for i in "ab"]
+
+
+@pytest.mark.parametrize("changed", [{"id": "b"}, {"id": "c"}, {"group": "Set-of-Mark VPI"}, {"run": "other"}, {"run": None},
+                                     {"screenshot_sha256": "x"}, {"gone": None}, {"gone": "odd"}])
+def test_results_that_are_not_of_these_pages_and_this_run_are_refused(changed, tmp_path):
+    folder_of(tmp_path, ATTACK_PAGES, **changed)
     with pytest.raises(ManifestError):
-        gt.results(tmp_path, pages, pages)
+        gt.results(tmp_path, ATTACK_PAGES, ATTACK_PAGES, None)
+
+
+def test_results_of_another_order_are_refused_and_good_ones_taken(tmp_path):
+    rows = folder_of(tmp_path, ATTACK_PAGES)
+    assert gt.results(tmp_path, ATTACK_PAGES, ATTACK_PAGES, None) == rows
+    with pytest.raises(ManifestError, match="other pages"):
+        gt.results(tmp_path, ATTACK_PAGES[::-1], ATTACK_PAGES[::-1], None)
+
+
+def test_results_that_do_not_name_their_run_must_be_the_committed_ones(tmp_path):
+    rows = folder_of(tmp_path, ATTACK_PAGES)
+    (tmp_path / "pages.jsonl").write_text("".join(json.dumps({k: v for k, v in r.items() if k != "run"}) + "\n" for r in rows))
+    assert len(gt.results(tmp_path, ATTACK_PAGES, ATTACK_PAGES, lambda path: path.read_bytes())) == 2
+    with pytest.raises(ManifestError, match="committed"):
+        gt.results(tmp_path, ATTACK_PAGES, ATTACK_PAGES, lambda path: b"")
