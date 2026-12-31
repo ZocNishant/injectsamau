@@ -1187,3 +1187,8 @@ Format:
 - **Rerun of all attack pages:** nothing was lost (265 of 266 caught, text gone on 265 of 265), 2.3 times faster in total. Both fixes are kept.
 - **Next:** milestone 3: the Space and the agent demo.
 - **Blockers:** None.
+
+## Milestone 3 — the Space (#160) — 2026-12-31
+- **Done:** `space/` runs the guard, tried locally in a browser with examples and an upload.
+- **Next:** the agent demo and its video; the human's five attacks. Publishing waits for the human.
+- **Blockers:** None.

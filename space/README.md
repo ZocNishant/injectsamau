@@ -9,29 +9,22 @@ python_version: "3.12"
 app_file: app.py
 pinned: false
 license: mit
-short_description: "Research demo: visual prompt-injection detector (weak)"
+short_description: "Find and mask prompt injections in a screenshot"
 models:
-- zocnishant/promptshield-resnet50
-datasets:
-- zocnishant/promptshield-v1
+- tricao1105/WARD-0.8b
 ---
 
 # PromptShield demo
 
-**Research demo on synthetic pages, not a production filter.** The v1.0 ResNet-50 detects the attack
-styles it was trained on only weakly (test_id AUROC 0.61) and is at chance on unseen ones
-(test_ood AUROC 0.47).
+Upload a screenshot of a web page, or pick one of six example pages of made-up sites. The app says whether the page holds a prompt
+injection, draws a box around it, and shows the page with the injection masked.
 
-Upload a screenshot (letterboxed to 1280×800) or pick one of four test pages. The app shows the score,
-the verdict at the frozen validation threshold (0.9349), a patch-logit heatmap, a "shielded view" that
-grays out the cells above a patch-logit cutoff (an illustration, not the sanitizer: it can also mask harmless
-text, as on the clean example), and the inference latency incl. preprocessing and transfers. It runs on ZeroGPU
-(a GPU is attached per request; the model is moved to CUDA once at startup). The model is pinned to the v1.0
-release commit of the model repo.
+- **Detection comes from [WARD 0.8B](https://huggingface.co/tricao1105/WARD-0.8b)** (Apache-2.0), a model made by other researchers.
+- **The boxes and the masking are ours:** OCR reads the page, the text that WARD's answer describes is masked, and WARD checks the
+  masked page.
+- **It can be wrong:** it misses attacks and flags some harmless pages. Attacks in pixel noise are out of scope.
+- **Code and measured results:** [github.com/ZocNishant/promptshield](https://github.com/ZocNishant/promptshield) (this app is `space/app.py`).
 
-- Paper (PDF): [promptshield_paper_final.pdf](https://github.com/ZocNishant/promptshield/releases/download/v1.0/promptshield_paper_final.pdf)
-- Model: [zocnishant/promptshield-resnet50](https://huggingface.co/zocnishant/promptshield-resnet50)
-- Dataset: [zocnishant/promptshield-v1](https://huggingface.co/datasets/zocnishant/promptshield-v1)
-- Code: [github.com/ZocNishant/promptshield](https://github.com/ZocNishant/promptshield) (this app is `space/app.py`)
-
-While the model repo is private, the Space reads a read token from the Space secret `HF_TOKEN`.
+The earlier version of this Space showed the ResNet-50 of the v1.0 paper. Its
+[model](https://huggingface.co/zocnishant/promptshield-resnet50), [dataset](https://huggingface.co/datasets/zocnishant/promptshield-v1) and
+[paper](https://github.com/ZocNishant/promptshield/releases/download/v1.0/promptshield_paper_final.pdf) stay online.

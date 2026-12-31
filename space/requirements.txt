@@ -1,12 +1,15 @@
-# Pinned to the versions in the repo's uv.lock (the tested set), except
-# torch 2.13.0 / torchvision 0.28.0, because ZeroGPU rejects torch 2.15.0 (supported: 2.13.0, 2.12.1, ...).
-# The four examples score the same on 2.13.0 as on 2.15.0 (max score diff 3e-8, patch-logit diff 0); see DECISIONS.md.
-# gradio (README.md's sdk_version, 6.33.0 as in uv.lock) and spaces (ZeroGPU helper) are installed by the
-# Space builder itself; pinning spaces here would clash with the builder's own pin.
-promptshield @ git+https://github.com/ZocNishant/promptshield@898d2c042c0bf2852ac6886702468facfedbf855
+# Pinned to uv.lock (the tested versions), except torch 2.13.0 / torchvision 0.28.0: ZeroGPU rejected torch 2.15.0.
+# gradio (README.md's sdk_version) and spaces are installed by the Space builder; pinning spaces here would clash with its own pin.
+promptshield @ git+https://github.com/ZocNishant/promptshield@882dd910471772e75d42a5e941aa0fdd36206af6
 torch==2.13.0
 torchvision==0.28.0
+transformers==5.25.1
+tokenizers==0.23.3
+accelerate==1.16.0
 safetensors==0.8.0
 huggingface-hub==2.5.0
+rapidocr==3.10.0
+onnxruntime==1.32.0
+opencv-python-headless==5.1.0.95
 numpy==2.4.6
 pillow==13.0.0

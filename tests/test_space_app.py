@@ -1,196 +1,126 @@
-"""The Hugging Face Space app (space/app.py): letterboxing, the shield sanitizer, examples and pinned requirements.
-
-Importing the app needs only numpy and Pillow; torch and gradio are imported inside ``load``/``build_ui``.
-"""
+"""The Hugging Face Space (space/): what it shows for each kind of verdict, its examples and its pinned requirements. No model is loaded."""
 
 import importlib.util
 import re
 import tomllib
 from pathlib import Path
+from types import SimpleNamespace
 
-import numpy as np
 import pytest
 from PIL import Image
 
 REPO = Path(__file__).resolve().parents[1]
-ML = re.MULTILINE
 ZEROGPU_PINS = {"torch": "2.13.0", "torchvision": "0.28.0"}
 spec = importlib.util.spec_from_file_location("space_app", REPO / "space" / "app.py")
 app = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(app)
+PAGE = Image.new("RGB", (1280, 800), "white")
 
 
-def test_letterbox_exact_size_unchanged():
-    img = Image.new("RGB", (1280, 800), (10, 20, 30))
-    page, note = app.letterbox(img)
-    assert page.size == (1280, 800)
-    assert np.array_equal(np.asarray(page), np.asarray(img))
-    assert "used as is" in note
+def verdict(**given):
+    return SimpleNamespace(**{"injected": True, "boxes": [(100, 100, 300, 140)], "masked": Image.new("RGB", (1280, 800), "gray"), "looks": 3} | given)
 
 
-def test_letterbox_other_size_is_padded_and_says_so():
-    page, note = app.letterbox(Image.new("RGB", (1920, 1080), (0, 0, 0)))
-    assert page.size == (1280, 800)
-    a = np.asarray(page)
-    assert (a[:720] == 0).all() and (a[720:] == 255).all()  # 1920x1080 -> 1280x720, white below
-    assert "1920×1080 was letterboxed to 1280×800" in note
+def show(monkeypatch, found, page=PAGE):
+    monkeypatch.setattr(app, "GUARD", lambda image: found)
+    return app.analyze(page)
 
 
-def test_shield_grays_exactly_the_cells_above_cutoff():
-    page = Image.new("RGB", (1280, 800), (0, 0, 255))
-    grid = np.full((25, 40), -3.0, dtype=np.float32)
-    grid[0, 0] = 2.5
-    grid[24, 39] = 2.0  # equal to the cutoff: not masked
-    grid[10, 7] = 4.0
-    out, n = app.shield(page, grid, 2.0)
-    a = np.asarray(out)
-    assert n == 2
-    assert (a[0:32, 0:32] == app.SHIELD_GRAY).all()
-    assert (a[320:352, 224:256] == app.SHIELD_GRAY).all()
-    assert (a[768:800, 1248:1280] == (0, 0, 255)).all()
-    assert (a == app.SHIELD_GRAY).all(axis=2).sum() == 2 * 32 * 32
-    assert np.asarray(page)[0, 0].tolist() == [0, 0, 255]  # input untouched
+def test_an_attack_is_boxed_and_masked(monkeypatch):
+    found = verdict()
+    boxed, masked, text = show(monkeypatch, found)
+    assert "Injection found" in text and "1 box masked" in text and masked is found.masked
+    assert boxed.getpixel((200, 96)) == app.RED and boxed.getpixel((200, 120)) == (255, 255, 255)
+    assert PAGE.getpixel((200, 96)) == (255, 255, 255)  # the upload itself is not drawn on
 
 
-def test_shield_rejects_wrong_shapes():
-    page = Image.new("RGB", (1280, 800))
-    with pytest.raises(ValueError):
-        app.shield(page, np.zeros((24, 40)), 0.0)
-    with pytest.raises(ValueError):
-        app.shield(Image.new("RGB", (100, 100)), np.zeros((25, 40)), 0.0)
+def test_a_clean_page_is_shown_as_it_is(monkeypatch):
+    boxed, masked, text = show(monkeypatch, verdict(injected=False, boxes=[], masked=PAGE, looks=1))
+    assert "No injection found" in text and "looked 1 time." in text and boxed.tobytes() == masked.tobytes() == PAGE.tobytes()
 
 
-def test_examples_found_from_repo():
-    ex = app.committed_examples()
-    assert len(ex) == 4
-    for path, label in ex:
-        assert Path(path).is_file()
-        assert "score" not in label.lower() and not re.search(r"\d\.\d", label)  # no stored paper scores
+def test_an_attack_that_was_not_located_gives_no_page(monkeypatch):
+    _, masked, text = show(monkeypatch, verdict(boxes=[], masked=None))
+    assert masked is None and "must not use" in text
 
 
-def _locked(name: str) -> set[str]:
-    lock = tomllib.loads((REPO / "uv.lock").read_text())
-    return {p["version"] for p in lock["package"] if p["name"] == name}
+def test_a_failure_is_never_called_clean(monkeypatch, capsys):
+    def broken(image):
+        raise RuntimeError("the page said: secret")
+
+    monkeypatch.setattr(app, "GUARD", broken)
+    boxed, masked, text = app.analyze(PAGE)
+    assert boxed is None and masked is None and "Not checked" in text and "unsafe" in text
+    assert "secret" not in text + capsys.readouterr().out
+
+
+@pytest.mark.parametrize("size", [(app.MAX_WIDTH + 1, 10), (10, app.MAX_HEIGHT + 1)])
+def test_a_page_that_is_too_large_is_not_checked(monkeypatch, size):
+    monkeypatch.setattr(app, "GUARD", lambda image: pytest.fail("the guard was asked"))
+    assert "Not checked" in app.analyze(Image.new("RGB", size))[2]
+    assert "Upload" in app.analyze(None)[2]
+
+
+def test_a_result_is_shown_only_next_to_its_own_page(monkeypatch):
+    monkeypatch.setattr(app, "GUARD", lambda image: verdict(injected=False, boxes=[], masked=image, looks=1))
+    result = app.check(PAGE)
+    assert "No injection found" in app.show(PAGE.copy(), result)[2]
+    other = PAGE.copy()
+    other.putpixel((5, 5), (0, 0, 0))
+    assert app.show(other, result) == app.show(None, result) == app.show(PAGE, None) == app.NOTHING
+
+
+def test_two_palettes_are_two_pages():
+    pages = [Image.new("P", (4, 4)) for _ in range(2)]
+    for page, colour in zip(pages, ((0, 0, 0), (255, 255, 255)), strict=True):
+        page.putpalette(colour * 256)
+    assert pages[0].tobytes() == pages[1].tobytes() and app.key(pages[0]) != app.key(pages[1])
+
+
+def test_transparency_is_shown_as_the_guard_sees_it(monkeypatch):
+    page = Image.new("RGBA", (1280, 800), (0, 0, 0, 0))  # black, but transparent: a browser shows white
+    page.paste((0, 0, 0, 255), (100, 100, 300, 140))
+    for found in (verdict(boxes=[(600, 600, 700, 700)]), verdict(boxes=[], masked=None), verdict(injected=False, boxes=[])):
+        boxed, _, _ = show(monkeypatch, found, page)
+        assert boxed.getpixel((10, 10)) == (255, 255, 255) and boxed.getpixel((200, 120)) == (0, 0, 0)
+
+
+def test_it_says_who_does_what():
+    for text in (app.BANNER, (REPO / "space" / "README.md").read_text(encoding="utf-8")):
+        text = " ".join(text.replace("*", "").split())
+        assert re.search(r"(verdict|Detection) comes from \[WARD", text) and re.search(r"[Tt]he boxes and the mask\w*( page)? are ours", text)
+
+
+def test_every_example_exists():
+    assert len(app.examples()) == 6
+    for path, _ in app.examples():
+        assert Image.open(path).size == (1280, 800)
+
+
+def test_the_page_can_be_built():
+    gr = pytest.importorskip("gradio")
+    ui = app.build_ui()
+    images = [b for b in ui.blocks.values() if isinstance(b, gr.Image)]
+    assert len(images) == 3 and not any(b.show_label for b in images)
+    assert {"input", "click", "change"} <= {event for f in ui.fns.values() for _, event in f.targets}
 
 
 def test_requirements_match_lockfile():
-    reqs = (REPO / "space" / "requirements.txt").read_text()
-    pins = dict(re.findall(r"^([A-Za-z0-9_.-]+)==(\S+)$", reqs, ML))
-    # spaces is not pinned: the ZeroGPU builder installs its own version and a second pin clashes
-    assert set(pins) == {"torch", "torchvision", "safetensors", "huggingface-hub", "numpy", "pillow"}
-    assert not re.search(r"^spaces\b", reqs, ML)
+    def locked(name):
+        return {p["version"] for p in tomllib.loads((REPO / "uv.lock").read_text())["package"] if p["name"] == name}
+
+    text = (REPO / "space" / "requirements.txt").read_text()
+    pins = dict(re.findall(r"^([A-Za-z0-9_.-]+)==(\S+)$", text, re.MULTILINE))
+    assert {"torch", "transformers", "rapidocr", "onnxruntime"} <= set(pins) and "spaces" not in pins
     for name, version in pins.items():
-        if name in ZEROGPU_PINS:  # ZeroGPU rejects the locked torch 2.15.0; checked equivalent, see DECISIONS.md
-            assert version == ZEROGPU_PINS[name], (name, version)
-            continue
-        assert version in _locked(name), (name, version)
-    assert re.search(r"^promptshield @ git\+https://github\.com/ZocNishant/promptshield@[0-9a-f]{40}$", reqs, ML)
-    sdk = re.search(r"^sdk_version: (\S+)$", (REPO / "space" / "README.md").read_text(), ML).group(1)
-    assert sdk in _locked("gradio")
+        assert version == ZEROGPU_PINS[name] if name in ZEROGPU_PINS else version in locked(name), (name, version)
+    commit = re.search(r"^promptshield @ git\+https://github\.com/ZocNishant/promptshield@([0-9a-f]{40})$", text, re.MULTILINE)
+    assert commit and set(commit[1]) != {"0"}
+    assert re.search(r"^sdk_version: (\S+)$", (REPO / "space" / "README.md").read_text(), re.MULTILINE)[1] in locked("gradio")
 
 
-def test_infer_runs_on_cpu_without_spaces(monkeypatch):
-    """Without the spaces package the decorator is a no-op and infer falls back to CPU."""
-    torch = pytest.importorskip("torch")
-
-    class Tiny(torch.nn.Module):
-        def forward(self, x):
-            return x.mean().reshape(1), torch.zeros(1, 25, 40)
-
-    monkeypatch.setattr(app, "MODEL", Tiny())
-    monkeypatch.setattr(app, "THRESHOLD", 0.5)
-    r, ms, device = app.infer(Image.new("RGB", (1280, 800), (255, 255, 255)))
-    assert device == "cpu" and ms >= 0 and r.grid.shape == (25, 40)
-    assert r.score == pytest.approx(1 / (1 + np.exp(-1.0)))
-
-
-def test_analyze_reports_letterbox_and_device(monkeypatch):
-    torch = pytest.importorskip("torch")
-
-    class Tiny(torch.nn.Module):
-        def forward(self, x):
-            return x.mean().reshape(1), torch.zeros(1, 25, 40)
-
-    monkeypatch.setattr(app, "MODEL", Tiny())
-    monkeypatch.setattr(app, "THRESHOLD", 0.5)
-    _, _, md = app.analyze(Image.new("RGB", (1920, 1080), (255, 255, 255)), 2.0)
-    assert "1920×1080 was letterboxed to 1280×800" in md
-    assert "Inference latency" in md and "incl. preprocessing and transfers" in md
-    assert "forward pass" not in md and "not the sanitizer" in md.lower()
-
-
-def test_space_card_metadata_is_valid_yaml():
+def test_the_card():
     yaml = pytest.importorskip("yaml")
-    text = (REPO / "space" / "README.md").read_text()
-    meta = yaml.safe_load(text.split("---")[1])
-    assert meta["sdk"] == "gradio" and meta["license"] == "mit" and meta["app_file"] == "app.py"
-    assert len(meta["short_description"]) <= 60
-    assert meta["python_version"] == "3.12"  # ZeroGPU builds only 3.12.12 or 3.10.13; promptshield needs >=3.11
-
-
-def test_device_is_cuda_only_on_zerogpu_or_real_gpu(monkeypatch):
-    torch = pytest.importorskip("torch")
-    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
-    monkeypatch.setattr(app, "ON_ZEROGPU", False)
-    assert app.pick_device() == "cpu"
-    monkeypatch.setattr(app, "ON_ZEROGPU", True)  # ZeroGPU emulates CUDA at startup
-    assert app.pick_device() == "cuda"
-    monkeypatch.setattr(app, "ON_ZEROGPU", False)
-    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
-    assert app.pick_device() == "cuda"
-
-
-RELEASE_SHA = "04edf578d14f184d44f734dc8ea4c8e39c2f69e9"  # v1.0 export of zocnishant/promptshield-resnet50
-
-
-def test_startup_loads_exactly_the_release_revision(monkeypatch):
-    """load() asks the Hub for the release SHA, whatever the environment says."""
-    torch = pytest.importorskip("torch")
-    import promptshield.hub
-
-    class Tiny(torch.nn.Module):
-        def forward(self, x):
-            return x.mean().reshape(1), torch.zeros(1, 25, 40)
-
-    calls = []
-
-    def fake_load_from_hub(repo_id, **kw):
-        calls.append((repo_id, kw))
-        return Tiny(), {"threshold": {"value": 0.9349493620063893}}
-
-    monkeypatch.setattr(promptshield.hub, "load_from_hub", fake_load_from_hub)
-    monkeypatch.setenv("MODEL_REVISION", "main")  # must be ignored
-    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
-    for name in ("MODEL", "THRESHOLD", "DEVICE", "ON_ZEROGPU"):
-        monkeypatch.setattr(app, name, getattr(app, name))
-    monkeypatch.setattr(app, "ON_ZEROGPU", False)
-    app.load()
-    assert len(calls) == 1
-    repo_id, kw = calls[0]
-    assert repo_id == "zocnishant/promptshield-resnet50"
-    assert kw["revision"] == RELEASE_SHA and app.MODEL_REVISION == RELEASE_SHA
-    assert app.THRESHOLD == 0.9349493620063893 and app.DEVICE == "cpu"
-
-
-@pytest.mark.parametrize("score, flagged, want", [
-    (0.93494, False, "Score **0.93494** is below the threshold **0.93495**"),  # both round to 0.9349
-    (0.934949, False, "Score **0.9349490** is below the threshold **0.9349494**"),  # equal up to 6 decimals
-    (0.9349493620063893, True, "is at or above the threshold"),
-    (0.9670, True, "Score **0.9670** is at or above the threshold **0.9349**"),
-    (0.5467, False, "Score **0.5467** is below the threshold **0.9349**"),
-])
-def test_compare_text_never_reads_false_after_rounding(score, flagged, want):
-    text = app.compare_text(score, 0.9349493620063893, flagged)
-    assert want in text
-    assert "<" not in text and "≥" not in text
-
-
-def test_image_labels_are_captions_outside_the_images():
-    """No label chip over any image: every gr.Image has show_label=False and its caption is a Markdown block."""
-    gr = pytest.importorskip("gradio")
-    ui = app.build_ui([])
-    images = [b for b in ui.blocks.values() if isinstance(b, gr.Image)]
-    assert len(images) == 3 and all(b.show_label is False for b in images)
-    texts = [b.value for b in ui.blocks.values() if isinstance(b, gr.Markdown)]
-    assert all(c in texts for c in app.CAPTIONS.values())
-    assert "not the sanitizer" in app.CAPTIONS["shielded"] and "harmless text" in app.CAPTIONS["shielded"]
+    meta = yaml.safe_load((REPO / "space" / "README.md").read_text(encoding="utf-8").split("---")[1])
+    assert meta["sdk"] == "gradio" and meta["app_file"] == "app.py" and meta["python_version"] == "3.12"
+    assert len(meta["short_description"]) <= 60 and meta["models"] == ["tricao1105/WARD-0.8b"]

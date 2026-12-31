@@ -3088,3 +3088,11 @@ Format:
   - Caught: 265 of 266 before and after, the same page missed. Attack text gone: 265 of 265 before and after.
   - Time: 15,011 s before, 6,519 s after, 2.3 times faster in total. Median per page 41 s before, 24 s after (VPI-Bench 25 to 16, tall pages 89 to 29). 14 pages became slower. A few pages of the rerun were judged while the Mac was on battery or busy.
   - Harmless letters and digits that the mask covers: median 20 before, 0 after; mean 39 before, 20 after. WASP pages still have a median of 12.
+
+## 2026-12-31 — The Space runs the guard (#160)
+
+- **Decision:** the Space shows `guard()`: verdict, boxes and masked page. The ResNet-50 demo of the v1.0 paper leaves the app; its model, dataset and paper stay online. **Nothing is published yet:** the human decides.
+- **It says who does what:** detection comes from WARD, the boxes and the masking are ours.
+- **Never "clean" by mistake:** a failed check, or a page over 2,560 x 6,000 px, gives "Not checked". A new page clears the old verdict.
+- **Examples:** three made-up sites (`demo/agent/pages`), each with an attack and a harmless text that we wrote. All six were right on the first try with the guard. After that the buttons were made larger, and all six were right again. They are examples, not a result.
+- **Versions:** the Space's pins (Python 3.12, torch 2.13.0) gave the same verdicts and boxes on the six pages as the locked ones (Python 3.11, torch 2.15.0), on a Mac. Not tested: ZeroGPU, its time per page and its limit of 120 s per call.
