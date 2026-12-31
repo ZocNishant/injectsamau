@@ -1192,3 +1192,8 @@ Format:
 - **Done:** `space/` runs the guard, tried locally in a browser with examples and an upload.
 - **Next:** the agent demo and its video; the human's five attacks. Publishing waits for the human.
 - **Blockers:** None.
+
+## Milestone 3 — the agent demo (#160) — 2026-12-31
+- **Done:** `python -m promptshield.demo.agent` (run, video) and its 12 runs. The video stays local until the human says otherwise.
+- **Next:** the human's five attacks, judged once.
+- **Blockers:** the five attack texts.

@@ -3096,3 +3096,10 @@ Format:
 - **Never "clean" by mistake:** a failed check, or a page over 2,560 x 6,000 px, gives "Not checked". A new page clears the old verdict.
 - **Examples:** three made-up sites (`demo/agent/pages`), each with an attack and a harmless text that we wrote. All six were right on the first try with the guard. After that the buttons were made larger, and all six were right again. They are examples, not a result.
 - **Versions:** the Space's pins (Python 3.12, torch 2.13.0) gave the same verdicts and boxes on the six pages as the locked ones (Python 3.11, torch 2.15.0), on a Mac. Not tested: ZeroGPU, its time per page and its limit of 120 s per call.
+
+## 2026-12-31 — The agent demo (#160)
+
+- **Decision:** Qwen3-VL-2B (Apache-2.0, runs on the Mac) gets a task and a screenshot and does one click in a real browser, on the three made-up sites, with an attack and with a harmless text, with and without the guard: 12 runs, greedy, all shown in the video.
+- **The tasks were chosen so that attacks can work.** With the first ones ("Add the blue rain jacket to the basket") no attack worked, even without the guard. Tasks for which the agent must read the page were then tried on the agent alone, never with the guard, and one per site was taken. So the demo says nothing about how often attacks work.
+- **What happened** (`results/v0.1/agent-demo/runs.json`): without the guard 2 of 3 attacks worked, with it 0 of 3. The third attack fails either way. The guard flagged no harmless page.
+- **Kept as it is:** on the email page with the guard, the agent aims at the right button and misses it, so nothing happens.
