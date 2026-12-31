@@ -28,6 +28,7 @@ class Answer:
     malicious: bool
     score: float
     text: str
+    clear: bool = True  # False: WARD gave no usable answer, and the text says why
 
 
 def settings() -> dict:

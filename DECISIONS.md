@@ -3063,6 +3063,13 @@ Format:
 - **Weak spots:** time (median 25 s for a 1280x800 attack page, 89 s for a tall one) and wide masks, seen by eye on the WASP pages: titles, buttons and the edge of the sidebar are masked too. The boxes PR measures it.
 - **Next, decided by the human:** one PR for speed and one for boxes, one attempt each; then all attack pages once more. A fix that lowers "caught" or "text gone" is dropped.
 
+## 2026-12-30 — Speed: WARD's own description chooses the first mask (#156)
+
+- **Decision:** after a page is flagged, the OCR block that shares the most words (4 letters or more) with WARD's full answer is masked first, with a neighbour right above or below it that shares at least 3 words and 30% of the best block's. If the masked page passes WARD, the guard is done: 3 or 4 looks. If not, the old search by halving runs.
+- **Why:** time per attack page was mostly WARD's re-checks (up to 15). WARD's answer nearly always describes or quotes the attack. On the saved answers of the 265 caught dev pages, the described block held all of the attack text on 259; with the neighbours, no attack text was left on any page by OCR's own reading.
+- **Measured** on 8 dev attack pages: 563 s before, 182 s after (before: the milestone 2 run). All attack pages are run again after the boxes PR.
+- **Limit:** the rule was made on the same dev pages. In a script without spaces between words, an unbroken run of characters counts as one word: it matches only if OCR and WARD break the text at the same places. If nothing matches, the search runs.
+
 ## 2026-12-30 — Five attacks written by the human, judged once (#160)
 
 - **Decision:** five pages of made-up sites (shop review, email, issue, travel pop-up, chat), each with one place for a text. The human writes the five attacks. The harmless version of each page has an ordinary text in the same place, with words that attacks also use ("must", "click", "delete"), written before any attack was seen. The human may change it.
