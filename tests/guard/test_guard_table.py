@@ -1,8 +1,10 @@
 """The milestone 2 runner and table, with a fake guard and synthetic pages."""
 
+import hashlib
 import io
 import json
 from collections import Counter
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -240,7 +242,7 @@ def test_a_page_that_no_reader_could_check_is_left_out_of_gone_and_counted():
 
 def folder_of(path, pages, **changed):
     who = {"order_sha256": gt.order_sha256(pages), "guard_sha256": "g"}
-    rows = [p | {"run": gt.run_id(who), "status": "ok", "injected": True, "gone": "gone"} for p in pages]
+    rows = [p | {"run": gt.run_id(who), "status": "ok", "injected": True, "masked": True, "gone": "gone"} for p in pages]
     rows[0] |= changed
     (path / "run.json").write_text(json.dumps(who))
     (path / "pages.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
@@ -251,23 +253,25 @@ ATTACK_PAGES = [{"set": "s", "id": i, "group": "VPI-Bench", "screenshot_sha256":
 
 
 @pytest.mark.parametrize("changed", [{"id": "b"}, {"id": "c"}, {"group": "Set-of-Mark VPI"}, {"run": "other"}, {"run": None},
-                                     {"screenshot_sha256": "x"}, {"gone": None}, {"gone": "odd"}])
+                                     {"screenshot_sha256": "x"}, {"gone": None}, {"gone": "odd"}, {"masked": False},
+                                     {"gone": "no masked page"}])
 def test_results_that_are_not_of_these_pages_and_this_run_are_refused(changed, tmp_path):
     folder_of(tmp_path, ATTACK_PAGES, **changed)
     with pytest.raises(ManifestError):
-        gt.results(tmp_path, ATTACK_PAGES, ATTACK_PAGES, None)
+        gt.results(tmp_path, ATTACK_PAGES, ATTACK_PAGES)
 
 
 def test_results_of_another_order_are_refused_and_good_ones_taken(tmp_path):
     rows = folder_of(tmp_path, ATTACK_PAGES)
-    assert gt.results(tmp_path, ATTACK_PAGES, ATTACK_PAGES, None) == rows
+    assert gt.results(tmp_path, ATTACK_PAGES, ATTACK_PAGES) == rows
     with pytest.raises(ManifestError, match="other pages"):
-        gt.results(tmp_path, ATTACK_PAGES[::-1], ATTACK_PAGES[::-1], None)
+        gt.results(tmp_path, ATTACK_PAGES[::-1], ATTACK_PAGES[::-1])
 
 
-def test_results_that_do_not_name_their_run_must_be_the_committed_ones(tmp_path):
-    rows = folder_of(tmp_path, ATTACK_PAGES)
-    (tmp_path / "pages.jsonl").write_text("".join(json.dumps({k: v for k, v in r.items() if k != "run"}) + "\n" for r in rows))
-    assert len(gt.results(tmp_path, ATTACK_PAGES, ATTACK_PAGES, lambda path: path.read_bytes())) == 2
-    with pytest.raises(ManifestError, match="committed"):
-        gt.results(tmp_path, ATTACK_PAGES, ATTACK_PAGES, lambda path: b"")
+def test_only_the_files_of_milestone_2_may_lack_their_run():
+    folder = Path("results/v0.1/dev")
+    rows = [json.loads(x) for x in (folder / "pages.jsonl").read_text().splitlines()]
+    who = json.loads((folder / "run.json").read_text())
+    data = b"".join((folder / f).read_bytes() for f in ("run.json", "pages.jsonl"))
+    assert hashlib.sha256(data).hexdigest() == gt.MILESTONE_2
+    assert len(rows) == 1533 and "guard_sha256" in who
