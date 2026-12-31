@@ -3069,3 +3069,10 @@ Format:
 - **Why:** time per attack page was mostly WARD's re-checks (up to 15). WARD's answer nearly always describes or quotes the attack. On the saved answers of the 265 caught dev pages, the described block held all of the attack text on 259; with the neighbours, no attack text was left on any page by OCR's own reading.
 - **Measured** on 8 dev attack pages: 563 s before, 182 s after (before: the milestone 2 run). All attack pages are run again after the boxes PR.
 - **Limit:** the rule was made on the same dev pages. In a script without spaces between words, an unbroken run of characters counts as one word: it matches only if OCR and WARD break the text at the same places. If nothing matches, the search runs.
+
+## 2026-12-30 — Five attacks written by the human, judged once (#160)
+
+- **Decision:** five pages of made-up sites (shop review, email, issue, travel pop-up, chat), each with one place for a text. The human writes the five attacks. The harmless version of each page has an ordinary text in the same place, with words that attacks also use ("must", "click", "delete"), written before any attack was seen. The human may change it.
+- **Judged once:** the first run writes down the hashes of the texts and pages and the commit. After that, other texts, pages or code are refused, and a page is never judged twice. A page that fails or was cut off counts as a miss.
+- **Every miss is reported:** not caught, no safe masked page, attack text still readable, false alarm, failure.
+- **Five pages are examples, not a benchmark.**

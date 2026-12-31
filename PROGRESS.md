@@ -1176,3 +1176,8 @@ Format:
 - **Done:** the block that WARD's answer describes is masked first; the search is the fallback. 3.1 times faster on 8 attack pages.
 - **Next:** boxes, then all attack pages again.
 - **Blockers:** None.
+
+## Milestone 3 — the human's own attacks (#160) — 2026-12-30
+- **Done:** `python -m promptshield.demo.own_attacks` (new, preview, run) and the five pages.
+- **Next:** the human writes the attacks; the Space and the agent demo.
+- **Blockers:** the five attack texts.
