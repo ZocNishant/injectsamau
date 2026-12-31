@@ -106,13 +106,15 @@ SENTENCE, TITLE = 5, 1.25  # words of 3 letters or more, not addresses or dates,
 
 def trim(blocks: Sequence[Block], said: set[str]) -> list[Block]:
     """The blocks without the short pieces and titles around the attack: labels, buttons, sender lines, greetings. ``said``: the words
-    of WARD's answer. The paragraph that shares the most of them is always kept, and so is all that lies between two kept ones.
-    If that paragraph is itself short, or shares no word, nothing is trimmed."""
+    of WARD's answer. The sentence that shares the most of them is always kept, and so is all that lies between two kept ones.
+    If a short
+    piece shares more than twice as many words as any sentence, it may be the attack, and nothing is trimmed."""
     parts = [p for b in blocks for p in paragraphs(b)]
     words, shared = [sum(w.strip(".,:;!?'\"()").isalpha() and len(w) > 2 for w in p.text.split()) for p in parts], [len(said & words_of(p.text)) for p in parts]
-    core = max(range(len(parts)), key=lambda n: (shared[n], words[n]))
-    if not shared[core] or words[core] < SENTENCE:
+    likely = [n for n in range(len(parts)) if words[n] >= SENTENCE and shared[n] and 2 * shared[n] >= max(shared)]
+    if not likely:
         return list(blocks)
+    core = max(likely, key=lambda n: (shared[n], words[n]))
 
     def size(p: Block) -> float:
         return median(x.box[3] - x.box[1] for x in p.lines)

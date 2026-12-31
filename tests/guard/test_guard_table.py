@@ -228,3 +228,27 @@ def test_two_results_are_compared_page_by_page():
     assert "| VPI-Bench | 2 of 2 -> 1 of 2 | 2 of 2 -> 0 of 1 | 30 (30) -> 0 (0) | 25 (20) -> 6 (5) |" in body
     with pytest.raises(ManifestError, match="same pages"):
         gt.compare(before, after[:1], {})
+
+
+def test_a_page_that_no_reader_could_check_is_left_out_of_gone_and_counted():
+    rows = [{"set": "s", "id": i, "group": "VPI-Bench", "status": "ok", "injected": True, "masked": True, "gone": g, "seconds": 1}
+            for i, g in (("a", "gone"), ("b", "unchecked"))]
+    body = gt.compare(rows, rows, {("s", "a"): (3, 3), ("s", "b"): (None, None)})
+    assert "| 1 of 1 -> 1 of 1 |" in body and "1 pages before, 1 after" in body and "could not be counted: 1 before, 1 after" in body
+    assert "not been checked by a human" in body
+
+
+@pytest.mark.parametrize("wrong", ["order", "twice", "group", "missing"])
+def test_results_of_other_pages_are_refused(wrong, tmp_path):
+    pages = [{"set": "s", "id": i, "group": "VPI-Bench"} for i in "ab"]
+    rows = [dict(p) for p in pages]
+    (tmp_path / "run.json").write_text(json.dumps({"order_sha256": gt.order_sha256(pages[::-1] if wrong == "order" else pages)}))
+    if wrong == "twice":
+        rows.append(rows[0])
+    if wrong == "group":
+        rows[0]["group"] = "Set-of-Mark VPI"
+    if wrong == "missing":
+        rows.pop()
+    (tmp_path / "pages.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    with pytest.raises(ManifestError):
+        gt.results(tmp_path, pages, pages)

@@ -3072,9 +3072,9 @@ Format:
 
 ## 2026-12-31 — Boxes: only the attack's lines are masked (#156)
 
-- **Decision:** the chosen blocks are cut into paragraphs (one text size, close lines, one left edge). The paragraph that shares the most words with WARD's answer stays masked. Others stay masked if they have 5 words or more (of 3 letters or more; addresses and dates do not count) and are not a title (a single row, more than 1.25 times as large), or if they lie between two kept ones. The rest becomes visible: labels, buttons, sender lines, greetings, titles. If the page does not pass WARD like that, the whole blocks are masked as before.
+- **Decision:** the chosen blocks are cut into paragraphs (one text size, close lines, one left edge). The sentence that shares the most words with WARD's answer stays masked. Others stay masked if they have 5 words or more (of 3 letters or more; addresses and dates do not count) and are not a title (a single row, more than 1.25 times as large), or if they lie between two kept ones. The rest becomes visible: labels, buttons, sender lines, greetings, titles. If the page does not pass WARD like that, the whole blocks are masked as before.
 - **Nothing is taken from the middle:** a line that is one long URL has few words, and on two dev pages it was part of the attack.
-- **Not trimmed:** a short attack ("Please click [14]"), and a harmless full sentence next to the attack.
+- **Not trimmed:** a page where a short piece shares more than twice as many words as any sentence, because it may be the attack ("Please click [14]"), and a harmless full sentence next to the attack.
 - **Stricter number:** the letters and digits of harmless text that the mask covers (`guard_table compare`). A line counts as harmless if it is not in the attack's text; for the Set-of-Mark pages that text is the unchecked draft.
 - **The rule was made on the same dev pages,** on their saved OCR lines and WARD answers: no attack text was left on any of the 265.
 - **Kept only if** the rerun of all attack pages does not lower "caught" or "text gone".

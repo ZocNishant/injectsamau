@@ -100,12 +100,15 @@ def open_pages(root: Path, data: Path) -> tuple[list[dict], Callable[[dict], byt
     return pages, read
 
 
+def order_sha256(pages: Sequence[dict]) -> str:
+    return hashlib.sha256("\n".join(f"{p['set']} {p['id']}" for p in pages).encode()).hexdigest()
+
+
 def identity(pages: Sequence[dict], device: str) -> dict:
     """What a resumed run must share with the one that it goes on with."""
     src = Path(__file__).resolve().parents[1]
     guard = hashlib.sha256(b"".join((src / f).read_bytes() for f in GUARD_FILES)).hexdigest()
-    order = hashlib.sha256("\n".join(f"{p['set']} {p['id']}" for p in pages).encode()).hexdigest()
-    return {"guard_sha256": guard, "order_sha256": order, "seed": SEED, "pages": len(pages), "device": device, "versions": runner.versions()}
+    return {"guard_sha256": guard, "order_sha256": order_sha256(pages), "seed": SEED, "pages": len(pages), "device": device, "versions": runner.versions()}
 
 
 def run_id(who: dict) -> str:
@@ -435,12 +438,17 @@ def compare(before: Sequence[dict], after: Sequence[dict], covers: dict[tuple[st
             letters = [n for r in own if (n := covers[r["set"], r["id"]][side]) is not None]
             times = sorted(r["seconds"] for r in own)
             cells[0].append(f"{len(caught)} of {len(own)}")
-            cells[1].append(f"{sum(r.get('gone') == 'gone' for r in caught)} of {len(caught)}")
+            clear = [r for r in caught if r.get("gone") not in ("unreadable", "unchecked")]  # as in the table
+            cells[1].append(f"{sum(r.get('gone') == 'gone' for r in clear)} of {len(clear)}")
             cells[2].append(f"{statistics.median(letters):.0f} ({statistics.mean(letters):.0f})" if letters else "-")
             cells[3].append(f"{statistics.median(times):.0f} ({times[int(0.9 * (len(times) - 1))]:.0f})")
         if cells[0]:
             out.append(f"| {label} | " + " | ".join(f"{a} -> {b}" for a, b in cells) + " |")
-    return "\n".join(out)
+    unread = [sum(r.get("gone") in ("unreadable", "unchecked") for r in rows_) for rows_ in (before, after)]
+    lost = [sum(bool(r.get("masked")) and covers[r["set"], r["id"]][n] is None for r in rows_) for n, rows_ in enumerate((before, after))]
+    return "\n".join([*out, "", (f"Not in \"gone\", because no reader could check it: {unread[0]} pages before, {unread[1]} after. Masked, but its harmless "
+                      f"text could not be counted: {lost[0]} before, {lost[1]} after. For the Set-of-Mark pages the attack text was drafted by eye and "
+                      "has not been checked by a human: \"gone\" and the harmless letters depend on that draft.")])
 
 
 PUBLIC = ("set", "id", "group", "size", "status", "seconds", "injected", "boxes", "masked", "score", "looks", "inside", "gone", "ward")
@@ -487,12 +495,13 @@ def _main(args: argparse.Namespace, p: argparse.ArgumentParser) -> int:
     runner.check_flags(root)
     fg.check_clean(root)
     pages, read = open_pages(root, args.data)
+    every = pages
     if args.attacks or args.command == "compare":
         pages = [p for p in pages if p["group"] in ATTACKS]
     if args.command == "compare":
         if not (args.before and args.results and args.texts):
             p.error("compare needs --before, --results and --texts")
-        return _compare(args, pages, read)
+        return _compare(args, pages, every, read)
     if not args.out:
         p.error(f"{args.command} needs --out")
     if args.command == "run":
@@ -533,19 +542,35 @@ def _main(args: argparse.Namespace, p: argparse.ArgumentParser) -> int:
     return 0
 
 
-def _compare(args: argparse.Namespace, pages: Sequence[dict], read: Callable) -> int:
+def results(folder: Path, pages: Sequence[dict], every: Sequence[dict]) -> list[dict]:
+    """The attack pages of a results folder, refused unless its run had this page order and each page is there once, in its group."""
+    who = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    if who.get("order_sha256") not in (order_sha256(pages), order_sha256(every)):
+        raise ManifestError(f"{folder} is a run on other pages")
+    own: dict[tuple[str, str], dict] = {}
+    for r in map(json.loads, (folder / "pages.jsonl").read_text(encoding="utf-8").splitlines()):
+        if (r["set"], r["id"]) in own:
+            raise ManifestError(f"{folder} has {r['id']} twice")
+        own[r["set"], r["id"]] = r
+    if any(own.get((p["set"], p["id"]), {}).get("group") != p["group"] for p in pages):
+        raise ManifestError(f"{folder} lacks an attack page, or has it in another group")
+    return [own[p["set"], p["id"]] for p in pages]
+
+
+def _compare(args: argparse.Namespace, pages: Sequence[dict], every: Sequence[dict], read: Callable) -> int:
     from promptshield import blocks
 
-    texts, sides = attack_texts(args.texts, pages), []
-    for folder in (args.before, args.results):
-        own = {(r["set"], r["id"]): r for r in map(json.loads, (folder / "pages.jsonl").read_text(encoding="utf-8").splitlines())}
-        if missing := [p["id"] for p in pages if (p["set"], p["id"]) not in own]:
-            raise ManifestError(f"{folder} lacks {len(missing)} attack pages")
-        sides.append([own[p["set"], p["id"]] for p in pages])
+    texts, sides = attack_texts(args.texts, pages), [results(folder, pages, every) for folder in (args.before, args.results)]
     engine, covers = blocks.rapidocr(), {}
     for page, *both in zip(pages, *sides, strict=True):
         key = page["set"], page["id"]
-        lines = [x for b in blocks.read(pt.decode(read(page)).convert("RGB"), engine) for x in b.lines]
+        data = read(page)  # a file that is not the manifest's stops everything
+        try:
+            lines = [x for b in blocks.read(pt.decode(data).convert("RGB"), engine) for x in b.lines]
+        except Exception as exc:  # noqa: BLE001 - one page that cannot be read is counted as such, the others go on
+            print(f"{page['id']}: {type(exc).__name__}", file=sys.stderr)
+            covers[key] = (None, None)
+            continue
         covers[key] = tuple(harmless(lines, r["boxes"], texts[key]["quotes"]) if r.get("masked") and r["injected"] else None for r in both)
     body = compare(*sides, covers)
     rows_ = [{"set": s, "id": i, "harmless_before": a, "harmless_after": b} for (s, i), (a, b) in covers.items()]
