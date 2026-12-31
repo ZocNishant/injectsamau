@@ -3132,6 +3132,7 @@ Format:
 
 - **The demo is a GIF of the whole video** (960x540, sampled at 5 frames per second, 3.7 MB), because GitHub does not play a video file of the repo inside a README.
 - **Numbers:** attack pages from the rerun with both fixes, clean pages from the first dev run. `tests/test_readme.py` checks them against `results/v0.1/`. The v1.0 numbers left the README; they stay in the guide and the paper.
+- **"1.7 GB"** is the size of WARD's `model.safetensors` on Hugging Face: 1.71 GB, as downloaded by the Space.
 - **It says that these are development pages,** and shows the five new attacks next to them, with every miss.
 - **The human's five attack texts are public now** (the human, 2026-12-31), in `results/v0.1/own-attacks/texts/`. **They are a test, not training data: the guard is never tuned on them.**
 - **Links use `ZocNishant/injectsamau`.** The notebooks and records that belong to old commits keep the old address, which GitHub redirects. For that, no new repo may take the name `promptshield`.

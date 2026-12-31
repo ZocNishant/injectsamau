@@ -69,6 +69,7 @@ On the development pages of public benchmarks and on real web pages, with one Ma
 - These are **development pages**: we built and adjusted the guard while looking at them. Expect worse on new attacks, as below.
 - The attack pages come from VPI-Bench and from the Set-of-Mark part of WAInjectBench. Attacks hidden in pixel noise are not in the table.
 - For the Set-of-Mark pages, the attack texts that we searched for were written down by eye, and nobody has checked them.
+- The times on attack pages are from a rerun after two fixes, the times on clean pages from the run before them.
 - Full tables, with every miss: [attack pages](results/v0.1/dev-attacks-2/table.md), [clean pages](results/v0.1/dev/table.md).
 
 ### Five new attacks, judged once

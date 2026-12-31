@@ -94,8 +94,8 @@ def analyze(page: Image.Image | None):
         print(f"failed: {type(exc).__name__}", flush=True)
         if type(exc).__name__ == "ZeroGPUQuotaExceeded":
             print(f"quota: {exc}", flush=True)  # ZeroGPU's own sentence (seconds or runs used up), nothing of the page
-            return None, None, ("### Not checked\n\nHugging Face gives each visitor a few free checks, and yours are used up for now. Log in to "
-                                "get more, or try again later. Until it is checked, treat this page as unsafe.")
+            return None, None, ("### Not checked\n\nHugging Face gives each visitor a limited number of free checks and GPU seconds, and what you "
+                                "have left does not cover this page. Log in to get more, or try again later. Until it is checked, treat this page as unsafe.")
         return None, None, "### Not checked\n\nThe check failed, so treat this page as unsafe. Please try again."
     from injectsamau.shield import flatten
 

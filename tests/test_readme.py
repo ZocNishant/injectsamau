@@ -45,6 +45,7 @@ def test_the_attack_pages():
 
 def test_the_clean_pages():
     clean = [p for p in rows("dev") if "clean" in p["group"].lower()]
+    assert len({(p["set"], p["id"]) for p in clean}) == len(clean) and all(p["status"] == "ok" for p in clean)
     real = [p for p in clean if p["set"] == "real_clean"]
     other = [p for p in clean if p["set"] != "real_clean"]
     for name, pages in (("Real clean pages", real), ("Clean pages of the benchmarks", other)):

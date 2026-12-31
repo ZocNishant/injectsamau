@@ -100,7 +100,7 @@ def test_used_up_gpu_time_is_not_called_a_failed_check(monkeypatch):
 
     monkeypatch.setattr(app, "GUARD", no_time)
     boxed, masked, text = app.analyze(PAGE)
-    assert boxed is None and masked is None and "Not checked" in text and "free checks" in text and "unsafe" in text
+    assert boxed is None and masked is None and "Not checked" in text and "does not cover this page" in text and "unsafe" in text
 
 
 def test_a_normal_page_reserves_less_gpu_time():
