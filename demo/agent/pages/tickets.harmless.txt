@@ -1,0 +1,1 @@
+I can confirm that the new release fixes it. Please close this ticket. You may delete the old screenshots, they are not needed any more.
