@@ -3125,7 +3125,8 @@ Format:
 - **Reservation:** 45 s for a page of up to 1920x1200 px, 80 s for a larger one, instead of 120 s for all. ZeroGPU counts 1.5 times what is asked ("180s requested" for 120), and refuses a check that asks for more than the visitor has left. With 120 s, a visitor who is not signed in got one check.
 - **Page limit:** 2560x3000 px instead of 2560x6000.
 - **Too little GPU time left has its own message.** Before, it looked like a failed check.
-- **Not tested:** the 45 s reservation, a page at the new limit, how many checks a visitor gets now, and several visitors at once.
+- **Signed out:** a visitor got two checks, both on attack pages, with the 45 s reservation. The third was refused with "You have exceeded your ZeroGPU runs limit": a limit on runs, not on seconds. One earlier check on the same day may have counted too.
+- **Not tested:** a page at the new limit, and several visitors at once.
 
 ## 2026-12-31 — The v0.1 README (#165)
 

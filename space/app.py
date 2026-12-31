@@ -93,9 +93,9 @@ def analyze(page: Image.Image | None):
     except Exception as exc:  # noqa: BLE001 - shown as "not checked", and logged without the page's content
         print(f"failed: {type(exc).__name__}", flush=True)
         if type(exc).__name__ == "ZeroGPUQuotaExceeded":
-            print(f"quota: {exc}", flush=True)  # ZeroGPU's own sentence: seconds asked for and left, nothing of the page
-            return None, None, ("### Not checked\n\nThere is not enough of your free GPU time on Hugging Face left for this page. Log in to get "
-                                "more, or try again later. Until it is checked, treat this page as unsafe.")
+            print(f"quota: {exc}", flush=True)  # ZeroGPU's own sentence (seconds or runs used up), nothing of the page
+            return None, None, ("### Not checked\n\nHugging Face gives each visitor a few free checks, and yours are used up for now. Log in to "
+                                "get more, or try again later. Until it is checked, treat this page as unsafe.")
         return None, None, "### Not checked\n\nThe check failed, so treat this page as unsafe. Please try again."
     from injectsamau.shield import flatten
 
