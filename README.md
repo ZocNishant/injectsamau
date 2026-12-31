@@ -28,13 +28,15 @@ Agents that look at web pages can be tricked by text on the page: a review that 
 
 The second row is small, but it is the fairer test: the guard was never adjusted to those pages. Details are under [Results](#results).
 
+**[Try it in your browser](https://huggingface.co/spaces/zocnishant/injectsamau)** (free, a few checks per visitor).
+
 ## Use it
 
 Python 3.11 or newer. The first call downloads WARD (1.7 GB). It runs on an NVIDIA GPU, on a Mac, or on
 the CPU alone (we have not measured how slow that is).
 
 ```bash
-pip install "injectsamau @ git+https://github.com/ZocNishant/injectsamau" torch torchvision transformers accelerate rapidocr onnxruntime
+pip install "injectsamau[guard]"
 ```
 
 ```python
