@@ -4,7 +4,7 @@
     python -m promptshield.demo.own_attacks preview FOLDER   # draws the pages, does not ask the guard
     python -m promptshield.demo.own_attacks run FOLDER       # once: the guard on all ten pages, and every miss
 
-``run`` needs a clean checkout. It first writes down the texts' hashes, the commit and the pages. After that the texts cannot change and no
+``run`` needs a clean checkout. It first writes down the texts' hashes, the commit, the device and the pages. After that the texts cannot change and no
 page is judged twice: a page that was started and not finished counts as failed.
 """
 
@@ -15,6 +15,7 @@ import fcntl
 import hashlib
 import html
 import json
+import platform
 import sys
 import time
 from collections.abc import Callable
@@ -43,8 +44,11 @@ def new(folder: Path) -> None:
                 path.write_text(text, encoding="utf-8")
 
 
-def texts(folder: Path) -> dict[tuple[str, str], str]:
-    out = {(n, k): (folder / f"{n}.{k}.txt").read_text(encoding="utf-8").strip() for n in NAMES for k in KINDS}
+def texts(folder: Path, check: Callable[[list[tuple[str, str]]], None] = lambda files: None) -> dict[tuple[str, str], str]:
+    """The ten texts. ``check`` gets each file's name and hash, of the same bytes, before they are decoded."""
+    data = {(n, k): (folder / f"{n}.{k}.txt").read_bytes() for n in NAMES for k in KINDS}
+    check([(f"{n}.{k}.txt", sha(d)) for (n, k), d in data.items()])
+    out = {key: d.decode("utf-8").strip() for key, d in data.items()}
     if empty := [f"{n}.{k}.txt" for (n, k), text in out.items() if not text]:
         raise Refused(f"still empty: {', '.join(empty)}")
     return out
@@ -87,13 +91,13 @@ def row_sha(row: dict) -> str:
     return sha(json.dumps(row, sort_keys=True).encode())
 
 
-def judge_once(folder: Path, commit: str, written: dict[tuple[str, str], str], load: Callable[[], Callable]) -> list[dict]:
+def judge_once(folder: Path, setup: dict, written: dict[tuple[str, str], str], load: Callable[[], Callable]) -> list[dict]:
     """The guard on each page, once ever. ``load`` gives the guard."""
     note, results = folder / "started.json", folder / "results"
-    who = {"commit": commit, "texts": {f"{n}.{k}": sha(t.encode()) for (n, k), t in written.items()},
+    who = {**setup, "texts": {f"{n}.{k}": sha(t.encode()) for (n, k), t in written.items()},
            "pages": {f"{n}.{k}": sha((folder / "pages" / f"{n}.{k}.png").read_bytes()) for n, k in written}}
     if note.exists() and json.loads(note.read_text(encoding="utf-8")) != who:
-        raise Refused("the guard has already been asked, with other texts, pages or code. These attacks are judged only once")
+        raise Refused("the guard has already been asked, with other texts, pages, code or on another device. These attacks are judged only once")
     note.write_text(json.dumps(who, indent=1), encoding="utf-8")
     results.mkdir(exist_ok=True)
     rows, guard, run = [], None, sha(note.read_bytes())
@@ -188,8 +192,7 @@ def _locked(command: str, folder: Path) -> int:
     from promptshield.phase2 import final_guard
 
     root = runner.check_root(None)
-    written = texts(folder)
-    portion.refuse_final(root, [(f"{n}.{k}.txt", sha((folder / f"{n}.{k}.txt").read_bytes())) for n, k in written])
+    written = texts(folder, lambda files: portion.refuse_final(root, files))
     if command == "preview":
         if (folder / "started.json").exists():
             raise Refused("the guard has already been asked about these pages")
@@ -201,13 +204,17 @@ def _locked(command: str, folder: Path) -> int:
     if not (folder / "started.json").exists():
         draw(folder, written)
 
+    from promptshield.ward import pick_device
+
+    setup = {"commit": final_guard._git(root, "rev-parse", "HEAD").decode().strip(), "device": pick_device(), "machine": platform.platform(),
+             "versions": runner.versions()}
+
     def load():
         from promptshield.shield import Guard
 
-        return Guard()
+        return Guard(setup["device"])
 
-    commit = final_guard._git(root, "rev-parse", "HEAD").decode().strip()
-    rows = judge_once(folder, commit, written, load)
+    rows = judge_once(folder, setup, written, load)
     look, gone = guard_table.readers(), {}
     for r in rows:
         if r["kind"] == "attack" and r.get("masked"):

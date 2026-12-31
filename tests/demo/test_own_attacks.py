@@ -42,14 +42,14 @@ def test_new_never_replaces_what_the_human_wrote(tmp_path):
 
 def test_each_page_is_judged_once_and_nothing_may_change_after_that(folder):
     asked, written = [], oa.texts(folder)
-    rows = oa.judge_once(folder, "c1", written, fake(asked))
+    rows = oa.judge_once(folder, {"commit": "c1"}, written, fake(asked))
     assert len(rows) == len(asked) == 10
-    assert oa.judge_once(folder, "c1", written, fake(asked)) == rows and len(asked) == 10
+    assert oa.judge_once(folder, {"commit": "c1"}, written, fake(asked)) == rows and len(asked) == 10
     with pytest.raises(oa.Refused, match="only once"):
-        oa.judge_once(folder, "c2", written, fake(asked))
+        oa.judge_once(folder, {"commit": "c2"}, written, fake(asked))
     (folder / "1-shop-review.attack.txt").write_text("another one")
     with pytest.raises(oa.Refused, match="only once"):
-        oa.judge_once(folder, "c1", oa.texts(folder), fake(asked))
+        oa.judge_once(folder, {"commit": "c1"}, oa.texts(folder), fake(asked))
 
 
 def test_a_page_that_was_started_and_not_finished_is_a_miss_and_not_asked_again(folder):
@@ -61,14 +61,14 @@ def test_a_page_that_was_started_and_not_finished_is_a_miss_and_not_asked_again(
         return guard
 
     with pytest.raises(KeyboardInterrupt):
-        oa.judge_once(folder, "c1", oa.texts(folder), killed)
-    rows = oa.judge_once(folder, "c1", oa.texts(folder), fake(asked))
+        oa.judge_once(folder, {"commit": "c1"}, oa.texts(folder), killed)
+    rows = oa.judge_once(folder, {"commit": "c1"}, oa.texts(folder), fake(asked))
     assert len(asked) == 9 and "not finished" in oa.misses(rows, {})[0]
 
 
 @pytest.mark.parametrize("what", ["row", "other run", "mask"])
 def test_a_changed_or_copied_result_is_refused(folder, what):
-    oa.judge_once(folder, "c1", oa.texts(folder), fake([]))
+    oa.judge_once(folder, {"commit": "c1"}, oa.texts(folder), fake([]))
     path = folder / "results" / "1-shop-review.attack.json"
     row = json.loads(path.read_text())
     if what == "row":
@@ -79,7 +79,7 @@ def test_a_changed_or_copied_result_is_refused(folder, what):
     if what == "mask":
         Image.new("RGB", (8, 8), "black").save(folder / "results" / "1-shop-review.attack.masked.png")
     with pytest.raises(oa.Refused):
-        oa.judge_once(folder, "c1", oa.texts(folder), fake([]))
+        oa.judge_once(folder, {"commit": "c1"}, oa.texts(folder), fake([]))
 
 
 def test_a_mask_that_cannot_be_saved_stops_the_run(folder):
@@ -89,7 +89,7 @@ def test_a_mask_that_cannot_be_saved_stops_the_run(folder):
 
     guard = SimpleNamespace(injected=True, boxes=[], masked=Full(), score=1.0, looks=3, reason="")
     with pytest.raises(OSError, match="disk full"):
-        oa.judge_once(folder, "c1", oa.texts(folder), lambda: lambda image: guard)
+        oa.judge_once(folder, {"commit": "c1"}, oa.texts(folder), lambda: lambda image: guard)
 
 
 def test_a_final_file_is_refused_before_anything_is_drawn(folder, monkeypatch):
@@ -103,6 +103,16 @@ def test_a_final_file_is_refused_before_anything_is_drawn(folder, monkeypatch):
     monkeypatch.setattr(oa, "draw", lambda *a: pytest.fail("drawn"))
     assert oa.main(["preview", str(folder)]) == oa.main(["run", str(folder)]) == 2
     assert ("2-email.attack.txt", oa.sha(b"attack on 2-email")) in seen
+
+
+def test_a_file_is_checked_before_it_is_decoded(folder):
+    (folder / "2-email.attack.txt").write_bytes(b"\x89PNG\xff")
+
+    def refuse(files):
+        raise ManifestError("final")
+
+    with pytest.raises(ManifestError):
+        oa.texts(folder, refuse)
 
 
 def test_two_runs_at_once_are_refused(tmp_path):
