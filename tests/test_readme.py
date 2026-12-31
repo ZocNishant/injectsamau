@@ -76,12 +76,19 @@ def test_the_table_at_the_top():
     assert "early research tool, do not rely on it to protect a real agent" in top  # the human's words
 
 
-def test_the_package_page_and_the_release_notes_say_the_same():
-    package, notes = (" ".join((REPO / "docs" / f).read_text(encoding="utf-8").split()) for f in ("pypi.md", "releases/v0.1.0.md"))
-    assert "caught 265 of 266 benchmark attacks" in package and "only 3 of 5 attacks" in package and "flagged 1 of 5 harmless" in package
+def test_the_release_notes_say_the_same():
+    notes = " ".join((REPO / "docs" / "releases" / "v0.1.0.md").read_text(encoding="utf-8").split())
     for row in re.findall(r"^\| \*\*\d+ of \d+\*\* .*$", README, re.MULTILINE):  # test_the_table_at_the_top ties these to the results
         assert row.replace("**", "") in notes
-    assert all("do not rely on it to protect a real agent" in text for text in (package, notes))
+    assert "do not rely on it to protect a real agent" in notes and "87 to 92% of" in notes
+    assert all("near-copies of each other" in text for text in (README, notes))
+
+
+def test_the_readme_works_on_pypi():
+    """PyPI shows README.md: it resolves no relative link and makes no heading anchors, so every target is a full URL."""
+    text = re.sub(r"```.*?```", "", README, flags=re.DOTALL)
+    targets = re.findall(r"\]\(([^)\s]+)\)", text) + re.findall(r'(?:src|href)="([^"]+)"', text)
+    assert [t for t in targets if not t.startswith("https://")] == []
 
 
 def test_the_ten_texts_are_the_ones_that_were_judged():
@@ -118,6 +125,7 @@ def test_relative_links_resolve(doc):
     targets = re.findall(r"\]\(([^)\s]+)\)", text) + re.findall(r'(?:src|href)="([^"]+)"', text)
     checked = 0
     for t in targets:
+        t = re.sub(r"^https://github\.com/ZocNishant/injectsamau(?:/(?:blob|tree)/main/|(?=#))", "", t)  # README.md's links to this repo
         if re.match(r"(https?:|mailto:)", t):
             continue
         file_part, _, anchor = t.partition("#")

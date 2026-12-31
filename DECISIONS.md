@@ -3140,5 +3140,6 @@ Format:
 ## 2026-12-31 — The v0.1.0 package (#165)
 
 - **`pip install "injectsamau[guard]"`** brings what `guard()` needs (torch, transformers, OCR). It is an extra, because the package also holds the research code, which has other needs.
-- **PyPI gets its own short page** (`docs/pypi.md`), because the README's relative links and its picture do not work there.
-- **Nothing is published:** the release and the upload wait for the human.
+- **The core needs only Pillow** (the human, 2026-12-31: playwright, scikit-learn and jinja2 leave it if the guard does not use them). certifi left with them, for the same reason. All four are in the dependency group `research`, which a checkout installs by default. jinja2 still comes with the extra, through torch, and WARD's chat template needs it. The two paper notebooks install the package with pip, so they now name the four themselves.
+- **PyPI shows README.md** (the human), so its links are full URLs. The picture is pinned to commit `cca78e0`, so an old package page keeps its picture.
+- **Order:** PyPI, then an install from PyPI in a clean environment, then the GitHub release. The human uploads; no token passes through an agent.

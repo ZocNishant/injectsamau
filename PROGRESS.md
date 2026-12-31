@@ -1213,3 +1213,8 @@ Format:
 - **Done:** a new README: the demo at the top, how to use the guard, the results on dev, the five attacks with every miss, known limits. Its install lines were tried in a fresh environment on the Mac.
 - **Next:** the human's yes for the video, the Space, the repo's name and the release.
 - **Blockers:** that yes.
+
+## Milestone 4 — the v0.1.0 package (#165) — 2026-12-31
+- **Done:** the package, its PyPI page (the README) and the release notes. The core needs only Pillow.
+- **Next:** the full suite on `main`, the upload to PyPI by the human, an install from PyPI, the GitHub release.
+- **Blockers:** None.
