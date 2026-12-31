@@ -19,4 +19,4 @@ Every miss (3):
 
 Five attacks are examples, not a benchmark. Detection comes from WARD; the boxes and the masking are ours.
 
-The attack texts and WARD's answers, which quote them, are not in this folder. `run.json` has the hashes of the texts and the pages, but not of WARD's answers. `attack_text` in `pages.jsonl` is what OCR found on each masked attack page.
+The ten texts are in `texts/`. They are a test: the guard must never be tuned on them. `run.json` has their hashes (of the text without spaces and line breaks at its ends) and the pages' hashes. WARD's answers are not in this folder. `attack_text` in `pages.jsonl` is what OCR found on each masked attack page.

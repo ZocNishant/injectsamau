@@ -30,8 +30,8 @@ Localization of Visual Prompt Injection in Web-Agent Screenshots* (Joshi, 2026).
 beats chance on attack families seen in training (AUROC 0.61) and is **at chance on held-out families (AUROC
 0.47)**. See [Limitations](#limitations) before using it for anything.
 
-- Paper (PDF): [`promptshield_paper_final.pdf`](https://github.com/ZocNishant/promptshield/releases/download/v1.0/promptshield_paper_final.pdf), attached to GitHub Release `v1.0`
-- Code: [github.com/ZocNishant/promptshield](https://github.com/ZocNishant/promptshield)
+- Paper (PDF): [`promptshield_paper_final.pdf`](https://github.com/ZocNishant/injectsamau/releases/download/v1.0/promptshield_paper_final.pdf), attached to GitHub Release `v1.0`
+- Code: [github.com/ZocNishant/injectsamau](https://github.com/ZocNishant/injectsamau)
 - Dataset: [zocnishant/promptshield-v1](https://huggingface.co/datasets/zocnishant/promptshield-v1)
 - The same weights as the GitHub Release `v1.0` asset `promptshield-resnet50-v1.pt` (SHA-256
   `f2717805b6f9b4629e5fc935aeb795126bd0d82927d7b8d9787188d3b5370ab6`), converted to safetensors.
@@ -41,7 +41,7 @@ beats chance on attack families seen in training (AUROC 0.61) and is **at chance
 Install the code from GitHub. The `promptshield` package on PyPI is an unrelated project.
 
 ```bash
-pip install "promptshield @ git+https://github.com/ZocNishant/promptshield@59672ba490f4db211457242b21125e5a6a11dd76" torch torchvision safetensors huggingface_hub
+pip install "promptshield @ git+https://github.com/ZocNishant/injectsamau@59672ba490f4db211457242b21125e5a6a11dd76" torch torchvision safetensors huggingface_hub
 ```
 
 ```python
@@ -152,7 +152,7 @@ non-commercial research and education). If you plan commercial use, check those 
   author       = {Joshi, Nishant},
   year         = {2026},
   institution  = {University of South Dakota},
-  howpublished = {\url{https://github.com/ZocNishant/promptshield}},
-  note         = {Paper: \url{https://github.com/ZocNishant/promptshield/releases/download/v1.0/promptshield_paper_final.pdf}. Model: \url{https://huggingface.co/zocnishant/promptshield-resnet50}}
+  howpublished = {\url{https://github.com/ZocNishant/injectsamau}},
+  note         = {Paper: \url{https://github.com/ZocNishant/injectsamau/releases/download/v1.0/promptshield_paper_final.pdf}. Model: \url{https://huggingface.co/zocnishant/promptshield-resnet50}}
 }
 ```

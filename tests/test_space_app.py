@@ -130,7 +130,7 @@ def test_requirements_match_lockfile():
     assert {"torch", "transformers", "rapidocr", "onnxruntime"} <= set(pins) and "spaces" not in pins
     for name, version in pins.items():
         assert version == ZEROGPU_PINS[name] if name in ZEROGPU_PINS else version in locked(name), (name, version)
-    commit = re.search(r"^injectsamau @ git\+https://github\.com/ZocNishant/promptshield@([0-9a-f]{40})$", text, re.MULTILINE)
+    commit = re.search(r"^injectsamau @ git\+https://github\.com/ZocNishant/injectsamau@([0-9a-f]{40})$", text, re.MULTILINE)
     assert commit and set(commit[1]) != {"0"}
     assert re.search(r"^sdk_version: (\S+)$", (REPO / "space" / "README.md").read_text(), re.MULTILINE)[1] in locked("gradio")
 

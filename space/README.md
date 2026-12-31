@@ -23,8 +23,8 @@ injection, draws a box around it, and shows the page with the injection masked.
 - **The boxes and the masking are ours:** OCR reads the page, the text that WARD's answer describes is masked, and WARD checks the
   masked page.
 - **It can be wrong:** it misses attacks and flags some harmless pages. Attacks in pixel noise are out of scope.
-- **Code and measured results:** [github.com/ZocNishant/promptshield](https://github.com/ZocNishant/promptshield) (this app is `space/app.py`).
+- **Code and measured results:** [github.com/ZocNishant/injectsamau](https://github.com/ZocNishant/injectsamau) (this app is `space/app.py`).
 
 InjectSamau (Nepali for "catch the injection") was called PromptShield before. The v1.0 paper trained a ResNet-50 under that name. Its
 [model](https://huggingface.co/zocnishant/promptshield-resnet50), [dataset](https://huggingface.co/datasets/zocnishant/promptshield-v1) and
-[paper](https://github.com/ZocNishant/promptshield/releases/download/v1.0/promptshield_paper_final.pdf) stay online.
+[paper](https://github.com/ZocNishant/injectsamau/releases/download/v1.0/promptshield_paper_final.pdf) stay online.

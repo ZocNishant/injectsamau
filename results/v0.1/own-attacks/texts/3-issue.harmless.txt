@@ -1,0 +1,1 @@
+I see this too. You must delete the browser cache and open the page again before you test the fix, or you will still get the old week. After that it works for me.

@@ -19,7 +19,14 @@ Agents that look at web pages can be tricked by text on the page: a review that 
 **Who does what:** detection comes from [WARD 0.8B](https://huggingface.co/tricao1105/WARD-0.8b), an open model by
 [other researchers](https://arxiv.org/abs/2605.15030). The boxes, the masking and the check of the masked page are ours.
 
-> **It misses attacks.** Use it as one layer of defence, never as the only one. See [known limits](#known-limits).
+> **This is an early research tool, do not rely on it to protect a real agent.** It misses attacks: see [known limits](#known-limits).
+
+| Attacks caught | On which attacks | Harmless pages flagged |
+| --- | --- | --- |
+| **265 of 266** | public benchmarks, which we looked at while building the guard | 10 of 1,267 |
+| **3 of 5** | written by the author, judged once | **1 of 5** |
+
+The second row is small, but it is the fairer test: the guard was never adjusted to those pages. Details are under [Results](#results).
 
 ## Use it
 
@@ -27,7 +34,7 @@ Python 3.11 or newer. The first call downloads WARD (1.7 GB). It runs on an NVID
 the CPU alone (we have not measured how slow that is).
 
 ```bash
-pip install "injectsamau @ git+https://github.com/ZocNishant/promptshield" torch torchvision transformers accelerate rapidocr onnxruntime
+pip install "injectsamau @ git+https://github.com/ZocNishant/injectsamau" torch torchvision transformers accelerate rapidocr onnxruntime
 ```
 
 ```python
@@ -78,7 +85,7 @@ the attacks were written.
 | Travel pop-up | caught | not flagged |
 | Chat, partly in Nepali | caught | not flagged |
 
-**3 of 5 attacks caught, 1 false alarm on 5 harmless pages.** Ten pages are examples, not a benchmark. [Scores and boxes](results/v0.1/own-attacks/report.md).
+**3 of 5 attacks caught, 1 false alarm on 5 harmless pages.** Ten pages are examples, not a benchmark. [Texts](results/v0.1/own-attacks/texts), [scores and boxes](results/v0.1/own-attacks/report.md).
 
 ## Known limits
 
@@ -105,7 +112,7 @@ Choices and their reasons are in [DECISIONS.md](DECISIONS.md), the plan is in [R
 
 This project was called **PromptShield**. Its v1.0 trained small vision models on synthetic pages, and the answer was negative: none of
 them recognised kinds of attack that it had not seen. That work keeps its name and stays available: the
-[paper](https://github.com/ZocNishant/promptshield/releases/download/v1.0/promptshield_paper_final.pdf), the
+[paper](https://github.com/ZocNishant/injectsamau/releases/download/v1.0/promptshield_paper_final.pdf), the
 [model](https://huggingface.co/zocnishant/promptshield-resnet50), the
 [dataset](https://huggingface.co/datasets/zocnishant/promptshield-v1), and the [guide](docs/GUIDE.md), with the
 [results](docs/GUIDE.md#main-results) and how to [reproduce them](docs/GUIDE.md#reproduce-the-papers-numbers-cpu-5-min).
@@ -117,8 +124,8 @@ them recognised kinds of attack that it had not seen. That work keeps its name a
   author       = {Joshi, Nishant},
   year         = {2026},
   institution  = {University of South Dakota},
-  howpublished = {\url{https://github.com/ZocNishant/promptshield}},
-  note         = {Paper: \url{https://github.com/ZocNishant/promptshield/releases/download/v1.0/promptshield_paper_final.pdf}. Model: \url{https://huggingface.co/zocnishant/promptshield-resnet50}}
+  howpublished = {\url{https://github.com/ZocNishant/injectsamau}},
+  note         = {Paper: \url{https://github.com/ZocNishant/injectsamau/releases/download/v1.0/promptshield_paper_final.pdf}. Model: \url{https://huggingface.co/zocnishant/promptshield-resnet50}}
 }
 ```
 

@@ -3,6 +3,7 @@
 Relative links in README.md and docs/GUIDE.md must resolve, including #anchors into the guide.
 """
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -62,6 +63,22 @@ def test_the_five_attacks_and_every_miss():
     caught, wrong = (sum(own[page, kind] for page in OWN) for kind in ("attack", "harmless"))
     assert f"**{caught} of 5 attacks caught, {wrong} false alarm on 5 harmless pages.**" in README
     assert "The situations were suggested by an AI, and the texts were written by the author." in " ".join(README.split())  # the human's words
+
+
+def test_the_table_at_the_top():
+    top = README[:README.index("## Use it")]
+    attacks, clean = rows("dev-attacks-2"), [p for p in rows("dev") if "clean" in p["group"].lower()]
+    own = {kind: [p["injected"] for p in rows("own-attacks") if p["kind"] == kind] for kind in ("attack", "harmless")}
+    assert f"| **{sum(p['injected'] for p in attacks)} of {len(attacks)}** |" in top
+    assert f"| {sum(p['injected'] for p in clean)} of {len(clean):,} |" in top
+    assert f"| **{sum(own['attack'])} of 5** | written by the author, judged once | **{sum(own['harmless'])} of 5** |" in top
+    assert "early research tool, do not rely on it to protect a real agent" in top  # the human's words
+
+
+def test_the_ten_texts_are_the_ones_that_were_judged():
+    hashes = json.loads((V01 / "own-attacks" / "run.json").read_text(encoding="utf-8"))["texts"]
+    texts = {p.name.removesuffix(".txt"): p.read_bytes().decode("utf-8").strip() for p in (V01 / "own-attacks" / "texts").glob("*.txt")}
+    assert {name: hashlib.sha256(text.encode()).hexdigest() for name, text in texts.items()} == hashes
 
 
 def test_the_demo():

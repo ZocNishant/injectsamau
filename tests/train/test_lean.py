@@ -323,7 +323,7 @@ def test_notebook_clones_from_github_with_bundle_fallback():
     nb = Path(__file__).resolve().parents[2] / "notebooks" / "step4_lean_train_colab.ipynb"
     cells = ["".join(c["source"]) for c in json.loads(nb.read_text(encoding="utf-8"))["cells"]
              if c["cell_type"] == "code"]
-    assert "REPO_URL = 'https://github.com/ZocNishant/promptshield'" in cells[0] and "USE_BUNDLE = False" in cells[0]
+    assert "REPO_URL = 'https://github.com/ZocNishant/injectsamau'" in cells[0] and "USE_BUNDLE = False" in cells[0]
     code = "\n".join(cells)
     assert code.index("clone(REPO_URL)") < code.index("ok = clone(BUNDLE)", code.index("clone(REPO_URL)"))
     assert "GIT_TERMINAL_PROMPT" in code

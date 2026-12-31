@@ -34,7 +34,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-REPO_URL = "https://github.com/ZocNishant/promptshield"
+REPO_URL = "https://github.com/ZocNishant/injectsamau"
 WARD_URL = "https://huggingface.co/tricao1105/WARD-0.8b"
 MAX_WIDTH, MAX_HEIGHT = 2560, 3000  # limits the time of one GPU call: 2560x6000 took 102 s on ZeroGPU
 RED = (214, 40, 40)
