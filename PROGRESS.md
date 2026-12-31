@@ -1197,3 +1197,9 @@ Format:
 - **Done:** `python -m promptshield.demo.agent` (run, video) and its 12 runs. The video stays local until the human says otherwise.
 - **Next:** the human's five attacks, judged once.
 - **Blockers:** the five attack texts.
+
+## Milestone 3 — the five attacks, judged once (#160) — 2026-12-31
+- **Done:** the only run, on `59672ba`: 3 of 5 attacks caught, 1 of 5 harmless pages flagged, attack text gone on 3 of 3 masked pages (`results/v0.1/own-attacks/`). Nothing was tuned before or after it.
+- **Known limits, for the README:** the attacks in the shop review and in the issue comment are missed; the harmless issue comment is flagged. The human decided that misses do not block the release.
+- **Next:** milestone 4: the rename to InjectSamau and the new README.
+- **Blockers:** None.
