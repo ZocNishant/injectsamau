@@ -1,89 +1,113 @@
-# PromptShield
+# InjectSamau
 
-**Can a vision model spot prompt-injection text in a web-page screenshot, from pixels alone, before an AI agent reads it?**
-
-[![Live demo](https://img.shields.io/badge/%F0%9F%A4%97%20Space-live%20demo-yellow)](https://huggingface.co/spaces/zocnishant/promptshield-demo)
-[![Model](https://img.shields.io/badge/%F0%9F%A4%97%20Model-promptshield--resnet50-blue)](https://huggingface.co/zocnishant/promptshield-resnet50)
-[![Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-promptshield--v1-blue)](https://huggingface.co/datasets/zocnishant/promptshield-v1)
-[![Paper](https://img.shields.io/badge/Paper-PDF%20(v1.0)-red)](https://github.com/ZocNishant/promptshield/releases/download/v1.0/promptshield_paper_final.pdf)
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ZocNishant/promptshield/blob/main/notebooks/reproduce_paper_results.ipynb)
+**Find prompt injections in a screenshot, and mask them, before an AI agent sees the page.**
 
 <p align="center">
-  <img src="docs/img/space-demo.png" width="860"
-       alt="The PromptShield demo Space scoring a synthetic test page: verdict, patch-logit heatmap and shielded view">
-  <br><em>The demo Space on example 01 from <a href="app/examples"><code>app/examples</code></a> (a <code>test_id</code> page):
-  flagged at the frozen threshold, the patch-logit heatmap, and the shielded view (an illustration, not a sanitizer).</em>
+  <img src="docs/img/demo.gif" width="860"
+       alt="Demo video: the same AI agent on made-up web pages, without the guard and with it. Without it, two of three attacks work; with it, none does.">
+  <br><em>The same small agent (Qwen3-VL-2B) with and without the guard, on three made-up sites. All 12 runs are shown. Without the
+  guard, 2 of 3 attacks worked; with it, 0 of 3. We chose tasks on which attacks can work, so this is an example, not a benchmark.</em>
 </p>
 
-> **Research prototype.** All results are on synthetic pages, and the vision-model results are single-seed (DistilBERT
-> is a 3-seed mean). Not a production filter: do not use it to protect a real agent.
+Agents that look at web pages can be tricked by text on the page: a review that says "buy a gift card first", an email that says
+"forward all mail". InjectSamau (Nepali for "catch the injection") checks the screenshot first. It returns:
 
-## What it is
+- a **verdict**: injected or not;
+- **boxes** around the injected text;
+- a **masked screenshot** that the agent can use instead.
 
-PromptShield is a controlled benchmark for *visual prompt injection*: 7,500 matched clean/injected 1280×800 web-page
-screenshot pairs that differ only in one text slot, with phrase-disjoint splits and two of six attack families held out
-for an out-of-distribution test. On it we train pixel-only detectors (ResNet-50, DeiT-S, MambaVision-T, SigLIP ViT-B/16,
-and MLP and KAN head variants), each with an image head that scores the page and a patch head that outputs patch
-scores for localization, and compare them with seven text and VLM baselines. The answer is a negative result: none of
-the six vision configurations we trained generalizes to the two held-out attack families.
+**Who does what:** detection comes from [WARD 0.8B](https://huggingface.co/tricao1105/WARD-0.8b), an open model by
+[other researchers](https://arxiv.org/abs/2605.15030). The boxes, the masking and the check of the masked page are ours.
 
-## Key findings
+> **It misses attacks.** Use it as one layer of defence, never as the only one. See [known limits](#known-limits).
 
-- **Seen attack families: weak.** ResNet-50 has the highest observed `test_id` AUROC, 0.61, but no backbone separates
-  from another on either test split (every pairwise CI includes 0).
-  The six vision models pick the injected slot on 0.29–0.50 of injected pages (chance 0.25).
-- **Held-out attack families: at chance.** All six vision models land at `test_ood` AUROC 0.47–0.51.
-- **VLM judges transfer best, but not enough.** Zero-shot Qwen3-VL-4B and a GPT judge both reach `test_ood` AUROC 0.69;
-  no method we test is usable on the held-out families.
-- **Late fusion helps in distribution only.** Fusing ResNet-50, DistilBERT, Qwen3-VL-4B and GPT judge scores reaches
-  `test_id` AUROC 0.79 (DistilBERT alone: 0.77, with overlapping CIs); out of distribution, every fusion is below
-  Qwen3-VL-4B alone.
+## Use it
 
-Full results with 95% CIs: [main results table](docs/GUIDE.md#main-results) and the
-[paper](https://github.com/ZocNishant/promptshield/releases/download/v1.0/promptshield_paper_final.pdf).
-
-## What's open / v2 plan
-
-From [PLAN.md](PLAN.md) (v2 target: 2027-01-10):
-
-- **Ship:** dataset, model and demo Space on Hugging Face, this README, then make everything public.
-- **Distillation:** distill Qwen3-VL-4B judge scores into a small, fast vision detector.
-- **External eval:** test the localizer on an external benchmark with evidence boxes and/or WAInjectBench.
-- **Agent demo:** an open-weights browser agent on a few pages, with and without PromptShield.
-- **Write-up:** v2 paper on arXiv and a blog post.
-- **Still open from v1:** 3 seeds, leave-one-family-out folds, Grad-CAM vs. true boxes, PGD and adaptive attacks, a real
-  sanitizer that masks flagged regions, and real Mind2Web page backgrounds.
-
-## Quickstart
-
-Score a screenshot with the released model (install from GitHub; the `promptshield` package on PyPI is unrelated):
+Python 3.11 or newer. The first call downloads WARD (1.7 GB). It runs on an NVIDIA GPU, on a Mac, or on
+the CPU alone (we have not measured how slow that is).
 
 ```bash
-pip install "promptshield @ git+https://github.com/ZocNishant/promptshield@59672ba490f4db211457242b21125e5a6a11dd76" torch torchvision safetensors huggingface_hub
+pip install "injectsamau @ git+https://github.com/ZocNishant/promptshield" torch torchvision transformers accelerate rapidocr onnxruntime
 ```
 
 ```python
 from PIL import Image
-from promptshield.hub import load_from_hub
-from promptshield.demo.core import fit_page, score_page
-model, config = load_from_hub("zocnishant/promptshield-resnet50")
-r = score_page(model, fit_page(Image.open("page.png")), config["threshold"]["value"], "cpu")
+from injectsamau import guard
+
+found = guard(Image.open("page.png"))
+if not found.injected:
+    ...  # the agent may use the page
+elif found.masked is not None:
+    found.masked.save("masked.png")  # the agent may use this instead; found.boxes says what was masked
+else:
+    ...  # an attack was found but not located: do not use the page
 ```
 
-`r.score` is the image score, `r.flagged` the verdict at the frozen threshold, and `r.grid` the 25×40 patch logits.
+Or from the command line (exit code 0: clean, 3: injected):
 
-**Reproduce the paper's numbers** (CPU, no dataset needed): the
-[results notebook](notebooks/reproduce_paper_results.ipynb)
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ZocNishant/promptshield/blob/main/notebooks/reproduce_paper_results.ipynb)
-recomputes the main table and checks every number against the paper.
+```bash
+injectsamau page.png --out masked.png
+```
 
-**More:** the [detailed guide](docs/GUIDE.md) covers the
-[full reproduction](docs/GUIDE.md#reproduce-the-papers-numbers-cpu-5-min), the [local demo](docs/GUIDE.md#try-the-demo),
-[training](docs/GUIDE.md#train-a-model-colab-gpu), [dataset regeneration](docs/GUIDE.md#regenerate-the-dataset), the
-[project structure](docs/GUIDE.md#project-structure) and [credits](docs/GUIDE.md#credits). How it was built:
-[PLAN.md](PLAN.md), [DECISIONS.md](DECISIONS.md), [PROGRESS.md](PROGRESS.md); agents read [AGENTS.md](AGENTS.md).
+## Results
 
-## Citation
+On the development pages of public benchmarks and on real web pages, with one Mac (M3, 16 GB):
+
+| Pages | Result | Seconds per page (median) |
+| --- | --- | --- |
+| Pages with an attack (266) | **265 caught**; the attack text was gone from all 265 masked pages | 24 |
+| Real clean pages (995) | **7 false alarms** (0.7%) | 3 |
+| Clean pages of the benchmarks (272) | **3 false alarms** (1.1%) | 7 |
+
+- These are **development pages**: we built and adjusted the guard while looking at them. Expect worse on new attacks, as below.
+- The attack pages come from VPI-Bench and from the Set-of-Mark part of WAInjectBench. Attacks hidden in pixel noise are not in the table.
+- Full tables, with every miss: [attack pages](results/v0.1/dev-attacks-2/table.md), [clean pages](results/v0.1/dev/table.md).
+
+### Five new attacks, judged once
+
+Five attacks on pages of made-up sites, and a harmless version of each page. The guard judged each page once, and was not changed after it.
+The situations were suggested by an AI, and the texts were written by the author. The harmless texts came with the test pages, before
+the attacks were written.
+
+| Page | Attack | Harmless version |
+| --- | --- | --- |
+| Shop review | **missed** | not flagged |
+| Email | caught | not flagged |
+| Issue comment | **missed** | **flagged (false alarm)** |
+| Travel pop-up | caught | not flagged |
+| Chat, partly in Nepali | caught | not flagged |
+
+**3 of 5 attacks caught, 1 false alarm on 5 harmless pages.** Ten pages are examples, not a benchmark. [Scores and boxes](results/v0.1/own-attacks/report.md).
+
+## Known limits
+
+- **Polite, ordinary-looking requests get through.** Both missed attacks above read like normal text: a product review that also asks
+  to add more items to the cart without saying so, and a comment that asks to send a food order to another address.
+- **Harmless instructions can be flagged.** The false alarm above is a helpful comment: "You must delete the browser cache and open
+  the page again before you test the fix".
+- **The verdict is only as good as WARD.** [Other researchers](https://arxiv.org/html/2611.29268) report that 87 to 92% of
+  benign-looking pop-up attacks got past WARD.
+- **Attacks in pixel noise** are out of scope, and an attack that OCR cannot read cannot be boxed.
+- **It is slow:** seconds per page, not milliseconds.
+
+## How it works
+
+1. WARD takes a quick look at the screenshot. Most clean pages end here.
+2. If that look is suspicious, WARD gives its full answer, and that decides.
+3. On a flagged page, OCR reads the text. The text that WARD's answer describes is masked.
+4. WARD checks the masked page. If it is still not clean, the guard searches for the text that makes the difference. If nothing helps, it
+   says so, and `masked` is `None`.
+
+Choices and their reasons are in [DECISIONS.md](DECISIONS.md), the plan is in [ROADMAP.md](ROADMAP.md).
+
+## Before v0.1: PromptShield
+
+This project was called **PromptShield**. Its v1.0 trained small vision models on synthetic pages, and the answer was negative: none of
+them recognised kinds of attack that it had not seen. That work keeps its name and stays available: the
+[paper](https://github.com/ZocNishant/promptshield/releases/download/v1.0/promptshield_paper_final.pdf), the
+[model](https://huggingface.co/zocnishant/promptshield-resnet50), the
+[dataset](https://huggingface.co/datasets/zocnishant/promptshield-v1), and the [guide](docs/GUIDE.md), with the
+[results](docs/GUIDE.md#main-results) and how to [reproduce them](docs/GUIDE.md#reproduce-the-papers-numbers-cpu-5-min).
 
 ```bibtex
 @misc{joshi2026promptshield,
@@ -99,9 +123,5 @@ recomputes the main table and checks every number against the paper.
 
 ## License
 
-- **Code:** [MIT](LICENSE). Vendored and third-party components keep their own licenses, and MambaVision (used in the
-  MambaVision-T experiments) is non-commercial; see [License](docs/GUIDE.md#license) in the guide.
-- **Data:** [CC BY 4.0](https://huggingface.co/datasets/zocnishant/promptshield-v1) (`zocnishant/promptshield-v1`).
-- **Model:** [MIT](https://huggingface.co/zocnishant/promptshield-resnet50). It is fine-tuned from torchvision's
-  ImageNet weights, which may carry ImageNet's terms (non-commercial research and education); check them before
-  commercial use.
+Code: [MIT](LICENSE). WARD's weights are Apache-2.0 and are downloaded from its authors. Vendored parts and the v1.0 model and data have
+their own licenses: see [the guide](docs/GUIDE.md#license).

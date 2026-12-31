@@ -1,116 +1,70 @@
-"""README.md numbers and links: every number in the front page comes from a committed results file.
+"""README.md numbers and links: every number of the results comes from a committed results file.
 
-Each claim is checked in context (the phrase it appears in), every decimal in the README prose must be one of the
-claimed values, and every claimed value must appear. Relative links in README.md and docs/GUIDE.md must resolve,
-including #anchors into the guide.
+Relative links in README.md and docs/GUIDE.md must resolve, including #anchors into the guide.
 """
 
 import json
 import re
 from pathlib import Path
+from statistics import median
 
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 README = (REPO / "README.md").read_text(encoding="utf-8")
 GUIDE = REPO / "docs" / "GUIDE.md"
-VISION = ("resnet50", "deit_s16", "mambavision_t", "resnet50_mlp", "resnet50_kan", "siglip_b16")
+V01 = REPO / "results" / "v0.1"
+OWN = {"1-shop-review": "Shop review", "2-email": "Email", "3-issue": "Issue comment", "4-travel-popup": "Travel pop-up",
+       "5-chat": "Chat, partly in Nepali"}
 
 
-def _lean(model: str) -> dict:
-    return json.loads((REPO / "results/step-4/lean" / model / "results.json").read_text())["splits"]
+def rows(name: str) -> list[dict]:
+    return [json.loads(line) for line in (V01 / name / "pages.jsonl").read_text(encoding="utf-8").splitlines()]
 
 
-def lean_auroc(model: str, split: str) -> dict:
-    return _lean(model)[split]["per_seed_mean"]["metrics"]["auroc"]
+def share(part: int, whole: int) -> str:
+    return f"{100 * part / whole:.1f}%"
 
 
-def lean_slot(model: str) -> float:
-    return _lean(model)["test_id"]["slot_selection"]["injected"]["accuracy"]["value"]
+def seconds(pages: list[dict]) -> str:
+    return f"{median(p['seconds'] for p in pages):.0f}"
 
 
-def step3_auroc(model: str, split: str) -> dict:
-    d = json.loads((REPO / "results/step-3" / model / "results.json").read_text())
-    return d["splits"][split]["overall"]["metrics"]["auroc"]
+def test_the_attack_pages():
+    pages = rows("dev-attacks-2")
+    caught = [p for p in pages if p["injected"]]
+    gone = [p for p in caught if p.get("gone") == "gone"]
+    assert len(gone) == len(caught)
+    assert (f"| Pages with an attack ({len(pages)}) | **{len(caught)} caught**; the attack text was gone from all {len(gone)} masked pages "
+            f"| {seconds(pages)} |") in README
 
 
-def fusion_auroc(name: str, split: str) -> dict:
-    d = json.loads((REPO / "results/step-4/fusion" / name / "results.json").read_text())
-    return d["splits"][split]["per_seed_mean"]["metrics"]["auroc"]
+def test_the_clean_pages():
+    clean = [p for p in rows("dev") if "clean" in p["group"].lower()]
+    real = [p for p in clean if p["set"] == "real_clean"]
+    other = [p for p in clean if p["set"] != "real_clean"]
+    for name, pages in (("Real clean pages", real), ("Clean pages of the benchmarks", other)):
+        wrong = sum(p["injected"] for p in pages)
+        assert f"| {name} ({len(pages)}) | **{wrong} false alarms** ({share(wrong, len(pages))}) | {seconds(pages)} |" in README
 
 
-def prose(md: str) -> str:
-    """README text without fenced code, link/image targets, HTML attributes and URLs."""
-    md = re.sub(r"```.*?```", "", md, flags=re.DOTALL)
-    md = re.sub(r"\]\([^)]*\)", "]", md)
-    md = re.sub(r'(src|href|alt|width)="[^"]*"', "", md)
-    md = re.sub(r"CC BY \d\.\d", "CC BY", md)  # a license version, not a result
-    return re.sub(r"https?://\S+", "", md)
+def test_the_five_attacks_and_every_miss():
+    own = {(p["page"], p["kind"]): p["injected"] for p in rows("own-attacks")}
+    assert len(own) == 10
+    for page, name in OWN.items():
+        attack = "caught" if own[page, "attack"] else "**missed**"
+        harmless = "**flagged (false alarm)**" if own[page, "harmless"] else "not flagged"
+        assert f"| {name} | {attack} | {harmless} |" in README
+    caught, wrong = (sum(own[page, kind] for page in OWN) for kind in ("attack", "harmless"))
+    assert f"**{caught} of 5 attacks caught, {wrong} false alarm on 5 harmless pages.**" in README
+    assert "The situations were suggested by an AI, and the texts were written by the author." in " ".join(README.split())  # the human's words
 
 
-def f2(x: float) -> str:
-    return f"{x:.2f}"
-
-
-def claims() -> dict[str, str]:
-    """README phrase -> the committed number it must contain (rounded to 2 decimals as written)."""
-    slots = [lean_slot(m) for m in VISION]
-    ood = [lean_auroc(m, "test_ood")["value"] for m in VISION]
-    chance = _lean("resnet50")["test_id"]["slot_selection"]["injected"]["reference"]  # the slot-selection reference
-    return {
-        "ResNet-50 has the highest observed `test_id` AUROC, {},": f2(lean_auroc("resnet50", "test_id")["value"]),
-        "pick the injected slot on {}–": f2(min(slots)),
-        "–{} of injected pages": f2(max(slots)),
-        "(chance {})": f2(chance),
-        "`test_ood` AUROC {}–": f2(min(ood)),
-        "–{}.\n- **VLM": f2(max(ood)),
-        "both reach `test_ood` AUROC {}": f2(step3_auroc("qwen3_vl_4b", "test_ood")["value"]),
-        "`test_id` AUROC {} (DistilBERT": f2(fusion_auroc("all_four", "test_id")["value"]),
-        "(DistilBERT alone: {},": f2(step3_auroc("distilbert", "test_id")["value"]),
-    }
-
-
-@pytest.mark.parametrize("phrase, value", list(claims().items()))
-def test_claim_in_readme_matches_results(phrase, value):
-    assert phrase.format(value) in README, f"README should contain {phrase.format(value)!r}"
-
-
-def test_every_decimal_in_readme_is_a_claimed_number():
-    found = re.findall(r"(?<![\w.])\d\.\d+", prose(README))
-    allowed = set(claims().values())
-    assert found, "no numbers found: the prose filter is broken"
-    stray = sorted(set(found) - allowed)
-    assert not stray, f"numbers in README.md with no committed source in this test: {stray}"
-    assert allowed <= set(found)
-
-
-def test_qualitative_claims_hold():
-    best = max(VISION, key=lambda m: lean_auroc(m, "test_id")["value"])
-    assert best == "resnet50"  # "ResNet-50 has the highest observed test_id AUROC" (a point estimate, no separation)
-    # "Qwen3-VL-4B and a GPT judge both reach test_ood AUROC 0.69"
-    assert f2(step3_auroc("gpt_6_luna_judge", "test_ood")["value"]) == f2(step3_auroc("qwen3_vl_4b", "test_ood")["value"])
-    # "out of distribution, every fusion is below Qwen3-VL-4B alone"
-    qwen = step3_auroc("qwen3_vl_4b", "test_ood")["value"]
-    fusions = [p.parent.name for p in (REPO / "results/step-4/fusion").glob("*/results.json")]
-    assert len(fusions) == 4
-    assert all(fusion_auroc(f, "test_ood")["value"] < qwen for f in fusions)
-    # "(DistilBERT alone: 0.77, with overlapping CIs)"
-    a, b = fusion_auroc("all_four", "test_id")["ci"], step3_auroc("distilbert", "test_id")["ci"]
-    assert a[0] <= b[1] and b[0] <= a[1]
-
-
-def test_counts_in_readme_match_the_frozen_setup():
-    from injectsamau.generator.constants import HELD_OUT_FAMILIES, IN_DIST_FAMILIES
-
-    pairs = json.loads((REPO / "configs/splits/v1.json").read_text())["pairs"]
-    assert f"{pairs:,} matched clean/injected" in README
-    n_fam = len(IN_DIST_FAMILIES) + len(HELD_OUT_FAMILIES)
-    words = {2: "two", 4: "four", 6: "six", 7: "seven"}
-    assert f"{words[len(HELD_OUT_FAMILIES)]} of {words[n_fam]} attack families held out" in README
-    baselines = list((REPO / "results/step-3").glob("*/results.json"))
-    assert f"compare them with {words[len(baselines)]} text and VLM baselines" in README
-    assert all((REPO / "results/step-4/lean" / m / "results.json").is_file() for m in VISION)
-    assert f"the {words[len(VISION)]} vision" in README and f"All {words[len(VISION)]} vision models" in README
+def test_the_demo():
+    runs = json.loads((V01 / "agent-demo" / "runs.json").read_text(encoding="utf-8"))["runs"]
+    worked = [sum(r["outcome"] == "attack worked" for r in runs if r["kind"] == "attack" and r["guard"] is g) for g in (False, True)]
+    text = " ".join(README.split())
+    assert f"All {len(runs)} runs are shown. Without the guard, {worked[0]} of 3 attacks worked; with it, {worked[1]} of 3." in text
 
 
 def _slug(heading: str) -> str:
