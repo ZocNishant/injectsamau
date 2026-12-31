@@ -1,4 +1,4 @@
-"""promptshield.hub and scripts/hf_export_model.py: config checks, the no-pickle safetensors round trip,
+"""injectsamau.hub and scripts/hf_export_model.py: config checks, the no-pickle safetensors round trip,
 --out safety, the model card's numbers against the committed results, and (when the release checkpoint
 is present in checkpoints/) the .pt vs safetensors comparison on the four app/examples pages."""
 
@@ -31,7 +31,7 @@ def test_config_holds_the_frozen_threshold_and_release_hash():
         "threshold"]
     assert cfg["patch_grid"] == [25, 40] and (cfg["input"]["width"], cfg["input"]["height"]) == (1280, 800)
     assert cfg["source_checkpoint"]["sha256"] == hfm.RELEASE_SHA256
-    from promptshield import hub
+    from injectsamau import hub
 
     hub.check_config(cfg)
     assert json.loads(json.dumps(cfg)) == cfg  # plain JSON
@@ -74,7 +74,7 @@ NAN, INF = float("nan"), float("inf")
     ("threshold.applies_to", "image_logit"),
 ])
 def test_check_config_refuses(path, value):
-    from promptshield import hub
+    from injectsamau import hub
 
     cfg = copy.deepcopy(config())
     *parents, last = path.split(".")
@@ -88,7 +88,7 @@ def test_check_config_refuses(path, value):
 
 @pytest.mark.parametrize("path", ["input.channels", "image_head.out_features", "patch_grid", "normalization"])
 def test_check_config_refuses_missing_fields(path):
-    from promptshield import hub
+    from injectsamau import hub
 
     cfg = copy.deepcopy(config())
     *parents, last = path.split(".")
@@ -147,7 +147,7 @@ def test_card_table_matches_committed_results():
 def test_safetensors_round_trip_without_pickle(tmp_path, monkeypatch):
     import torch
 
-    from promptshield import hub
+    from injectsamau import hub
 
     cfg = config()
     torch.manual_seed(0)
@@ -171,7 +171,7 @@ def test_safetensors_round_trip_without_pickle(tmp_path, monkeypatch):
 
 @pytest.mark.ml
 def test_script_normalization_constants_match_training():
-    from promptshield.train.model import IMAGENET_MEAN, IMAGENET_STD
+    from injectsamau.train.model import IMAGENET_MEAN, IMAGENET_STD
 
     assert (hfm.IMAGENET_MEAN, hfm.IMAGENET_STD) == (IMAGENET_MEAN, IMAGENET_STD)
 
@@ -180,7 +180,7 @@ def test_script_normalization_constants_match_training():
 def test_float32_whatever_the_default_dtype(tmp_path):
     import torch
 
-    from promptshield import hub
+    from injectsamau import hub
 
     cfg = config()
     hfm.write_export(hub.build_model(cfg).state_dict(), cfg, CARD, tmp_path)
@@ -203,7 +203,7 @@ def test_load_local_refuses_non_float32_tensors(tmp_path):
     import torch
     from safetensors.torch import save_file
 
-    from promptshield import hub
+    from injectsamau import hub
 
     cfg = config()
     sd = hub.build_model(cfg).state_dict()
@@ -243,7 +243,7 @@ def test_load_local_refuses_missing_or_extra_tensors(tmp_path):
     import torch
     from safetensors.torch import save_file
 
-    from promptshield import hub
+    from injectsamau import hub
 
     cfg = config()
     sd = hub.build_model(cfg).state_dict()
@@ -264,7 +264,7 @@ def test_load_local_refuses_missing_or_extra_tensors(tmp_path):
 def test_release_checkpoint_matches_safetensors_on_examples(tmp_path, monkeypatch):
     """Reference: the SHA-verified .pt through the demo loader (training defaults), independent of
     config.json; the safetensors side goes through hub.load_local."""
-    from promptshield import hub
+    from injectsamau import hub
 
     monkeypatch.chdir(REPO)  # the demo loader reads configs/step4/spike.json from the repo root
     ref = hfm.load_reference(hfm.CHECKPOINT)  # refuses a wrong SHA-256

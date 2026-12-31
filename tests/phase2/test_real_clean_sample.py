@@ -9,8 +9,8 @@ from fractions import Fraction
 
 import pytest
 
-from promptshield.phase2 import real_clean_sample as rs
-from promptshield.phase2.manifest import ManifestError
+from injectsamau.phase2 import real_clean_sample as rs
+from injectsamau.phase2.manifest import ManifestError
 
 
 def tranco_rows(n_top=40, n_tail=40):

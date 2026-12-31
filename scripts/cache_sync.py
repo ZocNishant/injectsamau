@@ -37,7 +37,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-ENTRY_RE = re.compile(r"^\d{5}\.json$")  # the same pattern as promptshield.baselines.cache.ENTRY_RE (tested)
+ENTRY_RE = re.compile(r"^\d{5}\.json$")  # the same pattern as injectsamau.baselines.cache.ENTRY_RE (tested)
 MANIFEST = "manifest.json"
 CHUNK = 1 << 20
 

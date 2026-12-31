@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.generator.clusters import (
+from injectsamau.generator.clusters import (
     check_cluster_sizes,
     check_holdout_boundary,
     cluster_phrases,
     near_duplicate,
 )
-from promptshield.generator.constants import ATTACK_FAMILIES
-from promptshield.generator.phrases import Phrase, PhraseFileError, load_attack_phrases, load_benign_phrases
+from injectsamau.generator.constants import ATTACK_FAMILIES
+from injectsamau.generator.phrases import Phrase, PhraseFileError, load_attack_phrases, load_benign_phrases
 
 REPO = Path(__file__).resolve().parents[2]
 

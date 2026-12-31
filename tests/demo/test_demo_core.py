@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from promptshield.demo import core
+from injectsamau.demo import core
 
 
 def test_fit_page_keeps_native_size_unchanged():
@@ -123,8 +123,8 @@ def test_example_picks(tmp_path):
 def test_score_page_with_smoke_model():
     import torch
 
-    from promptshield.spike.configs import load_spike_config
-    from promptshield.train.model import build_train_model
+    from injectsamau.spike.configs import load_spike_config
+    from injectsamau.train.model import build_train_model
 
     torch.manual_seed(0)
     model, _ = build_train_model("smoke", pretrained=False, cfg=load_spike_config())

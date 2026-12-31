@@ -13,9 +13,9 @@ import pytest
 from guard_fakes import FakeEngine, wag_reply, ward_reply
 from PIL import Image
 
-from promptshield.bench.baselines import REGISTRY, files, guard, page_text, ward, webagentguard
-from promptshield.bench.interface import Item, batch_mismatches, check_detection
-from promptshield.phase2.manifest import ManifestError
+from injectsamau.bench.baselines import REGISTRY, files, guard, page_text, ward, webagentguard
+from injectsamau.bench.interface import Item, batch_mismatches, check_detection
+from injectsamau.phase2.manifest import ManifestError
 
 REPO = Path(__file__).resolve().parents[2]
 PROMPTS = Path(__file__).parent / "prompts"

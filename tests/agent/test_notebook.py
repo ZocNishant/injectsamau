@@ -3,7 +3,7 @@
 import json
 import re
 
-from promptshield.agent import pins
+from injectsamau.agent import pins
 
 NB = pins.REPO / "notebooks/v2_agent_engine_colab.ipynb"
 

@@ -9,11 +9,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from promptshield.distill import test_lock, verdict
-from promptshield.distill.score_test import SCORE_FILE
-from promptshield.eval.dataset import EVAL_SPLITS, load_eval_dataset
-from promptshield.eval.metrics import auroc
-from promptshield.eval.predictions import make_header, predictions_name, read_predictions, write_predictions
+from injectsamau.distill import test_lock, verdict
+from injectsamau.distill.score_test import SCORE_FILE
+from injectsamau.eval.dataset import EVAL_SPLITS, load_eval_dataset
+from injectsamau.eval.metrics import auroc
+from injectsamau.eval.predictions import make_header, predictions_name, read_predictions, write_predictions
 
 sys.path.insert(0, str(Path(__file__).parent))
 from stage_a_helpers import build, rows, write_failure, write_scored
@@ -322,7 +322,7 @@ def _latency_lock(data):
 
 
 def _latency_file(data, lock, kind="gpu"):
-    from promptshield.distill.latency import TEACHER_METRIC, pick_pages
+    from injectsamau.distill.latency import TEACHER_METRIC, pick_pages
 
     protocol = lock["analysis"]["latency"]
     warm, timed = pick_pages(data.split("test_id"), protocol)
@@ -440,7 +440,7 @@ def test_latency_block_never_decides_on_a_non_positive_p50():
 
 def test_main_renders_both_outputs_before_publishing_either(tmp_path, monkeypatch):
     """Codex re-check: summary.json was published before summary.md failed to render."""
-    import promptshield.distill.verdict as mod
+    import injectsamau.distill.verdict as mod
 
     for name, value in {"load_eval_dataset": lambda *a, **k: object(), "check_dataset": lambda *a, **k: None,
                         "load_runs": lambda *a, **k: ({}, {}), "load_single": lambda *a, **k: {},

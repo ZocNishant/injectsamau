@@ -1203,3 +1203,8 @@ Format:
 - **Known limits, for the README:** the attacks in the shop review and in the issue comment are missed; the harmless issue comment is flagged. The human decided that misses do not block the release.
 - **Next:** milestone 4: the rename to InjectSamau and the new README.
 - **Blockers:** None.
+
+## Milestone 4 — the rename (#165) — 2026-12-31
+- **Done:** the package, the command and the Space's texts are InjectSamau. What keeps the old name, and why, is in DECISIONS.
+- **Next:** the new README, and the Space tried as private on ZeroGPU.
+- **Blockers:** None.

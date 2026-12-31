@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 from bench_world import put, reseal, rows_of
 
-from promptshield.bench import runner
-from promptshield.phase2.manifest import ManifestError
+from injectsamau.bench import runner
+from injectsamau.phase2.manifest import ManifestError
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts/check_calibration.py"
 spec = importlib.util.spec_from_file_location("check_calibration", SCRIPT)

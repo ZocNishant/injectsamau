@@ -4,7 +4,7 @@ on Linux (CI, Colab) ``/proc`` has a real one, so without this every same-VM che
 
 import pytest
 
-from promptshield.spike import session
+from injectsamau.spike import session
 
 
 @pytest.fixture(autouse=True)

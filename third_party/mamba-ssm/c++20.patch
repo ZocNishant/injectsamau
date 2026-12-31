@@ -1,5 +1,5 @@
 promptshield build patch for mamba-ssm 2.3.2.post1 (setup.py only). Applied with `patch -p1` in the
-unpacked upstream source by `python -m promptshield.spike.mamba_install`; nothing is patched inline.
+unpacked upstream source by `python -m injectsamau.spike.mamba_install`; nothing is patched inline.
 
 Upstream source: mamba-ssm 2.3.2.post1, the PyPI sdist
   https://files.pythonhosted.org/packages/af/48/aa7bec0efc7453fa0512276c0069c854bf684219050294266534bfef34bb/mamba_ssm-2.3.2.post1.tar.gz

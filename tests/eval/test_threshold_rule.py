@@ -8,15 +8,15 @@ import os
 import numpy as np
 import pytest
 
-from promptshield.eval import threshold
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.predictions import (
+from injectsamau.eval import threshold
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.predictions import (
     freeze_preflight,
     make_header,
     predictions_name,
     write_predictions,
 )
-from promptshield.eval.threshold_rule import (
+from injectsamau.eval.threshold_rule import (
     RULE,
     ThresholdRuleError,
     compute_record,
@@ -29,7 +29,7 @@ from promptshield.eval.threshold_rule import (
     verify_folder,
     verify_record,
 )
-from promptshield.eval.val_threshold import THRESHOLD_FILE
+from injectsamau.eval.val_threshold import THRESHOLD_FILE
 
 
 @pytest.fixture

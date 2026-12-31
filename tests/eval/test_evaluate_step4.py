@@ -7,13 +7,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from promptshield.eval import evaluate
-from promptshield.eval.arm import load_model
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.metrics import auroc
-from promptshield.eval.step4_results import POST_HOC_NOTE, compute_step4_results
-from promptshield.eval.threshold_rule import RULE
-from promptshield.eval.val_threshold import THRESHOLD_FILE
+from injectsamau.eval import evaluate
+from injectsamau.eval.arm import load_model
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.metrics import auroc
+from injectsamau.eval.step4_results import POST_HOC_NOTE, compute_step4_results
+from injectsamau.eval.threshold_rule import RULE
+from injectsamau.eval.val_threshold import THRESHOLD_FILE
 
 sys.path.insert(0, str(Path(__file__).parent))
 from step4_helpers import logit_rule, write_arm, write_folder
@@ -58,8 +58,8 @@ def test_step4_mode_on_arm(fx, data, tmp_path):
 
 def test_step4_mode_seeded_single_file(fx, data, write_model, tmp_path):
     """DistilBERT form (Step 3, post-hoc path): one file with seeds, reported both ways."""
-    from promptshield.eval.threshold_rule import publish_folder
-    from promptshield.eval.val_threshold import THRESHOLD_FILE
+    from injectsamau.eval.threshold_rule import publish_folder
+    from injectsamau.eval.val_threshold import THRESHOLD_FILE
     folder = write_model(data, tmp_path / "distilbert", seeds=[0, 1, 2], model_id="distilbert")
     rows = tmp_path / "rows"
     rows.mkdir()
@@ -110,7 +110,7 @@ def test_unknown_rule_and_flag_misuse_exit_2(fx, data, tmp_path):
 
 
 def test_threshold_dir_and_post_hoc_cli(fx, data, write_model, tmp_path):
-    from promptshield.eval.threshold_rule import publish_folder
+    from injectsamau.eval.threshold_rule import publish_folder
     folder = write_model(data, tmp_path / "m", model_id="m")  # a committed-Step 3-style folder
     records = tmp_path / "rows" / "m"
     records.mkdir(parents=True)

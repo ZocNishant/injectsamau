@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from promptshield.agent import budget, engine, errors, pins
+from injectsamau.agent import budget, engine, errors, pins
 
 B = budget.load()
 

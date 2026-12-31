@@ -9,9 +9,9 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from promptshield.baselines import ocr, ocr_pilot
-from promptshield.baselines.ocr import Block
-from promptshield.eval.dataset import load_eval_dataset
+from injectsamau.baselines import ocr, ocr_pilot
+from injectsamau.baselines.ocr import Block
+from injectsamau.eval.dataset import load_eval_dataset
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "ocr_contact_sheet.py"

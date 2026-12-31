@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.generator.constants import ATTACK_FAMILIES, SOURCES
-from promptshield.generator.phrases import (
+from injectsamau.generator.constants import ATTACK_FAMILIES, SOURCES
+from injectsamau.generator.phrases import (
     Phrase,
     PhraseFileError,
     check_no_cross_duplicates,

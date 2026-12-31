@@ -1,4 +1,6 @@
-# PromptShield: detailed guide
+# InjectSamau: detailed guide
+
+The project was called **PromptShield** until v0.1. The v1.0 paper, release, model and dataset keep that name. This guide is about them.
 
 The full reference that used to be the README: results table, reproduction, the local demo, training, dataset
 regeneration, project structure, licenses and credits. The short overview is the [README](../README.md); the paper
@@ -91,7 +93,7 @@ uv run pytest    # tests (add -m "not slow" to skip the Chromium tests)
 
 ## Reproduce the paper's numbers (CPU, ~5 min)
 
-Neither notebook needs the dataset or a GPU. In Colab, or anywhere `promptshield` isn't installed, the first cell clones
+Neither notebook needs the dataset or a GPU. In Colab, or anywhere `injectsamau` isn't installed, the first cell clones
 this repo and pip-installs it. Inside a `uv sync`ed checkout, that cell changes nothing.
 
 - [`notebooks/reproduce_paper_results.ipynb`](../notebooks/reproduce_paper_results.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ZocNishant/promptshield/blob/main/notebooks/reproduce_paper_results.ipynb)
@@ -111,7 +113,7 @@ The full notebook recomputes, with the project's own harness and from the commit
 - all seven paper figures, redrawn into `notebooks/reproduced/`.
 
 The val/test labels come from [`results/eval_labels_v1.jsonl`](../results/eval_labels_v1.jsonl), an image-free copy of
-the eval labels written by `python -m promptshield.eval.label_index`. The target-slot attribute analysis needs
+the eval labels written by `python -m injectsamau.eval.label_index`. The target-slot attribute analysis needs
 style fields that file doesn't carry, so its numbers need the full dataset. The notebook only redraws that figure from the committed summary.
 
 ## Try the demo
@@ -145,14 +147,14 @@ not committed. Its SHA-256 `f2717805b6f9b4629e5fc935aeb795126bd0d82927d7b8d97871
 1280×800. It then writes the predictions, the frozen val threshold and the patch grids, and runs the evaluation harness. It runs on an
 L4, A100, H100 or G4 (ResNet-50: ~25 min on G4, ~1.5 h on L4). It clones this repo from GitHub and expects
 `v1.zip` (the generated dataset) in `MyDrive/promptshield/`. A git bundle there is an optional fallback; see its first cell. MambaVision-T also needs the `mamba-ssm` CUDA build
-(`python -m promptshield.spike.mamba_install`, patched per [`third_party/mamba-ssm`](../third_party/mamba-ssm)).
+(`python -m injectsamau.spike.mamba_install`, patched per [`third_party/mamba-ssm`](../third_party/mamba-ssm)).
 
 ## Regenerate the dataset
 
 ```bash
 uv run playwright install chromium                                    # once
-uv run python -m promptshield.generator --pairs 7500 --seed 0 --workers 8 --out data/generated/v1
-uv run python -m promptshield.generator.audit_rendered data/generated/v1   # rendered shortcut audit
+uv run python -m injectsamau.generator --pairs 7500 --seed 0 --workers 8 --out data/generated/v1
+uv run python -m injectsamau.generator.audit_rendered data/generated/v1   # rendered shortcut audit
 uv run python scripts/contact_sheet.py data/generated/v1 --sample stratified   # visual spot check
 ```
 
@@ -170,7 +172,7 @@ committed predictions. Its own fresh runs are fine.
 ## Project structure
 
 ```
-src/promptshield/
+src/injectsamau/
   generator/    synthetic screenshot pairs: phrases, templates, styles, Playwright rendering, audits
   baselines/    Step 3 baselines: OCR surface, keyword rules, DistilBERT, Prompt Guard 2, VLM judges
   models/       backbones (ResNet-50, DeiT-S, MambaVision-T, SigLIP), image + patch heads, MLP/KAN heads
@@ -196,14 +198,14 @@ per-PR log. AI agents working on the repo: read [AGENTS.md](../AGENTS.md).
 The code in this repository is released under the [MIT License](../LICENSE), © 2026 Nishant Joshi. Third-party components
 keep their own licenses:
 
-- `src/promptshield/models/kan.py` is vendored verbatim from [Blealtan/efficient-kan](https://github.com/Blealtan/efficient-kan)
+- `src/injectsamau/models/kan.py` is vendored verbatim from [Blealtan/efficient-kan](https://github.com/Blealtan/efficient-kan)
   at [`7b6ce1c`](https://github.com/Blealtan/efficient-kan/tree/7b6ce1c87f18c8bc90c208f6b494042344216b11), © 2024 Huanqi Cao,
-  MIT ([LICENSE-efficient-kan](../src/promptshield/models/LICENSE-efficient-kan)).
+  MIT ([LICENSE-efficient-kan](../src/injectsamau/models/LICENSE-efficient-kan)).
 - [`third_party/mamba-ssm/c++20.patch`](../third_party/mamba-ssm/c++20.patch) and the reference scan in
-  `src/promptshield/models/mamba_reference.py` derive from [mamba-ssm](https://github.com/state-spaces/mamba)
+  `src/injectsamau/models/mamba_reference.py` derive from [mamba-ssm](https://github.com/state-spaces/mamba)
   2.3.2.post1, © 2023 Tri Dao, Albert Gu, Apache-2.0 ([LICENSE](../third_party/mamba-ssm/LICENSE)).
   The C++20 change is from upstream PR #1000.
-- The fonts in `src/promptshield/generator/assets/fonts/` are under the SIL Open Font License 1.1 (`OFL-*.txt` beside them).
+- The fonts in `src/injectsamau/generator/assets/fonts/` are under the SIL Open Font License 1.1 (`OFL-*.txt` beside them).
 - The agent skills in `.agents/skills/` are from [mattpocock/skills](https://github.com/mattpocock/skills) at
   [`6f7f783`](https://github.com/mattpocock/skills/tree/6f7f7831a625f040a8e06a0e7954826b87ce775a), © 2026 Matt Pocock, MIT
   ([LICENSE-mattpocock](../.agents/skills/LICENSE-mattpocock)).

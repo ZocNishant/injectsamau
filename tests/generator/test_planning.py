@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.generator.assignment import PairAssignment
-from promptshield.generator.constants import CONTAINERS, IN_DIST_FAMILIES
-from promptshield.generator.pair import plan_pair
-from promptshield.generator.phrases import load_attack_phrases, load_benign_phrases
-from promptshield.generator.planning import DatasetPlan, make_folds, make_plan
+from injectsamau.generator.assignment import PairAssignment
+from injectsamau.generator.constants import CONTAINERS, IN_DIST_FAMILIES
+from injectsamau.generator.pair import plan_pair
+from injectsamau.generator.phrases import load_attack_phrases, load_benign_phrases
+from injectsamau.generator.planning import DatasetPlan, make_folds, make_plan
 
 REPO = Path(__file__).resolve().parents[2]
 ATTACKS = load_attack_phrases(REPO / "configs/injections_v1.txt")
@@ -18,8 +18,8 @@ BENIGN = load_benign_phrases(REPO / "configs/benign_v1.txt")
 
 DIGEST_SCRIPT = (
     "import hashlib; from pathlib import Path; "
-    "from promptshield.generator.phrases import load_attack_phrases, load_benign_phrases; "
-    "from promptshield.generator.planning import make_plan; "
+    "from injectsamau.generator.phrases import load_attack_phrases, load_benign_phrases; "
+    "from injectsamau.generator.planning import make_plan; "
     "p = make_plan(7500, 0, load_attack_phrases(Path('configs/injections_v1.txt')), "
     "load_benign_phrases(Path('configs/benign_v1.txt'))); "
     "print(hashlib.sha256(repr(p).encode()).hexdigest())"

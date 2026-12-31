@@ -4,11 +4,11 @@ import json
 
 import pytest
 
-from promptshield.baselines.blocks import OcrView, block_label, image_score_max, load_ocr, training_blocks
-from promptshield.baselines.cache import CacheError
-from promptshield.baselines.ocr import Block
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.generator.constants import CONTAINERS
+from injectsamau.baselines.blocks import OcrView, block_label, image_score_max, load_ocr, training_blocks
+from injectsamau.baselines.cache import CacheError
+from injectsamau.baselines.ocr import Block
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.generator.constants import CONTAINERS
 
 TARGET = (100, 50, 200, 20)  # [x, y, w, h]
 

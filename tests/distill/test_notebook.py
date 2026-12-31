@@ -4,7 +4,7 @@
 import json
 from pathlib import Path
 
-from promptshield.baselines import judge_train as jt
+from injectsamau.baselines import judge_train as jt
 
 REPO = Path(__file__).resolve().parents[2]
 NB = REPO / "notebooks" / "v2_distill_teacher_colab.ipynb"

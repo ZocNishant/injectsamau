@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from promptshield.bench import portion
-from promptshield.demo import own_attacks as oa
-from promptshield.phase2.manifest import ManifestError
+from injectsamau.bench import portion
+from injectsamau.demo import own_attacks as oa
+from injectsamau.phase2.manifest import ManifestError
 
 
 @pytest.fixture

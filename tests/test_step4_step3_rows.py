@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.eval.arm import load_model
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.step4_results import POST_HOC_NOTE, compute_step4_results
-from promptshield.eval.threshold_rule import RULE
+from injectsamau.eval.arm import load_model
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.step4_results import POST_HOC_NOTE, compute_step4_results
+from injectsamau.eval.threshold_rule import RULE
 
 REPO = Path(__file__).resolve().parents[1]
 REAL = REPO / "data" / "generated" / "v1"
@@ -89,7 +89,7 @@ def test_committed_rows_recompute():
 def test_compare_loads_committed_rows(tmp_path):
     """Codex review of PR #35, P2: compare loads the committed post-hoc rows with predictions left under
     results/step-3, and computes a paired contrast."""
-    from promptshield.eval import compare
+    from injectsamau.eval import compare
     out = tmp_path / "cmp"
     code = compare.main(["--dataset", str(REAL), "--post-hoc-root", str(REPO / "results" / "step-4" / "step3-rows"),
                          "--step3-root", str(REPO / "results" / "step-3"), "--models",

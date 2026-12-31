@@ -7,16 +7,16 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.distill import val_table
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.predictions import (
+from injectsamau.distill import val_table
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.predictions import (
     LOGIT_FIELD,
     SLOT_LOGITS_RULE,
     make_header,
     predictions_name,
     write_predictions,
 )
-from promptshield.eval.threshold_rule import RULE, publish_folder
+from injectsamau.eval.threshold_rule import RULE, publish_folder
 
 REPO = Path(__file__).resolve().parents[2]
 DATASET = REPO / "data" / "generated" / "v1"

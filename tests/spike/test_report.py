@@ -12,8 +12,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 from fixtures import NAMES, part
 from fixtures import report as fixture_report
 
-from promptshield.spike import report
-from promptshield.spike.configs import SpikeInputError
+from injectsamau.spike import report
+from injectsamau.spike.configs import SpikeInputError
 
 G4 = "NVIDIA RTX PRO 6000 Blackwell Server Edition"
 A100 = "NVIDIA A100-SXM4-40GB"
@@ -113,7 +113,7 @@ def test_report_refuses_mixed_workloads_or_another_commit(tmp_path, capsys):
 
 
 def test_report_refuses_another_vm_existing_output_and_missing_uptime(tmp_path, monkeypatch):
-    from promptshield.spike import session
+    from injectsamau.spike import session
 
     folder, sess = _session(tmp_path)
     _fresh(folder, sess)

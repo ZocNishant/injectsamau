@@ -6,7 +6,7 @@ import re
 
 from PIL import Image
 
-from promptshield.bench.baselines.guard import Output
+from injectsamau.bench.baselines.guard import Output
 
 
 class FakeEngine:

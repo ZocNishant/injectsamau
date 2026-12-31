@@ -1,4 +1,4 @@
-"""Task 6: ``python -m promptshield.spike.run`` -> part-<config>.json; a failure is a result."""
+"""Task 6: ``python -m injectsamau.spike.run`` -> part-<config>.json; a failure is a result."""
 
 import json
 from pathlib import Path
@@ -38,8 +38,8 @@ def _tiny_build(name, *, pretrained, cfg):
     import torch
     from torch import nn
 
-    from promptshield.models.frozen_bn import freeze_batchnorm
-    from promptshield.models.heads import ImageHead, PatchHead, TwoHeadModel
+    from injectsamau.models.frozen_bn import freeze_batchnorm
+    from injectsamau.models.heads import ImageHead, PatchHead, TwoHeadModel
 
     torch.manual_seed(0)
     backbone = nn.Sequential(nn.AdaptiveAvgPool2d((25, 40)), nn.Conv2d(3, 4, 1), nn.BatchNorm2d(4))
@@ -51,7 +51,7 @@ def _tiny_build(name, *, pretrained, cfg):
 
 def _session(tmp_path: Path) -> Path:
     """One session folder per test (cpu device, no boot id on the Mac)."""
-    from promptshield.spike import session
+    from injectsamau.spike import session
 
     root = tmp_path / "sessions"
     existing = sorted(root.glob("*/session.json")) if root.exists() else []
@@ -78,7 +78,7 @@ def _part(tmp_path, config="resnet50"):
 
 
 def test_run_writes_complete_part(tmp_path, monkeypatch):
-    from promptshield.spike import run, session
+    from injectsamau.spike import run, session
 
     monkeypatch.setattr(run, "build_model", _tiny_build)
     assert run.main(_args(tmp_path)) == 0
@@ -100,8 +100,8 @@ def test_run_writes_complete_part(tmp_path, monkeypatch):
 
 def _record(tmp_path, **changes):
     """A passing install record of this session, as mamba_install writes it."""
-    from promptshield.spike import session
-    from promptshield.spike.mamba_check import N_COMPARISONS
+    from injectsamau.spike import session
+    from injectsamau.spike.mamba_check import N_COMPARISONS
 
     sess = session.load(_session(tmp_path))
     rec = {**session.provenance(sess), "device": sess["device"], "install_exit": 0, "kernel_check": "ok",
@@ -113,8 +113,8 @@ def _record(tmp_path, **changes):
 
 
 def _passing_kernel_here(monkeypatch, ok=True, sha="e" * 64):
-    from promptshield.spike import mamba_install, run
-    from promptshield.spike.mamba_check import N_COMPARISONS
+    from injectsamau.spike import mamba_install, run
+    from injectsamau.spike.mamba_check import N_COMPARISONS
 
     line = "KERNEL_CHECK_DETAIL stage3 float32 out: max_abs_diff 0 worst_ratio 0 (rtol 0.0006, atol 0.002) dtype f32"
     lines = [f"{line} ok"] * (N_COMPARISONS - 1) + [f"{line} {'ok' if ok else 'FAIL'}"]
@@ -123,8 +123,8 @@ def _passing_kernel_here(monkeypatch, ok=True, sha="e" * 64):
 
 
 def test_run_records_failure_with_exact_error(tmp_path, monkeypatch):
-    from promptshield.models.backbones import BackboneFailure
-    from promptshield.spike import run
+    from injectsamau.models.backbones import BackboneFailure
+    from injectsamau.spike import run
 
     def boom(name, *, pretrained, cfg):
         raise BackboneFailure("boom (1, 640, 26, 40)")
@@ -154,7 +154,7 @@ def test_mambavision_needs_this_sessions_passing_kernel_check(tmp_path, monkeypa
     """Codex P1: the passing check must be this session's, VM's and device's, with install exit 0, all
     comparisons, and the extension installed now; otherwise mambavision_t is a failure at kernel_check
     and the model is never built."""
-    from promptshield.spike import run
+    from injectsamau.spike import run
 
     def never(*a, **k):
         raise AssertionError("build_model must not run without a passing kernel check")
@@ -170,7 +170,7 @@ def test_mambavision_needs_this_sessions_passing_kernel_check(tmp_path, monkeypa
 
 
 def test_mambavision_needs_the_in_run_check_to_pass(tmp_path, monkeypatch):
-    from promptshield.spike import run
+    from injectsamau.spike import run
 
     monkeypatch.setattr(run, "build_model", lambda *a, **k: (_ for _ in ()).throw(AssertionError("built")))
     _record(tmp_path)
@@ -181,7 +181,7 @@ def test_mambavision_needs_the_in_run_check_to_pass(tmp_path, monkeypatch):
 
 
 def test_run_refuses_a_session_from_another_vm(tmp_path, monkeypatch):
-    from promptshield.spike import run, session
+    from injectsamau.spike import run, session
 
     folder = _session(tmp_path)
     monkeypatch.setattr(session, "boot_id", lambda path=None: "another-boot")
@@ -190,7 +190,7 @@ def test_run_refuses_a_session_from_another_vm(tmp_path, monkeypatch):
 
 
 def test_run_records_nonfinite_loss_as_failure(tmp_path, monkeypatch):
-    from promptshield.spike import run, update
+    from injectsamau.spike import run, update
 
     monkeypatch.setattr(run, "build_model", _tiny_build)
     real = update.accumulated_update
@@ -201,7 +201,7 @@ def test_run_records_nonfinite_loss_as_failure(tmp_path, monkeypatch):
 
 
 def test_run_refuses_existing_part(tmp_path, monkeypatch):
-    from promptshield.spike import run
+    from injectsamau.spike import run
 
     monkeypatch.setattr(run, "build_model", _tiny_build)
     folder = _session(tmp_path)
@@ -211,7 +211,7 @@ def test_run_refuses_existing_part(tmp_path, monkeypatch):
 
 
 def test_run_refuses_unknown_config_missing_dataset_and_no_session(tmp_path):
-    from promptshield.spike import run
+    from injectsamau.spike import run
 
     args = _args(tmp_path)
     assert run.main([*args[:1], "vgg", *args[2:]]) == 2
@@ -227,7 +227,7 @@ def test_run_refuses_unknown_config_missing_dataset_and_no_session(tmp_path):
 def test_run_refuses_a_stale_tree_without_verified_session_data(tmp_path, monkeypatch, capsys):
     """Codex re-check P1: a v1 tree left in a reused checkout is never measured. Without a data step,
     with a failed one, or with --dataset outside the verified folder, nothing runs and nothing is written."""
-    from promptshield.spike import run, session
+    from injectsamau.spike import run, session
 
     monkeypatch.setattr(run, "build_model", _tiny_build)
     stale = _dataset(tmp_path / "checkout")  # a complete, readable v1 tree from an earlier session

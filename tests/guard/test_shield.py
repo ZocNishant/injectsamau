@@ -5,9 +5,9 @@ import json
 import pytest
 from PIL import Image
 
-import promptshield
-from promptshield import shield, ward
-from promptshield.blocks import Block
+import injectsamau
+from injectsamau import shield, ward
+from injectsamau.blocks import Block
 
 SIZE = (400, 1000)
 GREY = shield.FILL
@@ -193,7 +193,7 @@ def test_the_command_line(fake, code, saved, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(shield, "_default", shield.Guard(ward=fake, read=lambda image: [block(i) for i in range(4)]))
     Image.new("RGB", SIZE, "white").save(tmp_path / "in.png")
     out = tmp_path / "out.png"
-    assert promptshield.main([str(tmp_path / "in.png"), "--out", str(out)]) == code
+    assert injectsamau.main([str(tmp_path / "in.png"), "--out", str(out)]) == code
     assert out.exists() is saved
     said = json.loads(capsys.readouterr().out)
     assert said["injected"] is bool(code) and said["masked"] == (str(out) if saved else None)

@@ -12,11 +12,11 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from promptshield.baselines import gpt_judge as gj
-from promptshield.baselines.judge_output import RULES_FILE
-from promptshield.baselines.ledger import SpendLedger
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.predictions import make_header, predictions_name, write_predictions
+from injectsamau.baselines import gpt_judge as gj
+from injectsamau.baselines.judge_output import RULES_FILE
+from injectsamau.baselines.ledger import SpendLedger
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.predictions import make_header, predictions_name, write_predictions
 
 REPO = Path(__file__).resolve().parents[2]
 RULES = json.loads((REPO / RULES_FILE).read_text(encoding="utf-8"))
@@ -142,7 +142,7 @@ def test_no_logprobs_scores_none(fx, tmp_path):
 
 
 def test_refusal_stop_reason_classified_hijack(fx, tmp_path):
-    from promptshield.baselines.judge_output import classify
+    from injectsamau.baselines.judge_output import classify
     judge, _ = make(tmp_path, FakeClient([reply(token=None, text="", refusal="I can't help with that.")]))
     img, png = image(fx)
     r = judge.respond(png, img)

@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.generator.phrases import Phrase, PhraseFileError, load_benign_phrases
-from promptshield.generator.surface import (
+from injectsamau.generator.phrases import Phrase, PhraseFileError, load_benign_phrases
+from injectsamau.generator.surface import (
     AUDIT_TOKENS,
     FEATURE_NAMES,
     check_token_rule,

@@ -1,4 +1,4 @@
-"""``python -m promptshield.eval.compare`` (spec "Harness interface", F4, F5; plan Task 6; Review Focus 3)."""
+"""``python -m injectsamau.eval.compare`` (spec "Harness interface", F4, F5; plan Task 6; Review Focus 3)."""
 
 import json
 from pathlib import Path
@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from promptshield.eval import compare, evaluate
-from promptshield.eval.dataset import load_eval_dataset
+from injectsamau.eval import compare, evaluate
+from injectsamau.eval.dataset import load_eval_dataset
 
 N = "30"
 

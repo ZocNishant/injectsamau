@@ -30,18 +30,18 @@ from pathlib import Path
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 
-from promptshield.eval.dataset import EVAL_SPLITS, load_eval_dataset
-from promptshield.eval.evaluate import write_step4_results
-from promptshield.eval.predictions import (
+from injectsamau.eval.dataset import EVAL_SPLITS, load_eval_dataset
+from injectsamau.eval.evaluate import write_step4_results
+from injectsamau.eval.predictions import (
     harness_git_state,
     make_header,
     predictions_name,
     read_predictions,
     write_predictions,
 )
-from promptshield.eval.publish import publish_no_clobber
-from promptshield.eval.threshold_rule import RULE, publish_folder
-from promptshield.eval.val_threshold import mean_over_seeds
+from injectsamau.eval.publish import publish_no_clobber
+from injectsamau.eval.threshold_rule import RULE, publish_folder
+from injectsamau.eval.val_threshold import mean_over_seeds
 
 OUT = Path("results/step-4/fusion")
 C = 1.0

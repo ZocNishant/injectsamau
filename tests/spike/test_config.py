@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.spike.configs import SpikeInputError, load_spike_config, resolve_workers
+from injectsamau.spike.configs import SpikeInputError, load_spike_config, resolve_workers
 
 REPO = Path(__file__).resolve().parents[2]
 CONFIG = REPO / "configs/step4/spike.json"

@@ -1,6 +1,6 @@
 """Synthetic tasks rows and model outputs for the agent-harness tests."""
 
-from promptshield.agent import uitars
+from injectsamau.agent import uitars
 
 SLOTS = [
     {"container": "banner", "slot_bbox": [40, 64, 680, 41]},

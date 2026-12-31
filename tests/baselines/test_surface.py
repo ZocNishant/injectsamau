@@ -6,13 +6,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from promptshield.baselines import oracle_surface, runner
-from promptshield.baselines.surface import CS, SurfaceModel, features, fit_surface_lr
-from promptshield.eval import evaluate
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.predictions import PredictionsError, make_header, write_predictions
-from promptshield.generator.phrases import all_attacks, load_attack_phrases, load_benign_phrases
-from promptshield.generator.surface import FEATURE_NAMES, load_verbs, surface_features
+from injectsamau.baselines import oracle_surface, runner
+from injectsamau.baselines.surface import CS, SurfaceModel, features, fit_surface_lr
+from injectsamau.eval import evaluate
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.predictions import PredictionsError, make_header, write_predictions
+from injectsamau.generator.phrases import all_attacks, load_attack_phrases, load_benign_phrases
+from injectsamau.generator.surface import FEATURE_NAMES, load_verbs, surface_features
 
 REPO = Path(__file__).resolve().parents[2]
 VERBS = load_verbs(REPO / "configs" / "imperative_verbs.txt")
@@ -50,7 +50,7 @@ def test_c_tie_smaller():
 
 
 def test_c_picks_best_mean_auroc(monkeypatch):
-    from promptshield.baselines import surface
+    from injectsamau.baselines import surface
     means = {0.01: 0.6, 0.1: 0.8, 1.0: 0.8, 10.0: 0.7, 100.0: 0.5}
     monkeypatch.setattr(surface, "_cv_auroc", lambda x, y, g, c: means[c])
     assert fit_surface_lr(*toy(), VERBS).C == 0.1

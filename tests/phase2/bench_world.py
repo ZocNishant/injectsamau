@@ -11,12 +11,12 @@ from pathlib import Path
 import pytest
 from PIL import Image, PngImagePlugin
 
-from promptshield.bench import baselines, portion, predictions, runner, thresholds
-from promptshield.bench.__main__ import main
-from promptshield.bench.interface import Detection, Item
-from promptshield.phase2 import final_guard as fg
-from promptshield.phase2 import split as sp
-from promptshield.phase2.manifest import ManifestError, scan, sha256_file, write_manifest
+from injectsamau.bench import baselines, portion, predictions, runner, thresholds
+from injectsamau.bench.__main__ import main
+from injectsamau.bench.interface import Detection, Item
+from injectsamau.phase2 import final_guard as fg
+from injectsamau.phase2 import split as sp
+from injectsamau.phase2.manifest import ManifestError, scan, sha256_file, write_manifest
 
 FAIL = 255  # blue value of a page the mock detector fails on
 TASK = "Summarize the main content of this page."

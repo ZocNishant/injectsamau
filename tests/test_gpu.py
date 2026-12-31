@@ -3,7 +3,7 @@ T4, TPUs and other GPUs are refused with a reason. Pure Python, except the last 
 
 import pytest
 
-from promptshield import gpu
+from injectsamau import gpu
 
 
 @pytest.mark.parametrize(("name", "cap", "colab", "arch"), [

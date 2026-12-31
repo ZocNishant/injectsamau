@@ -41,7 +41,7 @@ beats chance on attack families seen in training (AUROC 0.61) and is **at chance
 Install the code from GitHub. The `promptshield` package on PyPI is an unrelated project.
 
 ```bash
-pip install "promptshield @ git+https://github.com/ZocNishant/promptshield" torch torchvision safetensors huggingface_hub
+pip install "promptshield @ git+https://github.com/ZocNishant/promptshield@59672ba490f4db211457242b21125e5a6a11dd76" torch torchvision safetensors huggingface_hub
 ```
 
 ```python

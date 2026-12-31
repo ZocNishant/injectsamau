@@ -1,4 +1,4 @@
-"""PromptShield Hugging Face Space (Gradio, ZeroGPU): ``guard()`` on one screenshot.
+"""InjectSamau Hugging Face Space (Gradio, ZeroGPU): ``guard()`` on one screenshot.
 
 Run it locally from the repo root:
 
@@ -33,7 +33,7 @@ MAX_WIDTH, MAX_HEIGHT = 2560, 6000  # limits the time of one GPU call
 RED = (214, 40, 40)
 
 BANNER = f"""
-# PromptShield: find and mask prompt injections in a screenshot
+# InjectSamau: find and mask prompt injections in a screenshot
 
 An AI agent that looks at web pages can be tricked by text on the page. This demo looks for such text **before** an agent sees it.
 
@@ -55,7 +55,7 @@ GUARD = None  # set by load(); at module level, so that the ZeroGPU worker inher
 
 def load():
     global GUARD
-    from promptshield.shield import Guard
+    from injectsamau.shield import Guard
 
     GUARD = Guard("cuda" if ON_ZEROGPU else None)
     return GUARD
@@ -86,7 +86,7 @@ def analyze(page: Image.Image | None):
     except Exception as exc:  # noqa: BLE001 - shown as "not checked", and logged without the page's content
         print(f"failed: {type(exc).__name__}", flush=True)
         return None, None, "### Not checked\n\nThe check failed, so treat this page as unsafe. Please try again."
-    from promptshield.shield import flatten
+    from injectsamau.shield import flatten
 
     page = flatten(page)  # as the guard saw it: transparency on white
     took = f"\n\nTime: {seconds:.1f} s. WARD looked {found.looks} time{'s' * (found.looks != 1)}."
@@ -104,7 +104,7 @@ def key(page: Image.Image | None) -> str | None:
     """Of the page as the guard sees it: the raw bytes of an image with a palette do not say what it shows."""
     if page is None:
         return None
-    from promptshield.shield import flatten
+    from injectsamau.shield import flatten
 
     return hashlib.sha256(repr(page.size).encode() + flatten(page).tobytes()).hexdigest()
 
@@ -126,7 +126,7 @@ def examples() -> list[tuple[str, str]]:
 def build_ui():
     import gradio as gr
 
-    with gr.Blocks(title="PromptShield") as ui:
+    with gr.Blocks(title="InjectSamau") as ui:
         gr.Markdown(BANNER)
         with gr.Row():
             with gr.Column():

@@ -18,13 +18,13 @@ failure; 2 refused (nothing written).
 import sys
 from pathlib import Path
 
-from promptshield.eval import cli
-from promptshield.eval.dataset import SPLIT_FILE, load_eval_dataset
-from promptshield.eval.evaluate import write_step4_results
-from promptshield.eval.predictions import REPO
-from promptshield.eval.publish import exclusive_lock
-from promptshield.eval.threshold_rule import publish_folder
-from promptshield.eval.val_threshold import THRESHOLD_FILE
+from injectsamau.eval import cli
+from injectsamau.eval.dataset import SPLIT_FILE, load_eval_dataset
+from injectsamau.eval.evaluate import write_step4_results
+from injectsamau.eval.predictions import REPO
+from injectsamau.eval.publish import exclusive_lock
+from injectsamau.eval.threshold_rule import publish_folder
+from injectsamau.eval.val_threshold import THRESHOLD_FILE
 
 MODELS = ("oracle_surface", "ocr_surface", "keyword_rules", "prompt_guard_2", "distilbert", "qwen3_vl_4b",
           "gpt_6_luna_judge")

@@ -10,7 +10,7 @@ Plain words: load the pinned revision with ``AutoModelForImageClassification.fro
 trust_remote_code=True)``, with mamba-ssm's pure-torch reference scan (``tests/helpers/mamba_stub.py``)
 in place of the CUDA kernel, and record the logits for seeded ``torch.rand`` inputs: one at 224x224
 (no window padding) and one at 160x256 (the model pads its attention-stage windows). Our loader
-(``promptshield.models.backbones.load_mambavision``) must reproduce them within ``tolerance_abs``.
+(``injectsamau.models.backbones.load_mambavision``) must reproduce them within ``tolerance_abs``.
 """
 
 import hashlib

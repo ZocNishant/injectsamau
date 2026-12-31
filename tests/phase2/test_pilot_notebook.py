@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.bench.baselines import REGISTRY
+from injectsamau.bench.baselines import REGISTRY
 
 REPO = Path(__file__).resolve().parents[2]
 NAME = "notebooks/phase2_pilot_colab.ipynb"

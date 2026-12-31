@@ -10,8 +10,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from promptshield.baselines import qwen_judge as qj
-from promptshield.eval.predictions import predictions_name
+from injectsamau.baselines import qwen_judge as qj
+from injectsamau.eval.predictions import predictions_name
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -153,7 +153,7 @@ def test_qwen_smoke_10_images_with_tall_page(tmp_path):
         pytest.skip("needs a CUDA GPU (Colab L4)")
     from PIL import Image
 
-    from promptshield.eval.dataset import load_eval_dataset
+    from injectsamau.eval.dataset import load_eval_dataset
     data = load_eval_dataset(REPO / "data/generated/v1", repo=REPO)
     judge = qj.make_judge(qj.read_revision(REPO), (REPO / qj.PROMPT_FILE).read_text(encoding="utf-8"), "smoke",
                           "cuda")

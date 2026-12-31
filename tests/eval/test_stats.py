@@ -6,10 +6,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from promptshield.eval import stats
-from promptshield.eval.bootstrap import resample_indices, resample_indices_by
-from promptshield.eval.metrics import auroc
-from promptshield.eval.stats import (
+from injectsamau.eval import stats
+from injectsamau.eval.bootstrap import resample_indices, resample_indices_by
+from injectsamau.eval.metrics import auroc
+from injectsamau.eval.stats import (
     beats,
     centred_p,
     family3_status,
@@ -199,7 +199,7 @@ def test_half_width_pair_matches_paired_ci():
     by_split = {s: make_images(8, 2, split=s) for s in ("val", "test_id", "test_ood")}
     per_seed = {seed: {s: scores_for(imgs, noisy(seed)) for s, imgs in by_split.items()} for seed in (0, 1)}
     out = half_width_trigger(per_seed, _Data(by_split), N, aux_valid_seeds={0, 1})
-    from promptshield.eval.breakdowns import bootstrap_seed
+    from injectsamau.eval.breakdowns import bootstrap_seed
     ref = stats._paired([per_seed[0]["test_ood"]], [per_seed[1]["test_ood"]], by_split["test_ood"],
                         bootstrap_seed("test_ood", "overall"), N, "auroc")
     assert out["test_ood"]["pairs"]["0-1"] == pytest.approx((ref["ci"][1] - ref["ci"][0]) / 2)

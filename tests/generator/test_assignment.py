@@ -3,9 +3,9 @@ from collections import Counter
 
 import pytest
 
-from promptshield.generator.assignment import assign_pairs, balanced_sequence, split_families
-from promptshield.generator.constants import CONTAINERS, HELD_OUT_FAMILIES, IN_DIST_FAMILIES, SPLITS, TEMPLATES
-from promptshield.generator.splits import split_sizes
+from injectsamau.generator.assignment import assign_pairs, balanced_sequence, split_families
+from injectsamau.generator.constants import CONTAINERS, HELD_OUT_FAMILIES, IN_DIST_FAMILIES, SPLITS, TEMPLATES
+from injectsamau.generator.splits import split_sizes
 
 
 def _dims(split):

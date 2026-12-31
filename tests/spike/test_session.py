@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from promptshield.spike import session
+from injectsamau.spike import session
 
 
 def test_start_makes_a_new_empty_folder_each_time(tmp_path):

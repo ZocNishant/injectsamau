@@ -15,9 +15,9 @@ from typing import ClassVar
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
-from promptshield.baselines import ocr
-from promptshield.baselines.cache import Cache, image_hashes_by_index
-from promptshield.eval.dataset import dataset_fingerprint, verify_inventory
+from injectsamau.baselines import ocr
+from injectsamau.baselines.cache import Cache, image_hashes_by_index
+from injectsamau.eval.dataset import dataset_fingerprint, verify_inventory
 
 REPO = Path(__file__).resolve().parents[2]
 TIMING = ("seconds_per_image", "args", "processed", "seconds_total")
@@ -203,7 +203,7 @@ def test_ctrl_c_removes_lock_keeps_entries(fx, tmp_path):
     out = tmp_path / "out"
     env = {**os.environ, "PROMPTSHIELD_TEST": "1", ocr.TEST_DELAY_ENV: "0.3", "PYTHONPATH": str(REPO / "src")}
     proc = subprocess.Popen(
-        [sys.executable, "-m", "promptshield.baselines.ocr", "--dataset", str(fx.root), "--engine", "fake",
+        [sys.executable, "-m", "injectsamau.baselines.ocr", "--dataset", str(fx.root), "--engine", "fake",
          "--out", str(out), "--split-file", str(fx.split_file), "--repo", str(fx.repo), "--workers", "2"],
         env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     deadline = time.time() + 60

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.bench.baselines import REGISTRY
+from injectsamau.bench.baselines import REGISTRY
 
 REPO = Path(__file__).resolve().parents[2]
 NAME = "notebooks/phase2_calibrate_colab.ipynb"
@@ -555,7 +555,7 @@ def test_the_notebook_asks_the_script_and_stops_if_it_refuses(space, monkeypatch
 
 
 def test_the_page_file_name_is_the_runners(space, monkeypatch):
-    from promptshield.bench import runner
+    from injectsamau.bench import runner
 
     go(space, stop_at=2, end="crash")
     new_vm(space, monkeypatch)

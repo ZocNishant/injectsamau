@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from sklearn.metrics import roc_auc_score
 
-from promptshield.eval.metrics import (
+from injectsamau.eval.metrics import (
     METRICS,
     auroc,
     best_f1_threshold,

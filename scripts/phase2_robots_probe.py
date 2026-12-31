@@ -34,7 +34,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from promptshield.phase2 import robots
+from injectsamau.phase2 import robots
 
 REAL_RESPONSE = robots.RobotsResponse
 

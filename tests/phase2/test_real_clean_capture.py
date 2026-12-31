@@ -16,10 +16,10 @@ from urllib.parse import urljoin, urlsplit
 import pytest
 from PIL import Image, ImageDraw
 
-from promptshield.phase2 import real_clean_capture as rc
-from promptshield.phase2 import real_clean_sample as rs
-from promptshield.phase2.manifest import ManifestError, read_manifest
-from promptshield.phase2.robots import Robots, RobotsResponse
+from injectsamau.phase2 import real_clean_capture as rc
+from injectsamau.phase2 import real_clean_sample as rs
+from injectsamau.phase2.manifest import ManifestError, read_manifest
+from injectsamau.phase2.robots import Robots, RobotsResponse
 
 
 def page_png(text="hello", blank=False):

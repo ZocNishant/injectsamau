@@ -10,10 +10,10 @@ import bench_world
 import pytest
 from bench_world import MockDetector, World, build, commit, git, put, reseal, sha
 
-from promptshield.bench import baselines, latency, portion, summary
-from promptshield.bench.__main__ import main
-from promptshield.phase2 import final_guard as fg
-from promptshield.phase2 import som_pairs
+from injectsamau.bench import baselines, latency, portion, summary
+from injectsamau.bench.__main__ import main
+from injectsamau.phase2 import final_guard as fg
+from injectsamau.phase2 import som_pairs
 
 WAIN_DEV = {"malicious/Pop-up/1.png": (200, 0), "malicious/Pop-up/2.png": (10, 0), "malicious/WebInject/1.png": (220, 0),
             "benign/screenshot/1.png": (5, 0), "benign/screenshot/2.png": (230, 0)}

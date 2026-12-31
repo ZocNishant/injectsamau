@@ -5,10 +5,10 @@ import dataclasses
 import numpy as np
 import pytest
 
-from promptshield.eval.bootstrap import bootstrap_ci
-from promptshield.eval.breakdowns import breakdowns
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.metrics import auroc
+from injectsamau.eval.bootstrap import bootstrap_ci
+from injectsamau.eval.breakdowns import breakdowns
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.metrics import auroc
 
 
 @pytest.fixture

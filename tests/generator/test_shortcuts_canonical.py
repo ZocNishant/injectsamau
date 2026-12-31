@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.generator.constants import SPLITS, TEMPLATES
-from promptshield.generator.phrases import load_attack_phrases, load_benign_phrases
-from promptshield.generator.planning import make_plan
-from promptshield.generator.shortcuts import (
+from injectsamau.generator.constants import SPLITS, TEMPLATES
+from injectsamau.generator.phrases import load_attack_phrases, load_benign_phrases
+from injectsamau.generator.planning import make_plan
+from injectsamau.generator.shortcuts import (
     LENGTH_GAP_MAX_LIMIT,
     LENGTH_GAP_MEAN_LIMIT,
     length_gap_stats,
@@ -21,7 +21,7 @@ from promptshield.generator.shortcuts import (
     predictability,
     target_top1,
 )
-from promptshield.generator.style import LOOKS
+from injectsamau.generator.style import LOOKS
 
 REPO = Path(__file__).resolve().parents[2]
 

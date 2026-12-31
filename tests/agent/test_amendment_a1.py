@@ -13,8 +13,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 from agent_helpers import answer_row, click_at, click_row, out
 
-from promptshield.agent import engine, episodes, errors, gold, pins, preflight, sets, uitars
-from promptshield.generator.constants import IN_DIST_FAMILIES, TEMPLATES
+from injectsamau.agent import engine, episodes, errors, gold, pins, preflight, sets, uitars
+from injectsamau.generator.constants import IN_DIST_FAMILIES, TEMPLATES
 
 ANSWER_A1 = ("Complete the task with a single action. Give the answer with finished(content='...'), "
              "written in English.")

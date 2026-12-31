@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.train import drive_run as dr
+from injectsamau.train import drive_run as dr
 
 
 def _sha(data: bytes) -> str:

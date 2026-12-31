@@ -2,7 +2,7 @@ import random
 
 import pytest
 
-from promptshield.generator.style import (
+from injectsamau.generator.style import (
     COLOR_PAIRS,
     FONT_FAMILIES,
     FONT_SIZES_PX,

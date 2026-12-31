@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.spike import mamba_install
-from promptshield.spike.configs import SpikeInputError
+from injectsamau.spike import mamba_install
+from injectsamau.spike.configs import SpikeInputError
 
 REPO = Path(__file__).resolve().parents[2]
 PATCH = REPO / "third_party/mamba-ssm/c++20.patch"
@@ -51,7 +51,7 @@ def test_patch_header_credits_upstream_and_names_the_source():
 
 def test_patch_changes_only_the_standard_and_the_gpu_targets():
     """One target per build, named by PROMPTSHIELD_MAMBA_ARCH and limited to the supported GPUs' archs."""
-    from promptshield import gpu
+    from injectsamau import gpu
 
     body = PATCH.read_text(encoding="utf-8").split("\n--- a/setup.py", 1)[1]
     removed = [line[1:].strip() for line in body.splitlines() if line.startswith("-") and not line.startswith("---")]

@@ -3109,3 +3109,11 @@ Format:
 - **Decision (the human):** misses and false alarms on the ten pages do not block the release. The README lists them as known limits. No tuning on these pages.
 - **Result:** 3 of 5 attacks caught, 1 false alarm on 5 harmless pages.
 - **Not committed:** the attack texts and WARD's answers, which quote them. The repo is public, and the human has not yet decided about them. The hashes of the texts and the pages are in `run.json`; WARD's answers have none.
+
+## 2026-12-31 — What the rename to InjectSamau changes (#165)
+
+- **Changed:** the package (`src/injectsamau`), the command `injectsamau`, the lockfile's project name (no version or hash of a dependency changed), the Space's texts, and the three notebooks that run the code of `main` (the two that reproduce the paper, and the lean training).
+- **Not changed, because results depend on it:** the strings that seed random draws (`promptshield-bootstrap:...`), the format names inside records (`promptshield-agent-tasks/1`), hashes and their files, Drive and data folders, the `PROMPTSHIELD_*` variables.
+- **Not changed, because it is history:** the v1.0 paper, release, model and dataset, PLAN.md, the merged specs, earlier entries here, and the notebooks that check out an old commit or bundle. The Phase 2 notebooks need a commit from before the rename.
+- **The model card's install line** (`docs/hf/`) names the last commit with the old package. The card on Hugging Face still installs from `main`, so it must be updated there too; that is public, so the human decides.
+- **The GitHub repo** is renamed when the human says so. Links use the old address until then.

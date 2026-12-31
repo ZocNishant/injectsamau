@@ -32,8 +32,8 @@ from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import Rectangle
 from PIL import Image
 
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.slots import select, target_position
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.slots import select, target_position
 
 LEAN = ("resnet50", "deit_s16", "mambavision_t", "resnet50_mlp", "resnet50_kan", "siglip_b16")
 BASELINES = ("oracle_surface", "ocr_surface", "keyword_rules", "distilbert", "prompt_guard_2",

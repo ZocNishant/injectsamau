@@ -9,15 +9,15 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.predictions import (
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.predictions import (
     PredictionsError,
     freeze_preflight,
     make_header,
     read_predictions,
     write_predictions,
 )
-from promptshield.eval.publish import HardLinkUnsupported, LockError, exclusive_lock, publish_no_clobber
+from injectsamau.eval.publish import HardLinkUnsupported, LockError, exclusive_lock, publish_no_clobber
 
 HELPERS = Path(__file__).resolve().parents[1] / "helpers"
 FROZEN = {"C": 1.0, "coef_sha256": "ab" * 32}
@@ -308,7 +308,7 @@ def test_exclusive_lock_second_holder_exit2_and_released_on_error(tmp_path):
 def test_header_dirty_ignores_untracked_results_only(data, tmp_path):
     import subprocess
 
-    from promptshield.eval.predictions import harness_git_state
+    from injectsamau.eval.predictions import harness_git_state
 
     repo = tmp_path / "gitrepo"
     repo.mkdir()

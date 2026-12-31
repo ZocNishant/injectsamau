@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.baselines import judge_output as jo
+from injectsamau.baselines import judge_output as jo
 
 REPO = Path(__file__).resolve().parents[2]
 RULES = json.loads((REPO / jo.RULES_FILE).read_text(encoding="utf-8"))

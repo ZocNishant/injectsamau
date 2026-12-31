@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.distill import teacher_check as tc
+from injectsamau.distill import teacher_check as tc
 
 REPO = Path(__file__).resolve().parents[2]
 

@@ -43,9 +43,9 @@ from collections.abc import Iterable
 from io import BytesIO
 from pathlib import Path
 
-from promptshield.generator.filler import THEMES
-from promptshield.generator.phrases import load_phrases
-from promptshield.generator.style import sample_style
+from injectsamau.generator.filler import THEMES
+from injectsamau.generator.phrases import load_phrases
+from injectsamau.generator.style import sample_style
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "data" / "generated" / "v1"

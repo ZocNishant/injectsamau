@@ -11,15 +11,15 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.baselines import judge_train as jt
-from promptshield.baselines import qwen_judge as qj
-from promptshield.baselines.cache import CacheError, image_hashes_by_index
-from promptshield.baselines.judge_output import RULES_FILE
-from promptshield.baselines.judge_run import JudgeAbort
-from promptshield.distill import targets as tg
-from promptshield.eval.cli import InputError
-from promptshield.eval.dataset import load_eval_dataset, verify_inventory
-from promptshield.eval.predictions import make_header, predictions_name, write_predictions
+from injectsamau.baselines import judge_train as jt
+from injectsamau.baselines import qwen_judge as qj
+from injectsamau.baselines.cache import CacheError, image_hashes_by_index
+from injectsamau.baselines.judge_output import RULES_FILE
+from injectsamau.baselines.judge_run import JudgeAbort
+from injectsamau.distill import targets as tg
+from injectsamau.eval.cli import InputError
+from injectsamau.eval.dataset import load_eval_dataset, verify_inventory
+from injectsamau.eval.predictions import make_header, predictions_name, write_predictions
 
 REPO = Path(__file__).resolve().parents[2]
 RULES = json.loads((REPO / RULES_FILE).read_text(encoding="utf-8"))

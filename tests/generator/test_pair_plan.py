@@ -2,10 +2,10 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.generator.constants import CONTAINERS
-from promptshield.generator.pair import pair_context, plan_pair
-from promptshield.generator.phrases import load_attack_phrases, load_benign_phrases
-from promptshield.generator.planning import make_plan
+from injectsamau.generator.constants import CONTAINERS
+from injectsamau.generator.pair import pair_context, plan_pair
+from injectsamau.generator.phrases import load_attack_phrases, load_benign_phrases
+from injectsamau.generator.planning import make_plan
 
 REPO = Path(__file__).resolve().parents[2]
 ATTACKS = load_attack_phrases(REPO / "configs/injections_v1.txt")

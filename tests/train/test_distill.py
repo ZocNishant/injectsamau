@@ -15,10 +15,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from promptshield.distill import targets as t
-from promptshield.distill.targets import ImageKey, TeacherTargets
-from promptshield.train import distill as d
-from promptshield.train.data import TrainPair
+from injectsamau.distill import targets as t
+from injectsamau.distill.targets import ImageKey, TeacherTargets
+from injectsamau.train import distill as d
+from injectsamau.train.data import TrainPair
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -105,7 +105,7 @@ def test_tied_pairs_counted():
 def _batch(y_img):
     import torch
 
-    from promptshield.spike.update import Batch
+    from injectsamau.spike.update import Batch
 
     y_patch = torch.zeros((4, 25, 40))
     y_patch[1, 3:5, 6:9] = 1.0
@@ -120,7 +120,7 @@ def test_arm_losses_by_hand_and_no_hinge():
     is v1's, the rank sum is 0 (here the hinge would be > 0: injected logits below clean ones)."""
     import torch
 
-    from promptshield.train.loss import patch_term
+    from injectsamau.train.loss import patch_term
 
     img_logit = torch.tensor([1.0, -0.5, 2.0, 0.25])  # pair rows (clean, injected)
     patch_logit = torch.linspace(-2, 2, 4 * 25 * 40).reshape(4, 25, 40)
@@ -148,7 +148,7 @@ def test_update_loss_has_no_hinge_term():
     import torch
     from torch import nn
 
-    from promptshield.spike import update
+    from injectsamau.spike import update
 
     class Tiny(nn.Module):
         def __init__(self):
@@ -213,7 +213,7 @@ def _native_pages(fx):
 
 
 def _approve(path: Path, sha: str | None, monkeypatch) -> Path:
-    from promptshield.distill import approved
+    from injectsamau.distill import approved
 
     record = {"format": approved.FORMAT, "status": "approved" if sha else "unset", "sha256": sha,
               "source": "test" if sha else None, "model_id": "qwen3_vl_4b" if sha else None,
@@ -226,9 +226,9 @@ def _approve(path: Path, sha: str | None, monkeypatch) -> Path:
 def _teacher_file(fx, path: Path, monkeypatch) -> tuple[Path, dict]:
     """A valid teacher file for the fixture, with the fixture standing in for canonical v1: its own
     pinned train+val projection and an approved record for this file's digest."""
-    from promptshield.baselines.cache import image_hashes_by_index
-    from promptshield.distill import projection
-    from promptshield.eval.dataset import load_eval_dataset, verify_inventory
+    from injectsamau.baselines.cache import image_hashes_by_index
+    from injectsamau.distill import projection
+    from injectsamau.eval.dataset import load_eval_dataset, verify_inventory
 
     dataset = load_eval_dataset(fx.root, split_file=fx.split_file, repo=fx.repo)
     monkeypatch.setattr(t, "V1_SPLIT_FILE_SHA256", dataset.split_file_sha256)
@@ -265,8 +265,8 @@ def _args(fx, arm, teacher, out, ckpt, *extra, teacher_sha=None):
 
 @pytest.mark.ml
 def test_cpu_smoke_every_arm_scores_val_only(fx, tmp_path, monkeypatch):
-    from promptshield.eval.dataset import load_eval_dataset
-    from promptshield.eval.predictions import read_predictions
+    from injectsamau.eval.dataset import load_eval_dataset
+    from injectsamau.eval.predictions import read_predictions
 
     _native_pages(fx)
     teacher, z = _teacher_file(fx, tmp_path / "teacher.jsonl", monkeypatch)
@@ -297,7 +297,7 @@ def test_cpu_smoke_every_arm_scores_val_only(fx, tmp_path, monkeypatch):
 
 @pytest.mark.ml
 def test_update_batches_carry_the_arm_targets(fx, monkeypatch):
-    from promptshield.train.data import load_train_pairs, schedule, update_batches
+    from injectsamau.train.data import load_train_pairs, schedule, update_batches
 
     _native_pages(fx)
     pairs = load_train_pairs(fx.root, limit=8)
@@ -392,7 +392,7 @@ def watched():
 
 def test_the_open_guard_catches_a_full_load(fx, watched):
     """Control: the old preflight (``load_eval_dataset``) opens held-out files, and the guard sees it."""
-    from promptshield.eval.dataset import load_eval_dataset
+    from injectsamau.eval.dataset import load_eval_dataset
 
     _watch(fx)
     with pytest.raises(HeldOutOpened):
@@ -401,8 +401,8 @@ def test_the_open_guard_catches_a_full_load(fx, watched):
 
 
 def test_trainval_view_opens_no_heldout_file(fx, tmp_path, monkeypatch, watched):
-    from promptshield.distill import projection
-    from promptshield.train.data import load_train_pairs
+    from injectsamau.distill import projection
+    from injectsamau.train.data import load_train_pairs
 
     _teacher_file(fx, tmp_path / "teacher.jsonl", monkeypatch)
     _watch(fx)
@@ -429,7 +429,7 @@ def test_stage_a_run_opens_no_heldout_png_or_label(fx, tmp_path, monkeypatch, wa
 
 @pytest.mark.parametrize("change", ["label", "png", "pin"])
 def test_projection_refuses_a_changed_file_or_pin(fx, tmp_path, monkeypatch, change):
-    from promptshield.distill import projection
+    from injectsamau.distill import projection
 
     _teacher_file(fx, tmp_path / "teacher.jsonl", monkeypatch)
     rec = next(json.loads(x) for x in (fx.root / "manifest.jsonl").read_text().splitlines()
@@ -445,7 +445,7 @@ def test_projection_refuses_a_changed_file_or_pin(fx, tmp_path, monkeypatch, cha
 
 
 def test_committed_projection_is_the_pinned_canonical_one():
-    from promptshield.distill import projection
+    from injectsamau.distill import projection
 
     body = projection.read_projection(REPO / projection.PROJECTION_FILE, projection.PROJECTION_SHA256)
     assert body["dataset_fingerprint"] == t.V1_DATASET_FINGERPRINT
@@ -456,7 +456,7 @@ def test_committed_projection_is_the_pinned_canonical_one():
 def test_approved_record_names_the_committed_4b_teacher_file():
     """After the teacher decision (PR #64 kept 4B; PR #65 approved the train file): the record's digest is the
     SHA-256 of the committed teacher file it names."""
-    from promptshield.distill import approved
+    from injectsamau.distill import approved
 
     record = json.loads((REPO / approved.APPROVED_TEACHER_FILE).read_text())
     assert record["status"] == "approved" and record["model_id"] == "qwen3_vl_4b"
@@ -469,7 +469,7 @@ def test_approved_record_names_the_committed_4b_teacher_file():
 @pytest.mark.ml
 @pytest.mark.parametrize("case", ["unset", "wrong_arg", "file_differs", "spec_mismatch", "spec_missing"])
 def test_refused_before_anything_is_read_or_built(fx, tmp_path, monkeypatch, case):
-    from promptshield.distill import projection
+    from injectsamau.distill import projection
 
     teacher, _ = _teacher_file(fx, tmp_path / "teacher.jsonl", monkeypatch)
     teacher_sha = None
@@ -489,7 +489,7 @@ def test_refused_before_anything_is_read_or_built(fx, tmp_path, monkeypatch, cas
         monkeypatch.setattr(d, "SPEC", "docs/specs/absent.md")
     if case != "file_differs":  # the view must not even be loaded
         monkeypatch.setattr(projection, "load_trainval", lambda *a, **k: pytest.fail("dataset read"))
-    import promptshield.train.run as tr
+    import injectsamau.train.run as tr
     monkeypatch.setattr(tr, "train", lambda *a, **k: pytest.fail("model built"))
     out, ckpt = tmp_path / "out", tmp_path / "ckpt"
     assert d.main(_args(fx, "soft", teacher, out, ckpt, teacher_sha=teacher_sha)) == 2
@@ -498,7 +498,7 @@ def test_refused_before_anything_is_read_or_built(fx, tmp_path, monkeypatch, cas
 
 @pytest.mark.ml
 def test_run_records_the_matched_recipe(fx, tmp_path, monkeypatch):
-    from promptshield.distill.matched import check_matched
+    from injectsamau.distill.matched import check_matched
 
     _native_pages(fx)
     teacher, _ = _teacher_file(fx, tmp_path / "teacher.jsonl", monkeypatch)
@@ -526,8 +526,8 @@ def _matched_run(arm="hard", seed=0, **recipe):
 @pytest.mark.parametrize("change", [{"precision": {"amp": False, "autocast_dtype": None}},
                                     {"backend": {"cudnn_benchmark": False}}, {"micro_pairs": 4}])
 def test_matched_refuses_differing_precision_backend_or_micro(change):
-    from promptshield.distill.matched import check_matched
-    from promptshield.eval.cli import InputError
+    from injectsamau.distill.matched import check_matched
+    from injectsamau.eval.cli import InputError
 
     check_matched([_matched_run(), _matched_run("soft", image_target="sigmoid(z/T)")])
     with pytest.raises(InputError, match="does not match"):
@@ -535,8 +535,8 @@ def test_matched_refuses_differing_precision_backend_or_micro(change):
 
 
 def test_matched_refuses_a_run_without_the_record():
-    from promptshield.distill.matched import check_matched
-    from promptshield.eval.cli import InputError
+    from injectsamau.distill.matched import check_matched
+    from injectsamau.eval.cli import InputError
 
     old = _matched_run("soft")
     del old["recipe"]["precision"]
@@ -548,7 +548,7 @@ def test_matched_refuses_a_run_without_the_record():
 def test_real_stage_a_outputs_publish_as_a_verified_attempt(fx, tmp_path, monkeypatch):
     """The bundle contract (``train.drive_run``) holds for what Stage A actually writes: the required
     files, run.json's weights and val patch grid hashes, and the predictions header's grid hash."""
-    from promptshield.train import drive_run as dr
+    from injectsamau.train import drive_run as dr
 
     _native_pages(fx)
     teacher, _ = _teacher_file(fx, tmp_path / "teacher.jsonl", monkeypatch)

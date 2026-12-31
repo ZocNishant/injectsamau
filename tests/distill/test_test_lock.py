@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.distill import test_lock
-from promptshield.eval.dataset import load_eval_dataset
+from injectsamau.distill import test_lock
+from injectsamau.eval.dataset import load_eval_dataset
 
 sys.path.insert(0, str(Path(__file__).parent))
 from stage_a_helpers import build

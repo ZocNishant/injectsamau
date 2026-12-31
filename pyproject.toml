@@ -1,5 +1,5 @@
 [project]
-name = "promptshield"
+name = "injectsamau"
 version = "0.1.0"
 description = "Detect, localize and mask visual prompt-injection text in web-agent screenshots."
 readme = "README.md"
@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.scripts]
-promptshield = "promptshield:main"
+injectsamau = "injectsamau:main"
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
@@ -84,4 +84,4 @@ extend-exclude = ["third_party/ui_tars"]
 
 [tool.ruff.lint.per-file-ignores]
 # vendored verbatim from efficient-kan (see its header); not restyled, so the code stays diffable against upstream
-"src/promptshield/models/kan.py" = ["B006", "I001", "RUF007", "UP008"]
+"src/injectsamau/models/kan.py" = ["B006", "I001", "RUF007", "UP008"]

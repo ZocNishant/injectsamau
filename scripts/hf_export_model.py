@@ -7,8 +7,8 @@ Plain words:
    (backbone, heads, input size, normalization, 25x40 patch grid, and the frozen val threshold read
    from ``results/step-4/lean/resnet50/val_threshold.json``) and ``README.md`` (the model card, copied
    from ``docs/hf/promptshield-resnet50-card.md``). Nothing else, so the folder can be uploaded as is.
-3. Check: the folder is loaded back with ``promptshield.hub.load_local`` (no pickle) and run beside
-   the SHA-verified ``.pt`` loaded by the demo's own loader (``promptshield.demo.core.load_model``,
+3. Check: the folder is loaded back with ``injectsamau.hub.load_local`` (no pickle) and run beside
+   the SHA-verified ``.pt`` loaded by the demo's own loader (``injectsamau.demo.core.load_model``,
    training model defaults, independent of config.json) on the four ``app/examples`` pages on CPU.
    Both models' logits and grids must be finite, and image logits, scores and 25x40 patch logits must
    agree within 1e-5.
@@ -29,11 +29,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
-from promptshield import hub
-from promptshield.demo.core import GRID, H, W, sha256_file, to_array
+from injectsamau import hub
+from injectsamau.demo.core import GRID, H, W, sha256_file, to_array
 
 # torch-free on purpose, so the fast (no ml group) tests can import this script. They must equal
-# promptshield.train.model's constants (an ml test checks), and the release check below would catch a
+# injectsamau.train.model's constants (an ml test checks), and the release check below would catch a
 # wrong value anyway: its reference model is built by the demo loader from the training defaults.
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
@@ -70,7 +70,7 @@ def make_config(threshold: dict) -> dict:
         "input": {"width": W, "height": H, "channels": "RGB", "layout": "NCHW", "range": [0.0, 1.0],
                   "dtype": "float32",
                   "fit": "other sizes: scale to fit 1280x800 (bicubic, aspect kept), pad white right/bottom "
-                         "(promptshield.demo.core.fit_page)"},
+                         "(injectsamau.demo.core.fit_page)"},
         "normalization": {"mean": list(IMAGENET_MEAN), "std": list(IMAGENET_STD), "applied_inside_model": True},
         "patch_grid": list(GRID),
         "patch_size_px": 32,
@@ -110,8 +110,8 @@ def write_export(state_dict: dict, config: dict, card: Path, out: Path) -> None:
 
 def load_reference(checkpoint: Path):
     """The SHA-verified release .pt through the demo's loader (training defaults, strict load,
-    weights_only=True), as the reference that does not depend on config.json or promptshield.hub."""
-    from promptshield.demo.core import load_model
+    weights_only=True), as the reference that does not depend on config.json or injectsamau.hub."""
+    from injectsamau.demo.core import load_model
 
     got = sha256_file(checkpoint)
     if got != RELEASE_SHA256:

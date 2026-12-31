@@ -6,16 +6,16 @@ import json
 
 import pytest
 
-from promptshield.eval import evaluate
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.predictions import (
+from injectsamau.eval import evaluate
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.predictions import (
     PredictionsError,
     freeze_preflight,
     make_header,
     predictions_name,
     write_predictions,
 )
-from promptshield.eval.val_threshold import THRESHOLD_FILE
+from injectsamau.eval.val_threshold import THRESHOLD_FILE
 
 N = "40"
 

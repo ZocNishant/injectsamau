@@ -95,9 +95,9 @@ Inputs by benchmark:
 1. The guard works on real example screenshots.
 2. One results table on dev: attacks caught, false alarms, box correct, time per page.
 3. The existing Hugging Face Space is upgraded, and a video shows an agent with and without the guard.
-4. The v0.1 release, with a new README. The PyPI name `promptshield` is taken, so the project is renamed first (below).
+4. The v0.1 release, with a new README. The project is renamed first (below).
 
-**Name (decided 2026-12-30, not done yet):** the project becomes **InjectSamau**, package `injectsamau`, Nepali for "catch the injection". The rename is one PR at the start of milestone 4. The v1.0 paper, release, model and dataset keep the PromptShield name, with a note.
+**Name (decided 2026-12-30):** the project is **InjectSamau**, package `injectsamau`, Nepali for "catch the injection". The GitHub repo is renamed when the human says so. The v1.0 paper, release, model and dataset keep the PromptShield name, with a note.
 
 **Budget: $0.** Models run on the Mac first, then on Kaggle's free weekly GPU.
 

@@ -1,6 +1,6 @@
 from PIL import Image
 
-from promptshield.blocks import Block, group, read, trim
+from injectsamau.blocks import Block, group, read, trim
 
 
 def test_lines_of_one_paragraph_are_one_block_and_others_stay_apart():

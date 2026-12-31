@@ -28,14 +28,14 @@ from pathlib import Path
 
 import numpy as np
 
-from promptshield.eval.bootstrap import MIN_CLUSTERS, resample_indices_by
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.metrics import threshold_free
-from promptshield.eval.predictions import predictions_name, read_predictions
-from promptshield.eval.slots import select, target_position
-from promptshield.eval.val_threshold import mean_over_seeds
-from promptshield.generator.filler import THEMES
-from promptshield.generator.style import sample_style
+from injectsamau.eval.bootstrap import MIN_CLUSTERS, resample_indices_by
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.metrics import threshold_free
+from injectsamau.eval.predictions import predictions_name, read_predictions
+from injectsamau.eval.slots import select, target_position
+from injectsamau.eval.val_threshold import mean_over_seeds
+from injectsamau.generator.filler import THEMES
+from injectsamau.generator.style import sample_style
 
 OUT = Path("results/step-4/attributes")
 FIG = Path("paper/figures")

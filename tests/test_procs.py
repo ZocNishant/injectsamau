@@ -1,10 +1,10 @@
-"""Starting worker processes with Ctrl-C deferred (promptshield.procs; issue #21, Codex P2 on PR #27)."""
+"""Starting worker processes with Ctrl-C deferred (injectsamau.procs; issue #21, Codex P2 on PR #27)."""
 
 import signal
 
 import pytest
 
-from promptshield.procs import start_deferring_sigint
+from injectsamau.procs import start_deferring_sigint
 
 
 class SignalledProcess:

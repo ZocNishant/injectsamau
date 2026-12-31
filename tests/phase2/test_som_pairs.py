@@ -5,8 +5,8 @@ import json
 import pytest
 from bench_world import commit, put, sha
 
-from promptshield.phase2 import som_pairs
-from promptshield.phase2.manifest import ManifestError
+from injectsamau.phase2 import som_pairs
+from injectsamau.phase2.manifest import ManifestError
 
 ROOT = "data/image/"
 ITEMS = [("benign/1.png", "clean", "plain", 1), ("benign/2.png", "clean", "som", 1), ("benign/3.png", "clean", "som", 2),
@@ -75,7 +75,7 @@ def test_malformed_pairs_are_a_refusal_not_a_crash(pairs):
 
 
 def test_the_repo_has_the_108_dev_pairs():
-    from promptshield.phase2.split import load_splits
+    from injectsamau.phase2.split import load_splits
 
     dev, final = load_splits()
     body = json.loads((som_pairs.REPO_ROOT / som_pairs.PATH).read_text())

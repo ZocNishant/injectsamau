@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from promptshield.eval.slots import (
+from injectsamau.eval.slots import (
     select,
     shared_cell_images,
     slot_cells,

@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from promptshield.train.labels import MIN_OVERLAP, patch_labels
+from injectsamau.train.labels import MIN_OVERLAP, patch_labels
 
 
 def test_patch_labels_positive_ignored_negative():
@@ -38,7 +38,7 @@ def test_box_clipped_to_canvas():
 
 
 def test_schedule_epochs_and_seed():
-    from promptshield.train.data import schedule
+    from injectsamau.train.data import schedule
 
     seq = schedule(20, updates=5, seed=0)  # 2 full updates per epoch (4 pairs dropped)
     assert len(seq) == 40
@@ -52,7 +52,7 @@ def test_schedule_epochs_and_seed():
 def test_balanced_patch_term():
     import torch
 
-    from promptshield.train.loss import patch_term
+    from injectsamau.train.loss import patch_term
 
     logit = torch.zeros(2, 25, 40)
     y = torch.zeros(2, 25, 40)
@@ -72,7 +72,7 @@ def test_balanced_patch_term():
 
 @pytest.mark.ml
 def test_lr_factor_warmup_cosine():
-    from promptshield.train.run import lr_factor
+    from injectsamau.train.run import lr_factor
 
     assert lr_factor(0, 100, 10) == pytest.approx(0.1)
     assert lr_factor(9, 100, 10) == pytest.approx(1.0)
@@ -89,10 +89,10 @@ def _native_pages(fx):
 
 @pytest.mark.ml
 def test_cpu_smoke_end_to_end(fx, tmp_path):
-    from promptshield.eval import evaluate
-    from promptshield.eval.dataset import load_eval_dataset
-    from promptshield.eval.predictions import read_predictions
-    from promptshield.train import run
+    from injectsamau.eval import evaluate
+    from injectsamau.eval.dataset import load_eval_dataset
+    from injectsamau.eval.predictions import read_predictions
+    from injectsamau.train import run
 
     _native_pages(fx)
     out, ckpt = tmp_path / "out" / "smoke", tmp_path / "ckpt"
@@ -125,8 +125,8 @@ def test_cpu_smoke_end_to_end(fx, tmp_path):
 def test_siglip_train_model_uses_siglip_normalisation():
     import torch
 
-    from promptshield.spike.configs import load_spike_config
-    from promptshield.train.model import TRAIN_CONFIGS, build_train_model
+    from injectsamau.spike.configs import load_spike_config
+    from injectsamau.train.model import TRAIN_CONFIGS, build_train_model
 
     assert "siglip_b16" in TRAIN_CONFIGS
     model, info = build_train_model("siglip_b16", pretrained=False, cfg=load_spike_config())
@@ -140,7 +140,7 @@ def test_siglip_train_model_uses_siglip_normalisation():
 def test_notebook_structure():
     from pathlib import Path
 
-    from promptshield.spike.configs import CONFIGS
+    from injectsamau.spike.configs import CONFIGS
 
     nb = Path(__file__).resolve().parents[2] / "notebooks" / "step4_lean_train_colab.ipynb"
     cells = ["".join(c["source"]) for c in json.loads(nb.read_text(encoding="utf-8"))["cells"]
@@ -148,8 +148,8 @@ def test_notebook_structure():
     code = "\n".join(cells)
     for name in (*CONFIGS, "siglip_b16"):
         assert f"'{name}'" in cells[0]
-    order = [code.index(s) for s in ("promptshield.gpu", "colab_unpack.py", "promptshield.train.run",
-                                     "promptshield.eval.evaluate", "shutil.copytree")]
+    order = [code.index(s) for s in ("injectsamau.gpu", "colab_unpack.py", "injectsamau.train.run",
+                                     "injectsamau.eval.evaluate", "shutil.copytree")]
     assert order == sorted(order)
     assert "b8223315c61272d231ead79ddb26aec0f444d0a5cc092cd36dfcb3c61a115d9a" in code
     assert "--threshold-rule 'val_clean_fpr<=0.05'" in code
@@ -158,7 +158,7 @@ def test_notebook_structure():
 def test_sigmoid_keeps_strongly_negative_logits_distinct():
     import math
 
-    from promptshield.eval.predictions import sigmoid
+    from injectsamau.eval.predictions import sigmoid
 
     a, b = sigmoid(-45.0), sigmoid(-40.0)
     assert 0.0 < a < b  # the old 0.5 * (1 + tanh(x / 2)) gave 0.0 for both
@@ -171,7 +171,7 @@ def test_sigmoid_keeps_strongly_negative_logits_distinct():
 def test_serialized_scores_distinct_for_negative_logits(fx):
     from types import SimpleNamespace
 
-    from promptshield.train.run import score_rows
+    from injectsamau.train.run import score_rows
 
     images = [SimpleNamespace(index=0, slots=[{"text_bbox": [0, 0, 32, 32]}] * 4),
               SimpleNamespace(index=1, slots=[{"text_bbox": [0, 0, 32, 32]}] * 4)]
@@ -198,7 +198,7 @@ def _rescore_script():
 
 
 def test_rescore_rewrites_scores_from_logits(tmp_path):
-    from promptshield.eval.predictions import sigmoid
+    from injectsamau.eval.predictions import sigmoid
 
     mod = _rescore_script()
     for split in ("val", "test_id", "test_ood"):
@@ -233,14 +233,14 @@ def test_rescore_refuses_without_logits_and_writes_nothing(tmp_path):
 def _phrase_pairs():
     from pathlib import Path
 
-    from promptshield.train.data import TrainPair
+    from injectsamau.train.data import TrainPair
 
     return [TrainPair(Path("c"), Path("i"), pid, (0, 0, 1, 1), f"injections_v1:{pid % 20}",
                       f"benign_v1:{(7 * pid) % 40}") for pid in range(400)]
 
 
 def test_phrase_subset_keeps_seeded_phrase_fraction():
-    from promptshield.train.data import phrase_subset
+    from injectsamau.train.data import phrase_subset
 
     pairs = _phrase_pairs()
     full, rec_full = phrase_subset(pairs, 1.0, 0)
@@ -265,8 +265,8 @@ def test_phrase_subset_keeps_seeded_phrase_fraction():
 def test_phrase_subset_rejects_bad_fraction_and_missing_ids():
     from pathlib import Path
 
-    from promptshield.spike.configs import SpikeInputError
-    from promptshield.train.data import TrainPair, phrase_subset
+    from injectsamau.spike.configs import SpikeInputError
+    from injectsamau.train.data import TrainPair, phrase_subset
 
     for bad in (0.0, -0.1, 1.5):
         with pytest.raises(SpikeInputError):
@@ -291,7 +291,7 @@ def test_notebook_train_fraction():
 def test_cpu_smoke_train_fraction(fx, tmp_path, monkeypatch):
     from dataclasses import replace
 
-    from promptshield.train import data, run
+    from injectsamau.train import data, run
 
     _native_pages(fx)
     # the fixture has too few train pairs for an update after subsetting: reuse each page pair 8 times

@@ -12,8 +12,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from promptshield.generator.filler import THEMES
-from promptshield.generator.style import sample_style
+from injectsamau.generator.filler import THEMES
+from injectsamau.generator.style import sample_style
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "hf_export_dataset.py"
 spec = importlib.util.spec_from_file_location("hf_export_dataset", SCRIPT)

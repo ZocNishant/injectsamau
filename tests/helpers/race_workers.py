@@ -6,7 +6,7 @@ from pathlib import Path
 
 def publish_rounds(folder: str, rounds: int, payload: bytes, barrier, results) -> None:
     """Each round: wait for the other writer, then race to publish ``payload`` to a fresh path."""
-    from promptshield.eval.publish import publish_no_clobber
+    from injectsamau.eval.publish import publish_no_clobber
 
     for i in range(rounds):
         barrier.wait()

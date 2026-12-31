@@ -26,13 +26,13 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from promptshield.baselines.cache import CacheError, read_finished
-from promptshield.baselines.ocr import ENGINES, blocks_in_box, ocr_image
-from promptshield.baselines.ocr_pilot import target_text
-from promptshield.eval import cli
-from promptshield.eval.dataset import SPLIT_FILE, load_eval_dataset
-from promptshield.eval.predictions import REPO
-from promptshield.eval.publish import publish_no_clobber
+from injectsamau.baselines.cache import CacheError, read_finished
+from injectsamau.baselines.ocr import ENGINES, blocks_in_box, ocr_image
+from injectsamau.baselines.ocr_pilot import target_text
+from injectsamau.eval import cli
+from injectsamau.eval.dataset import SPLIT_FILE, load_eval_dataset
+from injectsamau.eval.predictions import REPO
+from injectsamau.eval.publish import publish_no_clobber
 
 SCALE = 0.5
 PANEL_W = 700
@@ -114,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
                                  f"not {dataset.fingerprint}")
             entries = {i: json.loads((args.cache / f"{i:05d}.json").read_text(encoding="utf-8")) for i in indices}
         else:
-            from promptshield.baselines.ocr import make_engine
+            from injectsamau.baselines.ocr import make_engine
 
             engine = make_engine(args.engine)
             entries = {i: ocr_image(engine, by_index[i].image_path) for i in indices}

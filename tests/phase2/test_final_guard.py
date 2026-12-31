@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.phase2 import final_guard as fg
-from promptshield.phase2 import split as sp
-from promptshield.phase2.manifest import ManifestError, sha256_file
+from injectsamau.phase2 import final_guard as fg
+from injectsamau.phase2 import split as sp
+from injectsamau.phase2.manifest import ManifestError, sha256_file
 
 
 def sha(text: str) -> str:

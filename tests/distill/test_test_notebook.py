@@ -5,7 +5,7 @@ import ast
 import json
 from pathlib import Path
 
-from promptshield.distill import test_lock
+from injectsamau.distill import test_lock
 
 REPO = Path(__file__).resolve().parents[2]
 NB = REPO / "notebooks" / "v2_distill_test_colab.ipynb"

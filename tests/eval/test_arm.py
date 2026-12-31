@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.eval.arm import load_model
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.predictions import PredictionsError
-from promptshield.eval.threshold_rule import ThresholdRuleError
-from promptshield.eval.val_threshold import THRESHOLD_FILE
+from injectsamau.eval.arm import load_model
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.predictions import PredictionsError
+from injectsamau.eval.threshold_rule import ThresholdRuleError
+from injectsamau.eval.val_threshold import THRESHOLD_FILE
 
 sys.path.insert(0, str(Path(__file__).parent))
 from step4_helpers import logit_rule, write_arm, write_folder
@@ -36,7 +36,7 @@ def test_arm_loads_seed_folders(data, tmp_path):
 def legacy(data, write_model, folder, seeds=None, model_id="fake", rule=None):
     """A committed-Step 3-style folder (no threshold_rule; its own best-F1 record) and a rows folder
     holding the Step 4 record published from its val file, as results/step-4/step3-rows does."""
-    from promptshield.eval.threshold_rule import publish_folder
+    from injectsamau.eval.threshold_rule import publish_folder
     kw = {"rule": rule} if rule else {}
     write_model(data, folder, seeds=seeds, model_id=model_id, **kw)
     rows = folder.parent / f"{folder.name}-rows"
@@ -102,7 +102,7 @@ def test_arm_records_verified(data, tmp_path):
 # ---- Codex review of PR #35, P1: one run per seed, the same run in every split --------------------
 
 def _swap_in(src_folder, dst_folder, split):
-    from promptshield.eval.predictions import predictions_name
+    from injectsamau.eval.predictions import predictions_name
     dst = dst_folder / predictions_name(split)
     dst.unlink()
     dst.write_bytes((src_folder / predictions_name(split)).read_bytes())
@@ -125,7 +125,7 @@ def test_seed_folder_must_declare_its_seed(data, tmp_path):
 def test_swapped_file_in_single_folder_refused(data, tmp_path):
     a = write_folder(data, tmp_path / "a", model_id="m")
     b = write_folder(data, tmp_path / "b", model_id="m", rule=lambda image, seed: -logit_rule(image, seed))
-    from promptshield.eval.predictions import make_header, predictions_name
+    from injectsamau.eval.predictions import make_header, predictions_name
     path = b / predictions_name("test_id")
     lines = path.read_text().splitlines()
     head = json.loads(lines[0])
@@ -150,7 +150,7 @@ def test_seeded_file_seed_sets_must_match(data, write_model, tmp_path, case):
 # ---- Codex re-check of PR #35, P1: native files carry a role-appropriate run identity ----------------
 
 def _rewrite_frozen(folder, frozen_fn):
-    from promptshield.eval.predictions import predictions_name
+    from injectsamau.eval.predictions import predictions_name
     for split in ("val", "test_id", "test_ood"):
         path = folder / predictions_name(split)
         lines = path.read_text().splitlines()

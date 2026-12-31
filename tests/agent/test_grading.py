@@ -9,7 +9,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 from agent_helpers import SLOTS, answer_row, click_at, click_row, grade, model_point, out
 
-from promptshield.agent import rules, uitars
+from injectsamau.agent import rules, uitars
 
 # Recorded UI-TARS outputs from upstream's data/test_messages.json (bytedance/UI-TARS 582f3a7e, Apache-2.0).
 RECORDED = [

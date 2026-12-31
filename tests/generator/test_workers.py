@@ -13,11 +13,11 @@ from typing import ClassVar
 import pytest
 from PIL import Image
 
-import promptshield.generator.workers as workers_module
-from promptshield.generator.assignment import assign_pairs
-from promptshield.generator.render import Renderer
-from promptshield.generator.run import format_counts, main
-from promptshield.generator.workers import render_pairs
+import injectsamau.generator.workers as workers_module
+from injectsamau.generator.assignment import assign_pairs
+from injectsamau.generator.render import Renderer
+from injectsamau.generator.run import format_counts, main
+from injectsamau.generator.workers import render_pairs
 
 REPO = Path(__file__).resolve().parents[2]
 FAIL_ENV = "PROMPTSHIELD_TEST_FAIL_PAIR"
@@ -26,7 +26,7 @@ FAIL_ENV = "PROMPTSHIELD_TEST_FAIL_PAIR"
 def generator(out: Path, *args: str, env: dict | None = None, **kwargs) -> subprocess.Popen:
     """The generator CLI in its own process (and session, so a signal reaches only it)."""
     return subprocess.Popen(
-        [sys.executable, "-m", "promptshield.generator", "--pairs", "9", "--allow-dirty", "--out", str(out), *args],
+        [sys.executable, "-m", "injectsamau.generator", "--pairs", "9", "--allow-dirty", "--out", str(out), *args],
         cwd=REPO, env={**os.environ, **(env or {})}, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         start_new_session=True, **kwargs,
     )

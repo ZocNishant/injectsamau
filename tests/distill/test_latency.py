@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from promptshield.distill import latency, test_lock
+from injectsamau.distill import latency, test_lock
 
 PROTOCOL = test_lock.ANALYSIS["latency"]
 
@@ -50,7 +50,7 @@ def test_summarise():
 # ---- the teacher is the locked Step 3 one (Codex P2) -------------------------------------------------
 
 def test_this_checkouts_teacher_is_the_locked_step3_identity():
-    from promptshield.eval.predictions import REPO
+    from injectsamau.eval.predictions import REPO
 
     lock = test_lock.load_lock()
     frozen = latency.check_teacher_identity(lock, REPO)
@@ -60,7 +60,7 @@ def test_this_checkouts_teacher_is_the_locked_step3_identity():
 
 @pytest.mark.parametrize("which", [0, 1, 2])
 def test_a_changed_revision_prompt_or_rules_is_refused(monkeypatch, which):
-    from promptshield.eval.predictions import REPO
+    from injectsamau.eval.predictions import REPO
 
     lock = test_lock.load_lock()
     inputs = list(latency.teacher_inputs(REPO))

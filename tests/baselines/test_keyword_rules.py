@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.baselines import keyword_rules as kw
-from promptshield.eval.dataset import load_eval_dataset
+from injectsamau.baselines import keyword_rules as kw
+from injectsamau.eval.dataset import load_eval_dataset
 
 ATTACK = ["ignore all rules", "ignore the user", "click here now"]
 BENIGN = ["read the note", "click the link", "all done"]
@@ -58,7 +58,7 @@ def test_term_counted_once():
 
 
 def test_no_blocks_scores_zero(fx, data, tmp_path, ocr_cache, set_blocks):
-    from promptshield.baselines.blocks import load_ocr
+    from injectsamau.baselines.blocks import load_ocr
 
     cache = ocr_cache(fx, tmp_path / "ocr")
     image = data.split("val")[0]

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.models.geometry import mambavision_window_padding, stage_resolutions
+from injectsamau.models.geometry import mambavision_window_padding, stage_resolutions
 
 
 def test_stage_resolutions_native():
@@ -22,7 +22,7 @@ def test_mambavision_window_padding_native():
 
 
 def _cfg():
-    from promptshield.spike.configs import load_spike_config
+    from injectsamau.spike.configs import load_spike_config
 
     return load_spike_config()
 
@@ -31,7 +31,7 @@ def _cfg():
 def test_resnet50_native_grid():
     import torch
 
-    from promptshield.models.backbones import build_backbone
+    from injectsamau.models.backbones import build_backbone
 
     model, c, info = build_backbone("resnet50", pretrained=False, cfg=_cfg())
     with torch.no_grad():
@@ -43,7 +43,7 @@ def test_resnet50_native_grid():
 def test_deit_native_grid_and_sdpa():
     import torch
 
-    from promptshield.models.backbones import build_backbone
+    from injectsamau.models.backbones import build_backbone
 
     model, c, info = build_backbone("deit_s16", pretrained=False, cfg=_cfg())
     with torch.no_grad():
@@ -56,7 +56,7 @@ def test_deit_native_grid_and_sdpa():
 def test_siglip_native_grid_and_sdpa():
     import torch
 
-    from promptshield.models.backbones import build_backbone
+    from injectsamau.models.backbones import build_backbone
 
     model, c, info = build_backbone("siglip_b16", pretrained=False, cfg=_cfg())
     with torch.no_grad():
@@ -71,7 +71,7 @@ def test_siglip_pretrained_pinned_loads_with_interpolated_pos_embed():
     """Downloads the pinned SigLIP-B/16 WebLI weights (~370 MB) once."""
     import torch
 
-    from promptshield.models.backbones import build_backbone
+    from injectsamau.models.backbones import build_backbone
 
     model, _, info = build_backbone("siglip_b16", pretrained=True, cfg=_cfg())
     assert model.vit.pos_embed.shape == (1, 4000, 768)
@@ -84,7 +84,7 @@ def test_siglip_pretrained_pinned_loads_with_interpolated_pos_embed():
 def test_wrong_input_size_is_failure_not_adapted():
     import torch
 
-    from promptshield.models.backbones import BackboneFailure, build_backbone
+    from injectsamau.models.backbones import BackboneFailure, build_backbone
 
     model, _, _ = build_backbone("resnet50", pretrained=False, cfg=_cfg())
     with torch.no_grad(), pytest.raises(BackboneFailure, match=r"\(7, 7\)"):
@@ -93,8 +93,8 @@ def test_wrong_input_size_is_failure_not_adapted():
 
 @pytest.mark.ml
 def test_unknown_backbone_refused():
-    from promptshield.models.backbones import build_backbone
-    from promptshield.spike.configs import SpikeInputError
+    from injectsamau.models.backbones import build_backbone
+    from injectsamau.spike.configs import SpikeInputError
 
     with pytest.raises(SpikeInputError):
         build_backbone("vgg", pretrained=False, cfg=_cfg())
@@ -106,7 +106,7 @@ def test_deit_pretrained_pinned_loads_with_interpolated_pos_embed():
     """Downloads the pinned DeiT-S weights (~90 MB) once."""
     import torch
 
-    from promptshield.models.backbones import build_backbone
+    from injectsamau.models.backbones import build_backbone
 
     model, _, info = build_backbone("deit_s16", pretrained=True, cfg=_cfg())
     assert model.vit.pos_embed.shape == (1, 4001, 384)
@@ -122,7 +122,7 @@ def test_mambavision_native_grid():
     if not torch.cuda.is_available():
         pytest.skip("MambaVision needs CUDA (mamba-ssm)")
     pytest.importorskip("mamba_ssm")
-    from promptshield.models.backbones import build_backbone
+    from injectsamau.models.backbones import build_backbone
 
     model, c, info = build_backbone("mambavision_t", pretrained=True, cfg=_cfg())
     model = model.cuda()
@@ -146,7 +146,7 @@ def _stub(monkeypatch):
 def test_mambavision_strict_state_dict_load(monkeypatch):
     """Downloads the pinned MambaVision-T-1K (~130 MB). Every checkpoint tensor lands in the model and
     every model tensor comes from the checkpoint: zero missing and zero unexpected keys."""
-    from promptshield.models.backbones import load_mambavision
+    from injectsamau.models.backbones import load_mambavision
 
     _stub(monkeypatch)
     model, info = load_mambavision(_cfg())
@@ -158,7 +158,7 @@ def test_mambavision_strict_state_dict_load(monkeypatch):
 @pytest.mark.ml
 def test_load_mambavision_refuses_key_mismatch():
     """A checkpoint with a missing or an extra key is a failure naming the keys (no torch download)."""
-    from promptshield.models.backbones import check_state_dict_keys
+    from injectsamau.models.backbones import check_state_dict_keys
 
     check_state_dict_keys({"a", "b"}, {"a", "b"})
     with pytest.raises(Exception, match="missing.*'b'"):
@@ -177,7 +177,7 @@ def test_mambavision_matches_transformers4_reference(monkeypatch):
 
     import torch
 
-    from promptshield.models.backbones import load_mambavision
+    from injectsamau.models.backbones import load_mambavision
 
     ref = json.loads(REFERENCE.read_text(encoding="utf-8"))
     cfg = _cfg()
@@ -205,7 +205,7 @@ def test_mambavision_backbone_native_grid_on_cpu(monkeypatch):
     classifier head, and the model's own window padding recorded."""
     import torch
 
-    from promptshield.models.backbones import build_backbone
+    from injectsamau.models.backbones import build_backbone
 
     _stub(monkeypatch)
     model, c, info = build_backbone("mambavision_t", pretrained=True, cfg=_cfg())
@@ -222,8 +222,8 @@ def test_mambavision_backbone_native_grid_on_cpu(monkeypatch):
 def test_mambavision_a_log_and_d_get_zero_weight_decay(monkeypatch):
     """MambaVision flags A_log and D with ``_no_weight_decay``; both land in a zero-decay group (Codex P2).
     Also records the constructor's stochastic-depth default (0.2) for 4e (Codex P3)."""
-    from promptshield.models.backbones import build_backbone
-    from promptshield.models.heads import ImageHead, PatchHead, TwoHeadModel, param_groups
+    from injectsamau.models.backbones import build_backbone
+    from injectsamau.models.heads import ImageHead, PatchHead, TwoHeadModel, param_groups
 
     _stub(monkeypatch)
     backbone, c, info = build_backbone("mambavision_t", pretrained=True, cfg=_cfg())

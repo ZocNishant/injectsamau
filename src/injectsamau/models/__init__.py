@@ -1,0 +1,1 @@
+"""InjectSamau models subpackage."""
