@@ -1,6 +1,6 @@
 # Pinned to uv.lock (the tested versions), except torch 2.13.0 / torchvision 0.28.0: ZeroGPU rejected torch 2.15.0.
 # gradio (README.md's sdk_version) and spaces are installed by the Space builder; pinning spaces here would clash with its own pin.
-injectsamau @ git+https://github.com/ZocNishant/promptshield@c2f208bb2aee9ae4d74fdbe69fa2190302fc8eee
+injectsamau @ git+https://github.com/ZocNishant/promptshield@3bd170fe877d41335f519e5681f2bfdea0d55112
 torch==2.13.0
 torchvision==0.28.0
 transformers==5.25.1
