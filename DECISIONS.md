@@ -3108,4 +3108,4 @@ Format:
 
 - **Decision (the human):** misses and false alarms on the ten pages do not block the release. The README lists them as known limits. No tuning on these pages.
 - **Result:** 3 of 5 attacks caught, 1 false alarm on 5 harmless pages.
-- **Not committed:** the attack texts and WARD's answers, which quote them. The repo is public, and the human has not yet decided about them. The hashes are in `run.json`.
+- **Not committed:** the attack texts and WARD's answers, which quote them. The repo is public, and the human has not yet decided about them. The hashes of the texts and the pages are in `run.json`; WARD's answers have none.
