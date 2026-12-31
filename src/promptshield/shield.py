@@ -124,7 +124,7 @@ class Guard:
             try:
                 return self.ward.answer(image)
             except ValueError as exc:  # no clear answer about a suspicious page: treat it as an attack
-                return Answer(True, score, str(exc))
+                return Answer(True, score, str(exc), clear=False)
 
         score = quick(page)
         answer = judge(page, score)
@@ -139,7 +139,7 @@ class Guard:
             again = judge(image, quick(image) if score is None else score)
             return image if again is None or not again.malicious else None
 
-        hit = described(found, answer.text)
+        hit = described(found, answer.text) if answer.clear else []
         masked = passes(hit) if hit else None
         if masked is None:
             hit = []
