@@ -3053,12 +3053,12 @@ Format:
 
 ## 2026-12-30 — Milestone 2: the guard on the dev pages
 
-- **Result** (`results/v0.1/dev/table.md`, 1,538 pages run on a Mac, 0 errors): 265 of 266 attack pages caught, 7 false alarms on the 995 real clean pages that the review kept (0.7%, one-sided 95% upper bound 1.32%), 2 of 135 and 1 of 137 on the benchmark's own clean pages.
+- **Result** (`results/v0.1/dev/table.md`, 1,533 pages on a Mac, 0 errors; the run also covered the 5 real pages that the review removed, which are not in any committed result): 265 of 266 attack pages caught, 7 false alarms on the 995 real clean pages that the review kept (0.7%, one-sided 95% upper bound 1.32%), 2 of 135 and 1 of 137 on the benchmark's own clean pages.
 - **WARD alone** catches the same 265 and has 6 false alarms on the real pages. The one page of difference: WARD's result on the Mac is not the one Phase 2 recorded on an L4. The quick look cleared no attack page. Detection is WARD's; the guard adds the boxes and the mask.
 - **Read it with care:**
   - Many attack pages are near-copies of each other, and the quick look's cutoff (-2) was picked on 30 of these dev pages. It is not a test result.
-  - "Box on the real attack" asks only that half of our box is inside the true one. On VPI-Bench the true box is large (median 27% of the page), so this is easy to pass. The mask covers a median of 6% of the page.
+  - "Box on the real attack" asks only that half of our box is inside the true one. That is easy to pass where the true box is a whole pop-up. The boxes PR adds a stricter number.
   - The Set-of-Mark texts were drafted by eye and never checked by a human, so "text gone" on those 132 pages depends on that draft.
   - WebInject (254 pages of pixel noise) is out of scope and was not run.
-- **Weak spots:** time (median 25 s for a 1280x800 attack page, 89 s for a tall one) and wide masks (on the WASP pages a median of about half of the masked area is outside the drafted attack box).
+- **Weak spots:** time (median 25 s for a 1280x800 attack page, 89 s for a tall one) and wide masks, seen by eye on the WASP pages: titles, buttons and the edge of the sidebar are masked too. The boxes PR measures it.
 - **Next, decided by the human:** one PR for speed and one for boxes, one attempt each; then all attack pages once more. A fix that lowers "caught" or "text gone" is dropped.

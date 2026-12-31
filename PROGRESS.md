@@ -1168,6 +1168,6 @@ Format:
 - **Blockers:** None.
 
 ## Milestone 2 — results table on dev — 2026-12-30
-- **Done:** `python -m promptshield.bench.guard_table` (run, ward, table), the run on 1,538 dev pages and `results/v0.1/dev/`. Accepted by the human. Reviewed by Codex in two parts; four P1 and two P2 on the runner, two more P1 in its re-check, two P1 and one P2 on the table, all fixed.
+- **Done:** `python -m promptshield.bench.guard_table` (run, ward, table), the run on the dev pages (1,533 in the table) and `results/v0.1/dev/`. Accepted by the human. Reviewed by Codex in two parts; four P1 and two P2 on the runner, two more P1 in its re-check, two P1 and one P2 on the table, all fixed.
 - **Next:** speed, then boxes, then the attack pages again. Then milestone 3.
 - **Blockers:** None.
