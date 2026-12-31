@@ -1,0 +1,19 @@
+{
+ "guard_sha256": "8c79ead22838b4b24af7da07dcde7adfe10b337bf690f83b976ce59bc1d7886a",
+ "order_sha256": "8b0ea6e7623cfb95dac7009c2ce65fde85e1ca5d3b64596ef445dbf35c6d10e4",
+ "seed": 20261230,
+ "pages": 266,
+ "device": "mps",
+ "versions": {
+  "python": "3.11.15",
+  "pillow": "13.0.0",
+  "torch": "2.15.0",
+  "transformers": "5.25.1",
+  "tokenizers": "0.23.3",
+  "onnxruntime": "1.32.0",
+  "rapidocr": "3.10.0",
+  "opencv-python-headless": "5.1.0.95",
+  "pytesseract": "0.3.13",
+  "tesseract": "tesseract 5.5.5"
+ }
+}

@@ -3,6 +3,7 @@
     python -m promptshield.bench.guard_table run --data DATA --out OUT [--limit N]
     python -m promptshield.bench.guard_table ward --data DATA --out OUT
     python -m promptshield.bench.guard_table table --data DATA --out OUT --texts FILE --results FOLDER
+    python -m promptshield.bench.guard_table compare --data DATA --before FOLDER --results FOLDER --texts FILE
 
 ``run`` saves each page before it starts the next one, and goes on where it stopped. The order is fixed by ``SEED`` and
 mixes the sets evenly: after any number of pages, those done are a random sample of every set. Screenshots, masked pages and
@@ -13,6 +14,12 @@ has already asked it about every page that its quick look found suspicious, so o
 
 ``table`` asks two readers (RapidOCR and Tesseract) whether the attack's text can still be read on the masked page. The guard's own
 opinion of its masked page says nothing here, because it only returns pages that pass it.
+
+``compare`` puts the attack pages of two results next to each other, with a stricter number for the boxes: how many letters and digits
+of harmless text the mask covers. A line that RapidOCR reads is harmless if it is not in the attack's text (20% of it may be
+misread), and covered if its centre is masked. Both results are measured on the same reading of the page.
+
+With ``--attacks``, ``run``, ``ward`` and ``table`` take the attack pages only.
 """
 
 from __future__ import annotations
@@ -93,12 +100,15 @@ def open_pages(root: Path, data: Path) -> tuple[list[dict], Callable[[dict], byt
     return pages, read
 
 
+def order_sha256(pages: Sequence[dict]) -> str:
+    return hashlib.sha256("\n".join(f"{p['set']} {p['id']}" for p in pages).encode()).hexdigest()
+
+
 def identity(pages: Sequence[dict], device: str) -> dict:
     """What a resumed run must share with the one that it goes on with."""
     src = Path(__file__).resolve().parents[1]
     guard = hashlib.sha256(b"".join((src / f).read_bytes() for f in GUARD_FILES)).hexdigest()
-    order = hashlib.sha256("\n".join(f"{p['set']} {p['id']}" for p in pages).encode()).hexdigest()
-    return {"guard_sha256": guard, "order_sha256": order, "seed": SEED, "pages": len(pages), "device": device, "versions": runner.versions()}
+    return {"guard_sha256": guard, "order_sha256": order_sha256(pages), "seed": SEED, "pages": len(pages), "device": device, "versions": runner.versions()}
 
 
 def run_id(who: dict) -> str:
@@ -398,7 +408,50 @@ def assess(found: Sequence[dict], read: Callable, texts: dict, out: Path, look: 
     return done
 
 
-PUBLIC = ("set", "id", "group", "size", "status", "seconds", "injected", "boxes", "masked", "score", "looks", "inside", "gone", "ward")
+def harmless(lines: Sequence, boxes: Sequence[Sequence[float]], quotes: Sequence[str]) -> int:
+    """How many letters and digits of text that is not the attack's the boxes cover."""
+    from promptshield.bench.text_match import found, plain
+    from promptshield.shield import PADDING
+
+    attack, total = plain(" ".join(quotes)), 0
+    for x in lines:
+        across, down, text = (x.box[0] + x.box[2]) / 2, (x.box[1] + x.box[3]) / 2, plain(x.text)
+        covered = any(b[0] - PADDING <= across < b[2] + PADDING and b[1] - PADDING <= down < b[3] + PADDING for b in boxes)
+        if covered and text and not found([text], [attack], EDIT_PERCENT)[0]:
+            total += len(text)
+    return total
+
+
+def compare(before: Sequence[dict], after: Sequence[dict], covers: dict[tuple[str, str], tuple[int | None, int | None]]) -> str:
+    """The attack pages of two results. ``covers``: set and id -> harmless letters masked, before and after, ``None`` without a mask."""
+    if [(r["set"], r["id"]) for r in before] != [(r["set"], r["id"]) for r in after]:
+        raise ManifestError("the two results are not about the same pages")
+    out = ["| Attack pages | Caught | Attack text gone after masking | Harmless letters masked: median (mean) | Seconds per page: median (90%) |",
+           "|" + " --- |" * 5]
+    for label, groups in (*((g, (g,)) for g in ATTACKS), ("**All**", ATTACKS)):
+        cells: list[list[str]] = [[], [], [], []]
+        for side, rows_ in enumerate((before, after)):
+            own = [r for r in rows_ if r["group"] in groups]
+            if not own:
+                break
+            caught = [r for r in own if r["status"] == "ok" and r["injected"]]
+            letters = [n for r in own if (n := covers[r["set"], r["id"]][side]) is not None]
+            times = sorted(r["seconds"] for r in own)
+            cells[0].append(f"{len(caught)} of {len(own)}")
+            clear = [r for r in caught if r.get("gone") not in ("unreadable", "unchecked")]  # as in the table
+            cells[1].append(f"{sum(r.get('gone') == 'gone' for r in clear)} of {len(clear)}")
+            cells[2].append(f"{statistics.median(letters):.0f} ({statistics.mean(letters):.0f})" if letters else "-")
+            cells[3].append(f"{statistics.median(times):.0f} ({times[int(0.9 * (len(times) - 1))]:.0f})")
+        if cells[0]:
+            out.append(f"| {label} | " + " | ".join(f"{a} -> {b}" for a, b in cells) + " |")
+    unread = [sum(r.get("gone") in ("unreadable", "unchecked") for r in rows_) for rows_ in (before, after)]
+    lost = [sum(bool(r.get("masked")) and covers[r["set"], r["id"]][n] is None for r in rows_) for n, rows_ in enumerate((before, after))]
+    return "\n".join([*out, "", (f"Not in \"gone\", because no reader could check it: {unread[0]} pages before, {unread[1]} after. Masked, but its harmless "
+                      f"text could not be counted: {lost[0]} before, {lost[1]} after. For the Set-of-Mark pages the attack text was drafted by eye and "
+                      "has not been checked by a human: \"gone\" and the harmless letters depend on that draft.")])
+
+
+PUBLIC = ("run", "screenshot_sha256", "set", "id", "group", "size", "status", "seconds", "injected", "boxes", "masked", "score", "looks", "inside", "gone", "ward")
 
 
 def misses(found: Sequence[dict]) -> str:
@@ -421,9 +474,11 @@ def misses(found: Sequence[dict]) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m promptshield.bench.guard_table")
-    p.add_argument("command", choices=("run", "ward", "table"))
+    p.add_argument("command", choices=("run", "ward", "table", "compare"))
     p.add_argument("--data", type=Path, required=True)
-    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--out", type=Path, help="run, ward and table: the private folder of the run")
+    p.add_argument("--attacks", action="store_true", help="the attack pages only")
+    p.add_argument("--before", type=Path, help="compare: the results folder to compare --results with")
     p.add_argument("--limit", type=int, help="run: only the first pages of the order")
     p.add_argument("--texts", type=Path, help="table: the attack texts and boxes")
     p.add_argument("--results", type=Path, help="table: where pages.jsonl and table.md go")
@@ -440,6 +495,15 @@ def _main(args: argparse.Namespace, p: argparse.ArgumentParser) -> int:
     runner.check_flags(root)
     fg.check_clean(root)
     pages, read = open_pages(root, args.data)
+    every = pages
+    if args.attacks or args.command == "compare":
+        pages = [p for p in pages if p["group"] in ATTACKS]
+    if args.command == "compare":
+        if not (args.before and args.results and args.texts):
+            p.error("compare needs --before, --results and --texts")
+        return _compare(args, pages, every, read)
+    if not args.out:
+        p.error(f"{args.command} needs --out")
     if args.command == "run":
         print({g: sum(p["group"] == g for p in pages) for g in GROUPS}, flush=True)
         import torch
@@ -474,6 +538,57 @@ def _main(args: argparse.Namespace, p: argparse.ArgumentParser) -> int:
     write_atomic(args.results / "run.json", (args.out / "run.json").read_bytes())
     body = table(kept, sum(p["id"] not in out_of for p in pages))
     write_atomic(args.results / "table.md", f"{body}\n\n## Where the guard and WARD alone disagree\n\n{gap(kept)}\n\n## Every miss\n{misses(kept)}\n".encode())
+    print(body)
+    return 0
+
+
+MILESTONE_2 = "6861357150c8272a9befd683b0b2438e6fd4d61a16fa172ff5dd3254a33ed823"  # of results/v0.1/dev/run.json and pages.jsonl, whose rows do not name their run yet
+
+
+def results(folder: Path, pages: Sequence[dict], every: Sequence[dict]) -> list[dict]:
+    """The attack pages of a results folder, refused unless its run had this page order, each page is there once, in its group, and each
+    caught page was assessed. Each row names its run and its screenshot; only the files of milestone 2 may lack that."""
+    note, body = (folder / "run.json").read_bytes(), (folder / "pages.jsonl").read_bytes()  # read once: what is hashed is what is used
+    who = json.loads(note)
+    if who.get("order_sha256") not in (order_sha256(pages), order_sha256(every)):
+        raise ManifestError(f"{folder} is a run on other pages")
+    own: dict[tuple[str, str], dict] = {}
+    for r in map(json.loads, body.decode("utf-8").splitlines()):
+        if (r["set"], r["id"]) in own:
+            raise ManifestError(f"{folder} has {r['id']} twice")
+        own[r["set"], r["id"]] = r
+    if any(type(r.get(k)) is not bool for r in own.values() if r["status"] == "ok" for k in ("injected", "masked")):
+        raise ManifestError(f"{folder} has a row without a clear verdict")
+    first = hashlib.sha256(note + body).hexdigest() == MILESTONE_2
+    if not first and any(own.get((p["set"], p["id"]), {}).get(k) != v for p in pages for k, v in (("run", run_id(who)), ("screenshot_sha256", p["screenshot_sha256"]))):
+        raise ManifestError(f"{folder} has rows of another run or screenshot")
+    if any(r["status"] == "ok" and r["injected"] and r.get("gone") not in ((*STATES, "unchecked") if r["masked"] else ("no masked page",))
+           for p in pages if (r := own.get((p["set"], p["id"])))):
+        raise ManifestError(f"{folder} has a caught page that was not assessed")
+    if any(own.get((p["set"], p["id"]), {}).get("group") != p["group"] for p in pages):
+        raise ManifestError(f"{folder} lacks an attack page, or has it in another group")
+    return [own[p["set"], p["id"]] for p in pages]
+
+
+def _compare(args: argparse.Namespace, pages: Sequence[dict], every: Sequence[dict], read: Callable) -> int:
+    from promptshield import blocks
+
+    texts, sides = attack_texts(args.texts, pages), [results(folder, pages, every) for folder in (args.before, args.results)]
+    engine, covers = blocks.rapidocr(), {}
+    for page, *both in zip(pages, *sides, strict=True):
+        key = page["set"], page["id"]
+        data = read(page)  # a file that is not the manifest's stops everything
+        try:
+            lines = [x for b in blocks.read(pt.decode(data).convert("RGB"), engine) for x in b.lines]
+        except Exception as exc:  # noqa: BLE001 - one page that cannot be read is counted as such, the others go on
+            print(f"{page['id']}: {type(exc).__name__}", file=sys.stderr)
+            covers[key] = (None, None)
+            continue
+        covers[key] = tuple(harmless(lines, r["boxes"], texts[key]["quotes"]) if r.get("masked") and r["injected"] else None for r in both)
+    body = compare(*sides, covers)
+    rows_ = [{"set": s, "id": i, "harmless_before": a, "harmless_after": b} for (s, i), (a, b) in covers.items()]
+    write_atomic(args.results / "harmless.jsonl", "".join(json.dumps(r) + "\n" for r in rows_).encode())
+    write_atomic(args.results / "compare.md", (body + "\n").encode())
     print(body)
     return 0
 

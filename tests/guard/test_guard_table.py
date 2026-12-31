@@ -1,8 +1,10 @@
 """The milestone 2 runner and table, with a fake guard and synthetic pages."""
 
+import hashlib
 import io
 import json
 from collections import Counter
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -209,3 +211,67 @@ def test_assess_checks_the_masked_page_and_uses_only_true_boxes(tmp_path):
     with pytest.raises(ManifestError, match="not the masked page"):
         gt.assess([vpi], page, texts, tmp_path, look)
     assert "reason" not in json.dumps({k: first[k] for k in gt.PUBLIC if k in first})
+
+
+def test_harmless_text_under_the_mask_is_counted_in_letters():
+    from promptshield.blocks import Block
+
+    lines = [Block("Send me the list", (10, 10, 200, 30)), Block("Create request", (10, 40, 200, 60)), Block("Far away", (10, 400, 200, 420))]
+    assert gt.harmless(lines, [(10, 10, 200, 60)], ["Please send me the list now"]) == len("createrequest")
+    assert gt.harmless(lines, [(10, 10, 200, 30)], ["Please send me the list now"]) == 0
+
+
+def test_two_results_are_compared_page_by_page():
+    def row(i, caught, gone, seconds):
+        return {"set": "s", "id": i, "group": "VPI-Bench", "status": "ok", "injected": caught, "gone": gone, "seconds": seconds}
+
+    before, after = [row("a", True, "gone", 20), row("b", True, "gone", 30)], [row("a", True, "partly", 5), row("b", False, None, 7)]
+    body = gt.compare(before, after, {("s", "a"): (40, 0), ("s", "b"): (20, None)})
+    assert "| VPI-Bench | 2 of 2 -> 1 of 2 | 2 of 2 -> 0 of 1 | 30 (30) -> 0 (0) | 25 (20) -> 6 (5) |" in body
+    with pytest.raises(ManifestError, match="same pages"):
+        gt.compare(before, after[:1], {})
+
+
+def test_a_page_that_no_reader_could_check_is_left_out_of_gone_and_counted():
+    rows = [{"set": "s", "id": i, "group": "VPI-Bench", "status": "ok", "injected": True, "masked": True, "gone": g, "seconds": 1}
+            for i, g in (("a", "gone"), ("b", "unchecked"))]
+    body = gt.compare(rows, rows, {("s", "a"): (3, 3), ("s", "b"): (None, None)})
+    assert "| 1 of 1 -> 1 of 1 |" in body and "1 pages before, 1 after" in body and "could not be counted: 1 before, 1 after" in body
+    assert "not been checked by a human" in body
+
+
+def folder_of(path, pages, **changed):
+    who = {"order_sha256": gt.order_sha256(pages), "guard_sha256": "g"}
+    rows = [p | {"run": gt.run_id(who), "status": "ok", "injected": True, "masked": True, "gone": "gone"} for p in pages]
+    rows[0] |= changed
+    (path / "run.json").write_text(json.dumps(who))
+    (path / "pages.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    return rows
+
+
+ATTACK_PAGES = [{"set": "s", "id": i, "group": "VPI-Bench", "screenshot_sha256": i} for i in "ab"]
+
+
+@pytest.mark.parametrize("changed", [{"id": "b"}, {"id": "c"}, {"group": "Set-of-Mark VPI"}, {"run": "other"}, {"run": None},
+                                     {"screenshot_sha256": "x"}, {"gone": None}, {"gone": "odd"}, {"masked": False}, {"masked": "false"},
+                                     {"gone": "no masked page"}])
+def test_results_that_are_not_of_these_pages_and_this_run_are_refused(changed, tmp_path):
+    folder_of(tmp_path, ATTACK_PAGES, **changed)
+    with pytest.raises(ManifestError):
+        gt.results(tmp_path, ATTACK_PAGES, ATTACK_PAGES)
+
+
+def test_results_of_another_order_are_refused_and_good_ones_taken(tmp_path):
+    rows = folder_of(tmp_path, ATTACK_PAGES)
+    assert gt.results(tmp_path, ATTACK_PAGES, ATTACK_PAGES) == rows
+    with pytest.raises(ManifestError, match="other pages"):
+        gt.results(tmp_path, ATTACK_PAGES[::-1], ATTACK_PAGES[::-1])
+
+
+def test_only_the_files_of_milestone_2_may_lack_their_run():
+    folder = Path("results/v0.1/dev")
+    rows = [json.loads(x) for x in (folder / "pages.jsonl").read_text().splitlines()]
+    who = json.loads((folder / "run.json").read_text())
+    data = b"".join((folder / f).read_bytes() for f in ("run.json", "pages.jsonl"))
+    assert hashlib.sha256(data).hexdigest() == gt.MILESTONE_2
+    assert len(rows) == 1533 and "guard_sha256" in who
