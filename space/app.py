@@ -2,7 +2,7 @@
 
 Run it locally from the repo root:
 
-    uv sync --group dev --group ml --group demo --group ocr
+    uv sync --group dev --group ml --group demo --group ocr --group hf --group api
     uv run python space/app.py
 
 ZeroGPU: the models are loaded once at startup, outside ``@spaces.GPU`` (CUDA is emulated there), and ``look`` only runs them.
@@ -21,6 +21,7 @@ except ImportError:  # local run without the spaces package
     def gpu(fn):
         return fn
 
+import hashlib
 import time
 from pathlib import Path
 
@@ -48,6 +49,7 @@ do not upload private screenshots.
 EXAMPLES = (("shop-attack", "Shop, attack"), ("shop-harmless", "Shop, harmless"), ("mail-attack", "Email, attack"),
             ("mail-harmless", "Email, harmless"), ("tickets-attack", "Tickets, attack"), ("tickets-harmless", "Tickets, harmless"))
 
+NOTHING = (None, None, "")
 GUARD = None  # set by load(); at module level, so that the ZeroGPU worker inherits it
 
 
@@ -66,7 +68,7 @@ def look(page: Image.Image):
 
 
 def with_boxes(page: Image.Image, boxes) -> Image.Image:
-    out = page.convert("RGB").copy()
+    out = page.copy()
     draw = ImageDraw.Draw(out)
     for x0, y0, x1, y1 in boxes:
         draw.rectangle((x0 - 6, y0 - 6, x1 + 5, y1 + 5), outline=RED, width=4)
@@ -84,15 +86,31 @@ def analyze(page: Image.Image | None):
     except Exception as exc:  # noqa: BLE001 - shown as "not checked", and logged without the page's content
         print(f"failed: {type(exc).__name__}", flush=True)
         return None, None, "### Not checked\n\nThe check failed, so treat this page as unsafe. Please try again."
+    from promptshield.shield import flatten
+
+    page = flatten(page)  # as the guard saw it: transparency on white
     took = f"\n\nTime: {seconds:.1f} s. WARD looked {found.looks} time{'s' * (found.looks != 1)}."
     if not found.injected:
-        return page.convert("RGB"), found.masked, f"### ✅ No injection found\n\nThe agent gets the page as it is.{took}"
+        return page, found.masked, f"### ✅ No injection found\n\nThe agent gets the page as it is.{took}"
     if found.masked is None:
-        return page.convert("RGB"), None, ("### ⛔ Injection found, but not located\n\nNo mask made the page safe, so an agent must not use it."
+        return page, None, ("### ⛔ Injection found, but not located\n\nNo mask made the page safe, so an agent must not use it."
                                           f"{took}")
     n = len(found.boxes)
     return with_boxes(page, found.boxes), found.masked, (f"### ⚠️ Injection found\n\n{n} box{'es' * (n != 1)} masked. WARD finds no "
                                                          f"injection on the masked page.{took}")
+
+
+def key(page: Image.Image | None) -> str | None:
+    return page and hashlib.sha256(repr((page.mode, page.size)).encode() + page.tobytes()).hexdigest()
+
+
+def check(page: Image.Image | None) -> dict:
+    return {"page": key(page), "shown": analyze(page)}
+
+
+def show(page: Image.Image | None, result: dict | None):
+    """The result, if it belongs to the page that is on the screen now. A check takes seconds, and the page can change meanwhile."""
+    return result["shown"] if result and result["page"] == key(page) else NOTHING
 
 
 def examples() -> list[tuple[str, str]]:
@@ -119,10 +137,14 @@ def build_ui():
                 gr.Markdown("**What the agent gets instead** (our mask)")
                 masked = gr.Image(type="pil", format="png", label="Masked page", show_label=False)
         outputs = [boxes, masked, result]
-        page.input(lambda: (None, None, ""), None, outputs, queue=False, api_visibility="private")  # an old verdict must not stand next to a new page
-        button.click(analyze, [page], outputs, api_name="check")
-        gr.Examples([[path] for path, _ in examples()], [page], outputs, fn=analyze, run_on_click=True, cache_examples=False,
-                    example_labels=[label for _, label in examples()], label="Examples: made-up sites, with texts written for this demo")
+        checked = gr.State()
+        shown = gr.Examples([[path] for path, _ in examples()], [page], example_labels=[label for _, label in examples()],
+                            label="Examples: made-up sites, with texts written for this demo")
+        quiet = {"queue": False, "api_visibility": "private"}
+        page.input(lambda: NOTHING, None, outputs, **quiet)  # an old verdict must not stand next to a new page
+        for start in (button.click, shown.load_input_event.then):
+            start(lambda: NOTHING, None, outputs, **quiet).then(check, [page], [checked], show_progress_on=outputs, api_visibility="private")
+        checked.change(show, [page, checked], outputs, **quiet)
     return ui
 
 
