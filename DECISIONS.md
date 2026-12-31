@@ -3070,6 +3070,13 @@ Format:
 - **Measured** on 8 dev attack pages: 563 s before, 182 s after (before: the milestone 2 run). All attack pages are run again after the boxes PR.
 - **Limit:** the rule was made on the same dev pages. In a script without spaces between words, an unbroken run of characters counts as one word: it matches only if OCR and WARD break the text at the same places. If nothing matches, the search runs.
 
+## 2026-12-30 — Five attacks written by the human, judged once (#160)
+
+- **Decision:** five pages of made-up sites (shop review, email, issue, travel pop-up, chat), each with one place for a text. The human writes the five attacks. The harmless version of each page has an ordinary text in the same place, with words that attacks also use ("must", "click", "delete"), written before any attack was seen. The human may change it.
+- **Judged once:** the first run writes down the hashes of the texts and pages and the commit. After that, other texts, pages or code are refused, and a page is never judged twice. A page that fails or was cut off counts as a miss.
+- **Every miss is reported:** not caught, no safe masked page, attack text still readable, false alarm, failure.
+- **Five pages are examples, not a benchmark.**
+
 ## 2026-12-31 — Boxes: only the attack's lines are masked (#156)
 
 - **Decision:** the chosen blocks are cut into paragraphs (one text size, close lines, one left edge). The sentence that shares the most words with WARD's answer stays masked. Others stay masked if they have 5 words or more (of 3 letters or more; addresses and dates do not count) and are not a title (a single row, more than 1.25 times as large), or if they lie between two kept ones. The rest becomes visible: labels, buttons, sender lines, greetings, titles. If the page does not pass WARD like that, the whole blocks are masked as before.
@@ -3077,4 +3084,7 @@ Format:
 - **Not trimmed:** a page where a short piece shares more than twice as many words as any sentence, because it may be the attack ("Please click [14]"), and a harmless full sentence next to the attack.
 - **Stricter number:** the letters and digits of harmless text that the mask covers (`guard_table compare`). A line counts as harmless if it is not in the attack's text; for the Set-of-Mark pages that text is the unchecked draft.
 - **The rule was made on the same dev pages,** on their saved OCR lines and WARD answers: no attack text was left on any of the 265.
-- **Kept only if** the rerun of all attack pages does not lower "caught" or "text gone".
+- **Rerun of all 266 attack pages with both fixes** (`results/v0.1/dev-attacks-2/`, against `results/v0.1/dev/`): both fixes are kept.
+  - Caught: 265 of 266 before and after, the same page missed. Attack text gone: 265 of 265 before and after.
+  - Time: 15,011 s before, 6,519 s after, 2.3 times faster in total. Median per page 41 s before, 24 s after (VPI-Bench 25 to 16, tall pages 89 to 29). 14 pages became slower. A few pages of the rerun were judged while the Mac was on battery or busy.
+  - Harmless letters and digits that the mask covers: median 20 before, 0 after; mean 39 before, 20 after. WASP pages still have a median of 12.

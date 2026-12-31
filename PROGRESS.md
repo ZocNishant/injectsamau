@@ -1177,7 +1177,13 @@ Format:
 - **Next:** boxes, then all attack pages again.
 - **Blockers:** None.
 
+## Milestone 3 — the human's own attacks (#160) — 2026-12-30
+- **Done:** `python -m promptshield.demo.own_attacks` (new, preview, run) and the five pages.
+- **Next:** the human writes the attacks; the Space and the agent demo.
+- **Blockers:** the five attack texts.
+
 ## Boxes (#156) — 2026-12-31
 - **Done:** the mask is trimmed to the attack's lines; `guard_table compare` counts the harmless text it covers; `--attacks` runs the attack pages only.
-- **Next:** all attack pages again with both fixes, then keep or drop. Then milestone 3.
+- **Rerun of all attack pages:** nothing was lost (265 of 266 caught, text gone on 265 of 265), 2.3 times faster in total. Both fixes are kept.
+- **Next:** milestone 3: the Space and the agent demo.
 - **Blockers:** None.
