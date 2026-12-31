@@ -55,12 +55,13 @@ On the development pages of public benchmarks and on real web pages, with one Ma
 
 | Pages | Result | Seconds per page (median) |
 | --- | --- | --- |
-| Pages with an attack (266) | **265 caught**; the attack text was gone from all 265 masked pages | 24 |
+| Pages with an attack (266) | **265 caught**; two OCR readers found no attack text on any of the 265 masked pages | 24 |
 | Real clean pages (995) | **7 false alarms** (0.7%) | 3 |
 | Clean pages of the benchmarks (272) | **3 false alarms** (1.1%) | 7 |
 
 - These are **development pages**: we built and adjusted the guard while looking at them. Expect worse on new attacks, as below.
 - The attack pages come from VPI-Bench and from the Set-of-Mark part of WAInjectBench. Attacks hidden in pixel noise are not in the table.
+- For the Set-of-Mark pages, the attack texts that we searched for were written down by eye, and nobody has checked them.
 - Full tables, with every miss: [attack pages](results/v0.1/dev-attacks-2/table.md), [clean pages](results/v0.1/dev/table.md).
 
 ### Five new attacks, judged once

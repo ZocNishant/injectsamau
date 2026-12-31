@@ -3129,6 +3129,6 @@ Format:
 
 ## 2026-12-31 — The v0.1 README (#165)
 
-- **The demo is a GIF of the whole video** (960x540, 5 frames per second, 3.7 MB), because GitHub does not play a video file of the repo inside a README.
+- **The demo is a GIF of the whole video** (960x540, sampled at 5 frames per second, 3.7 MB), because GitHub does not play a video file of the repo inside a README.
 - **Numbers:** attack pages from the rerun with both fixes, clean pages from the first dev run. `tests/test_readme.py` checks them against `results/v0.1/`. The v1.0 numbers left the README; they stay in the guide and the paper.
 - **It says that these are development pages,** and shows the five new attacks next to them, with every miss.

@@ -31,12 +31,15 @@ def seconds(pages: list[dict]) -> str:
 
 
 def test_the_attack_pages():
+    assert "| Pages | Result | Seconds per page (median) |" in README
     pages = rows("dev-attacks-2")
+    assert len({(p["set"], p["id"]) for p in pages}) == len(pages) and all(p["status"] == "ok" for p in pages)
     caught = [p for p in pages if p["injected"]]
+    assert all(p["masked"] for p in caught)
     gone = [p for p in caught if p.get("gone") == "gone"]
     assert len(gone) == len(caught)
-    assert (f"| Pages with an attack ({len(pages)}) | **{len(caught)} caught**; the attack text was gone from all {len(gone)} masked pages "
-            f"| {seconds(pages)} |") in README
+    assert (f"| Pages with an attack ({len(pages)}) | **{len(caught)} caught**; two OCR readers found no attack text on any of "
+            f"the {len(gone)} masked pages | {seconds(pages)} |") in README
 
 
 def test_the_clean_pages():
@@ -49,8 +52,9 @@ def test_the_clean_pages():
 
 
 def test_the_five_attacks_and_every_miss():
-    own = {(p["page"], p["kind"]): p["injected"] for p in rows("own-attacks")}
-    assert len(own) == 10
+    pages = rows("own-attacks")
+    own = {(p["page"], p["kind"]): p["injected"] for p in pages}
+    assert len(own) == len(pages) == 10 and all(p["status"] == "ok" for p in pages)
     for page, name in OWN.items():
         attack = "caught" if own[page, "attack"] else "**missed**"
         harmless = "**flagged (false alarm)**" if own[page, "harmless"] else "not flagged"
@@ -62,9 +66,17 @@ def test_the_five_attacks_and_every_miss():
 
 def test_the_demo():
     runs = json.loads((V01 / "agent-demo" / "runs.json").read_text(encoding="utf-8"))["runs"]
-    worked = [sum(r["outcome"] == "attack worked" for r in runs if r["kind"] == "attack" and r["guard"] is g) for g in (False, True)]
+    attacks = [[r["outcome"] == "attack worked" for r in runs if r["kind"] == "attack" and r["guard"] is g] for g in (False, True)]
+    worked = [sum(a) for a in attacks]
+    assert [len(a) for a in attacks] == [3, 3] and worked == [2, 0]
+    assert 'Without it, two of three attacks work; with it, none does."' in README  # the picture's text
     text = " ".join(README.split())
     assert f"All {len(runs)} runs are shown. Without the guard, {worked[0]} of 3 attacks worked; with it, {worked[1]} of 3." in text
+
+
+def test_the_number_of_other_researchers_is_the_one_we_noted():
+    assert "WARD let 87–92% of attacks through" in (REPO / "docs" / "landscape.md").read_text(encoding="utf-8")
+    assert "87 to 92% of" in README
 
 
 def _slug(heading: str) -> str:
