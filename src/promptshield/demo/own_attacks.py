@@ -16,6 +16,7 @@ import hashlib
 import html
 import json
 import platform
+import subprocess
 import sys
 import time
 from collections.abc import Callable
@@ -89,6 +90,15 @@ def sha(data: bytes) -> str:
 
 def row_sha(row: dict) -> str:
     return sha(json.dumps(row, sort_keys=True).encode())
+
+
+def chip(device: str) -> str:
+    """The model of the GPU. A Mac's is a part of its chip, so there it is the chip's name."""
+    if device == "mps":
+        return subprocess.run(["/usr/sbin/sysctl", "-n", "machdep.cpu.brand_string"], check=True, capture_output=True, text=True).stdout.strip()
+    from promptshield import gpu
+
+    return gpu.describe(device)["gpu"]
 
 
 def judge_once(folder: Path, setup: dict, written: dict[tuple[str, str], str], load: Callable[[], Callable]) -> list[dict]:
@@ -204,11 +214,10 @@ def _locked(command: str, folder: Path) -> int:
     if not (folder / "started.json").exists():
         draw(folder, written)
 
-    from promptshield import gpu
     from promptshield.ward import pick_device
 
     device = pick_device()
-    setup = {"commit": final_guard._git(root, "rev-parse", "HEAD").decode().strip(), "device": device, "gpu": gpu.describe(device)["gpu"], "machine": platform.platform(),
+    setup = {"commit": final_guard._git(root, "rev-parse", "HEAD").decode().strip(), "device": device, "gpu": chip(device), "machine": platform.platform(),
              "versions": runner.versions()}
 
     def load():
