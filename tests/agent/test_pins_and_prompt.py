@@ -2,6 +2,7 @@
 
 import json
 import re
+import tomllib
 
 import pytest
 
@@ -81,7 +82,7 @@ def test_agent_dependency_group_pins_vllm_and_transformers():
     text = (pins.REPO / "pyproject.toml").read_text(encoding="utf-8")
     group = re.search(r"^agent = \[(.*?)\]", text, re.DOTALL | re.MULTILINE).group(1)
     assert '"vllm==0.35.0"' in group and '"transformers==5.25.1"' in group
-    assert 'conflicts = [[{ group = "agent" }, { group = "ml" }]]' in text
+    assert [{"group": "agent"}, {"group": "ml"}] in tomllib.loads(text)["tool"]["uv"]["conflicts"]
 
 
 def test_tasks_file_holds_the_15_spec_tasks():

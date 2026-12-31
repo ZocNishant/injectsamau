@@ -3136,3 +3136,10 @@ Format:
 - **It says that these are development pages,** and shows the five new attacks next to them, with every miss.
 - **The human's five attack texts are public now** (the human, 2026-12-31), in `results/v0.1/own-attacks/texts/`. **They are a test, not training data: the guard is never tuned on them.**
 - **Links use `ZocNishant/injectsamau`.** The notebooks and records that belong to old commits keep the old address, which GitHub redirects. For that, no new repo may take the name `promptshield`.
+
+## 2026-12-31 — The v0.1.0 package (#165)
+
+- **`pip install "injectsamau[guard]"`** brings what `guard()` needs (torch, transformers, OCR). It is an extra, because the package also holds the research code, which has other needs.
+- **The core needs only Pillow** (the human, 2026-12-31: playwright, scikit-learn and jinja2 leave it if the guard does not use them). certifi left with them, for the same reason. All four are in the dependency group `research`, which a checkout installs by default. jinja2 still comes with the extra, through torch, and WARD's chat template needs it. The two paper notebooks install the package with pip, so they now name the four themselves.
+- **PyPI shows README.md** (the human), so its links are full URLs. The picture is pinned to commit `cca78e0`, so an old package page keeps its picture.
+- **Order:** PyPI, then an install from PyPI in a clean environment, then the GitHub release. The human uploads; no token passes through an agent.

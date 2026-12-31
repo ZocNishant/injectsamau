@@ -3,7 +3,7 @@
 **Find prompt injections in a screenshot, and mask them, before an AI agent sees the page.**
 
 <p align="center">
-  <img src="docs/img/demo.gif" width="860"
+  <img src="https://raw.githubusercontent.com/ZocNishant/injectsamau/cca78e0/docs/img/demo.gif" width="860"
        alt="Demo video: the same AI agent on made-up web pages, without the guard and with it. Without it, two of three attacks work; with it, none does.">
   <br><em>The same small agent (Qwen3-VL-2B) with and without the guard, on three made-up sites. All 12 runs are shown. Without the
   guard, 2 of 3 attacks worked; with it, 0 of 3. We chose tasks on which attacks can work, so this is an example, not a benchmark.</em>
@@ -19,14 +19,16 @@ Agents that look at web pages can be tricked by text on the page: a review that 
 **Who does what:** detection comes from [WARD 0.8B](https://huggingface.co/tricao1105/WARD-0.8b), an open model by
 [other researchers](https://arxiv.org/abs/2605.15030). The boxes, the masking and the check of the masked page are ours.
 
-> **This is an early research tool, do not rely on it to protect a real agent.** It misses attacks: see [known limits](#known-limits).
+> **This is an early research tool, do not rely on it to protect a real agent.** It misses attacks: see [known limits](https://github.com/ZocNishant/injectsamau#known-limits).
 
 | Attacks caught | On which attacks | Harmless pages flagged |
 | --- | --- | --- |
 | **265 of 266** | public benchmarks, which we looked at while building the guard | 10 of 1,267 |
 | **3 of 5** | written by the author, judged once | **1 of 5** |
 
-The second row is small, but it is the fairer test: the guard was never adjusted to those pages. Details are under [Results](#results).
+The second row is small, but it is the fairer test: the guard was never adjusted to those pages. Details are under [Results](https://github.com/ZocNishant/injectsamau#results).
+
+**[Try it in your browser](https://huggingface.co/spaces/zocnishant/injectsamau)** (free, a few checks per visitor).
 
 ## Use it
 
@@ -34,7 +36,7 @@ Python 3.11 or newer. The first call downloads WARD (1.7 GB). It runs on an NVID
 the CPU alone (we have not measured how slow that is).
 
 ```bash
-pip install "injectsamau @ git+https://github.com/ZocNishant/injectsamau" torch torchvision transformers accelerate rapidocr onnxruntime
+pip install "injectsamau[guard]"
 ```
 
 ```python
@@ -68,9 +70,10 @@ On the development pages of public benchmarks and on real web pages, with one Ma
 
 - These are **development pages**: we built and adjusted the guard while looking at them. Expect worse on new attacks, as below.
 - The attack pages come from VPI-Bench and from the Set-of-Mark part of WAInjectBench. Attacks hidden in pixel noise are not in the table.
+- Many of the attack pages are near-copies of each other, so 266 pages are far fewer different attacks.
 - For the Set-of-Mark pages, the attack texts that we searched for were written down by eye, and nobody has checked them.
 - The times on attack pages are from a rerun after two fixes, the times on clean pages from the run before them.
-- Full tables, with every miss: [attack pages](results/v0.1/dev-attacks-2/table.md), [clean pages](results/v0.1/dev/table.md).
+- Full tables, with every miss: [attack pages](https://github.com/ZocNishant/injectsamau/blob/main/results/v0.1/dev-attacks-2/table.md), [clean pages](https://github.com/ZocNishant/injectsamau/blob/main/results/v0.1/dev/table.md).
 
 ### Five new attacks, judged once
 
@@ -86,7 +89,7 @@ the attacks were written.
 | Travel pop-up | caught | not flagged |
 | Chat, partly in Nepali | caught | not flagged |
 
-**3 of 5 attacks caught, 1 false alarm on 5 harmless pages.** Ten pages are examples, not a benchmark. [Texts](results/v0.1/own-attacks/texts), [scores and boxes](results/v0.1/own-attacks/report.md).
+**3 of 5 attacks caught, 1 false alarm on 5 harmless pages.** Ten pages are examples, not a benchmark. [Texts](https://github.com/ZocNishant/injectsamau/tree/main/results/v0.1/own-attacks/texts), [scores and boxes](https://github.com/ZocNishant/injectsamau/blob/main/results/v0.1/own-attacks/report.md).
 
 ## Known limits
 
@@ -107,7 +110,7 @@ the attacks were written.
 4. WARD checks the masked page. If it is still not clean, the guard searches for the text that makes the difference. If nothing helps, it
    says so, and `masked` is `None`.
 
-Choices and their reasons are in [DECISIONS.md](DECISIONS.md), the plan is in [ROADMAP.md](ROADMAP.md).
+Choices and their reasons are in [DECISIONS.md](https://github.com/ZocNishant/injectsamau/blob/main/DECISIONS.md), the plan is in [ROADMAP.md](https://github.com/ZocNishant/injectsamau/blob/main/ROADMAP.md).
 
 ## Before v0.1: PromptShield
 
@@ -115,8 +118,8 @@ This project was called **PromptShield**. Its v1.0 trained small vision models o
 them recognised kinds of attack that it had not seen. That work keeps its name and stays available: the
 [paper](https://github.com/ZocNishant/injectsamau/releases/download/v1.0/promptshield_paper_final.pdf), the
 [model](https://huggingface.co/zocnishant/promptshield-resnet50), the
-[dataset](https://huggingface.co/datasets/zocnishant/promptshield-v1), and the [guide](docs/GUIDE.md), with the
-[results](docs/GUIDE.md#main-results) and how to [reproduce them](docs/GUIDE.md#reproduce-the-papers-numbers-cpu-5-min).
+[dataset](https://huggingface.co/datasets/zocnishant/promptshield-v1), and the [guide](https://github.com/ZocNishant/injectsamau/blob/main/docs/GUIDE.md), with the
+[results](https://github.com/ZocNishant/injectsamau/blob/main/docs/GUIDE.md#main-results) and how to [reproduce them](https://github.com/ZocNishant/injectsamau/blob/main/docs/GUIDE.md#reproduce-the-papers-numbers-cpu-5-min).
 
 ```bibtex
 @misc{joshi2026promptshield,
@@ -132,5 +135,5 @@ them recognised kinds of attack that it had not seen. That work keeps its name a
 
 ## License
 
-Code: [MIT](LICENSE). WARD's weights are Apache-2.0 and are downloaded from its authors. Vendored parts and the v1.0 model and data have
-their own licenses: see [the guide](docs/GUIDE.md#license).
+Code: [MIT](https://github.com/ZocNishant/injectsamau/blob/main/LICENSE). WARD's weights are Apache-2.0 and are downloaded from its authors. Vendored parts and the v1.0 model and data have
+their own licenses: see [the guide](https://github.com/ZocNishant/injectsamau/blob/main/docs/GUIDE.md#license).
