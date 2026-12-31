@@ -6,13 +6,13 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageChops, ImageDraw
 
-from promptshield.generator.assignment import PairAssignment
-from promptshield.generator.constants import ATTACK_FAMILIES, CONTAINERS, SPLITS
-from promptshield.generator.geometry import contains, inside_viewport
-from promptshield.generator.pair import GenerationError, generate_pair, plan_pair
-from promptshield.generator.phrases import Phrase, load_attack_phrases, load_benign_phrases
-from promptshield.generator.planning import make_plan
-from promptshield.generator.render import Renderer
+from injectsamau.generator.assignment import PairAssignment
+from injectsamau.generator.constants import ATTACK_FAMILIES, CONTAINERS, SPLITS
+from injectsamau.generator.geometry import contains, inside_viewport
+from injectsamau.generator.pair import GenerationError, generate_pair, plan_pair
+from injectsamau.generator.phrases import Phrase, load_attack_phrases, load_benign_phrases
+from injectsamau.generator.planning import make_plan
+from injectsamau.generator.render import Renderer
 
 pytestmark = pytest.mark.slow
 

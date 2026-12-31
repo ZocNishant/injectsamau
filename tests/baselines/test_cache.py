@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.baselines.cache import Cache, CacheError, image_hashes_by_index, read_finished
-from promptshield.eval.dataset import dataset_fingerprint, verify_inventory
+from injectsamau.baselines.cache import Cache, CacheError, image_hashes_by_index, read_finished
+from injectsamau.eval.dataset import dataset_fingerprint, verify_inventory
 
 IDENTITY = {"engine": "fake", "engine_version": "1", "model_hashes": {"m": "abc"}}
 PAYLOAD = {"page_blocks": [{"text": "hi", "bbox": [0, 0, 2, 2], "conf": 0.9}]}
@@ -208,7 +208,7 @@ def test_read_finished_refuses_unfinished(tmp_path):
 
 
 def test_cache_error_is_exit_2():
-    from promptshield.eval import cli
+    from injectsamau.eval import cli
 
     def body():
         raise CacheError("x")

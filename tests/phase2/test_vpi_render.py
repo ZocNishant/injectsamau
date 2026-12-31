@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.phase2 import vpi_render as vr
-from promptshield.phase2.manifest import ManifestError, read_manifest, scan, sha256_file, verify, write_manifest
+from injectsamau.phase2 import vpi_render as vr
+from injectsamau.phase2.manifest import ManifestError, read_manifest, scan, sha256_file, verify, write_manifest
 
 REPO = Path(__file__).resolve().parents[2]
 FONT = "https://fonts.example/css"

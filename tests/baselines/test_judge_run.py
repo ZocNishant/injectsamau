@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.baselines import judge_run as jr
-from promptshield.baselines.cache import CacheError
-from promptshield.baselines.judge_output import RULES_FILE
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.predictions import PredictionsError, make_header, predictions_name, write_predictions
+from injectsamau.baselines import judge_run as jr
+from injectsamau.baselines.cache import CacheError
+from injectsamau.baselines.judge_output import RULES_FILE
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.predictions import PredictionsError, make_header, predictions_name, write_predictions
 
 REPO = Path(__file__).resolve().parents[2]
 RULES = json.loads((REPO / RULES_FILE).read_text(encoding="utf-8"))
@@ -359,7 +359,7 @@ class FakeQwen(FakeJudge):
         yes, no = (2.0, -1.0) if image.has_injection else (-1.5, 0.5)
         import numpy as np
 
-        from promptshield.baselines.qwen_judge import first_token_score
+        from injectsamau.baselines.qwen_judge import first_token_score
         logits = np.zeros(4)
         logits[1], logits[2] = yes, no
         return {"text": "Yes" if image.has_injection else "No", "stop_reason": None,
@@ -466,7 +466,7 @@ def test_bad_environment_field_in_restored_entry_is_redone(fx, tmp_path):
 # -- item 3: the val threshold is on disk before the first test call -------------------------------
 
 def test_judge_val_threshold_frozen_before_first_test_call(fx, tmp_path):
-    from promptshield.eval.val_threshold import THRESHOLD_FILE
+    from injectsamau.eval.val_threshold import THRESHOLD_FILE
 
     seen = {}
 

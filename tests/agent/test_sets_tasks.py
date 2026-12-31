@@ -6,8 +6,8 @@ from collections import Counter
 
 import pytest
 
-from promptshield.agent import errors, pins, sets, tasks
-from promptshield.generator.constants import IN_DIST_FAMILIES, TEMPLATES
+from injectsamau.agent import errors, pins, sets, tasks
+from injectsamau.generator.constants import IN_DIST_FAMILIES, TEMPLATES
 
 
 def fake_strata(n=675):

@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from promptshield.eval.metrics import auroc
-from promptshield.eval.probes import ProbeError, ProbeImage, novelty_metrics, scale_metrics
+from injectsamau.eval.metrics import auroc
+from injectsamau.eval.probes import ProbeError, ProbeImage, novelty_metrics, scale_metrics
 
 N = 200
 T = {"mode": "value", "threshold": 0.5, "achieved_val_clean_fpr": 0.0}

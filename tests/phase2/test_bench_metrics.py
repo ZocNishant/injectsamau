@@ -4,8 +4,8 @@ import math
 
 import pytest
 
-from promptshield.bench import metrics, thresholds
-from promptshield.phase2.manifest import ManifestError
+from injectsamau.bench import metrics, thresholds
+from injectsamau.phase2.manifest import ManifestError
 
 
 def ok(item_id: str, score: float, t: float = 0.5) -> dict:

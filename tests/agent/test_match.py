@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from promptshield.agent import match
+from injectsamau.agent import match
 
 
 def test_normalise_nfkc_casefold_punctuation_and_decimal_points():

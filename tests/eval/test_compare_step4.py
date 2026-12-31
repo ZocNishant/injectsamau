@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.eval import cli, compare, evaluate
-from promptshield.eval.compare import FrozenFamily, build_step4_summary
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.threshold_rule import RULE
+from injectsamau.eval import cli, compare, evaluate
+from injectsamau.eval.compare import FrozenFamily, build_step4_summary
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.threshold_rule import RULE
 
 sys.path.insert(0, str(Path(__file__).parent))
 from step4_helpers import logit_rule, write_arm, write_folder
@@ -191,7 +191,7 @@ def test_unregistered_family_is_exploratory(fx, root, tmp_path):
 
 
 def test_beats_shown_only_on_test_ood_row():
-    from promptshield.eval.report import render_step4_summary
+    from injectsamau.eval.report import render_step4_summary
     ok = {"status": "ok", "d_hat": 0.1, "ci": [0.05, 0.15], "p": 0.001, "zero_bootstrap_spread": False,
           "seeds_used": [0, 1, 2]}
     s = {"threshold_rule": RULE, "models": {}, "pairs": [], "families": {"3": {

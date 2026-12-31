@@ -3109,3 +3109,20 @@ Format:
 - **Decision (the human):** misses and false alarms on the ten pages do not block the release. The README lists them as known limits. No tuning on these pages.
 - **Result:** 3 of 5 attacks caught, 1 false alarm on 5 harmless pages.
 - **Not committed:** the attack texts and WARD's answers, which quote them. The repo is public, and the human has not yet decided about them. The hashes of the texts and the pages are in `run.json`; WARD's answers have none.
+
+## 2026-12-31 — What the rename to InjectSamau changes (#165)
+
+- **Changed:** the package (`src/injectsamau`), the command `injectsamau`, the project's name in the lockfile (edited as text, so that no dependency, version, hash or marker changed), the Space's texts, and the three notebooks that run the code of `main` (the two that reproduce the paper, and the lean training).
+- **Not changed, because results depend on it:** the strings that seed random draws (`promptshield-bootstrap:...`), the format names inside records (`promptshield-agent-tasks/1`), hashes and their files, Drive and data folders, the `PROMPTSHIELD_*` variables.
+- **Not changed, because it is history:** the v1.0 paper, release, model and dataset, PLAN.md, the merged specs, earlier entries here, and the notebooks that check out an old commit or bundle. The Phase 2 notebooks need a commit from before the rename.
+- **The model card's install line** (`docs/hf/`) names a commit that still has the old package. The card on Hugging Face still installs from `main`, so it must be updated there too; that is public, so the human decides.
+- **The GitHub repo** is renamed when the human says so. Links use the old address until then.
+
+## 2026-12-31 — The Space, tried as private on ZeroGPU (#165)
+
+- **Where:** a new, private Space `zocnishant/injectsamau` on the free ZeroGPU. The public demo Space is unchanged.
+- **What happened:** the six example pages gave the right verdict, clicked in a browser: 16 to 23 s with an attack, 1 to 5 s without. The attack pages gave one box each. A made-up page of 2560x6000 px took 102 s.
+- **Reservation:** 45 s for a page of up to 1920x1200 px, 80 s for a larger one, instead of 120 s for all. ZeroGPU counts 1.5 times what is asked ("180s requested" for 120), and refuses a check that asks for more than the visitor has left. With 120 s, a visitor who is not signed in got one check.
+- **Page limit:** 2560x3000 px instead of 2560x6000.
+- **Too little GPU time left has its own message.** Before, it looked like a failed check.
+- **Not tested:** the 45 s reservation, a page at the new limit, how many checks a visitor gets now, and several visitors at once.

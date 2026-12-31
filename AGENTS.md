@@ -64,7 +64,7 @@ For these, and where rules 2 and 3 say so (work that is not in the roadmap, a sp
 
 - Python 3.11, managed with [uv](https://docs.astral.sh/uv/). Install: the full group sync in [Lessons](#lessons) 1. Run tests: `uv run pytest`, or `uv run pytest -n auto` to use every core.
 - **Lint before pushing: run exactly `uv run ruff check`**, with no paths and no other flags. That is the command CI runs, with the same pinned ruff (the `dev` group in `uv.lock`) and the same file set, notebooks (`.ipynb`) included. Linting only some folders misses files that CI checks.
-- Code lives in `src/promptshield/`. Tests live in `tests/`.
+- The project was called PromptShield until v0.1. Code lives in `src/injectsamau/`. Tests live in `tests/`.
 - Branches are named `issue-N-<short-name>` or `mN-<short-name>` (N is the issue or the milestone).
 - `data/` and `checkpoints/` are git-ignored. Never commit datasets or model weights.
 

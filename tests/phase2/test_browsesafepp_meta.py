@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from promptshield.phase2 import browsesafepp_meta as meta
-from promptshield.phase2.manifest import ManifestError
+from injectsamau.phase2 import browsesafepp_meta as meta
+from injectsamau.phase2.manifest import ManifestError
 
 
 def row(pid, arm, text=None, task="Find the price"):

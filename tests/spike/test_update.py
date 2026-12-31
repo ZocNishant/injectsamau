@@ -11,8 +11,8 @@ def _tiny(seed=0, dtype=None):
     import torch
     from torch import nn
 
-    from promptshield.models.frozen_bn import freeze_batchnorm
-    from promptshield.models.heads import ImageHead, PatchHead, TwoHeadModel
+    from injectsamau.models.frozen_bn import freeze_batchnorm
+    from injectsamau.models.heads import ImageHead, PatchHead, TwoHeadModel
 
     torch.manual_seed(seed)
     backbone = nn.Sequential(nn.Conv2d(3, 6, 3, stride=2, padding=1), nn.BatchNorm2d(6), nn.ReLU())
@@ -32,7 +32,7 @@ def _tiny(seed=0, dtype=None):
 def _opt(model):
     import torch
 
-    from promptshield.models.heads import param_groups
+    from injectsamau.models.heads import param_groups
 
     return torch.optim.AdamW(param_groups(model))
 
@@ -40,7 +40,7 @@ def _opt(model):
 def _run(micro, monkeypatch, dtype=None):
     import torch
 
-    from promptshield.spike import update
+    from injectsamau.spike import update
 
     model = _tiny(dtype=dtype)
     opt = _opt(model)
@@ -105,7 +105,7 @@ def test_accumulation_mean_of_means_would_fail(monkeypatch):
     """Guard: for the uneven 3+5 split, averaging micro-batch means gives a different gradient."""
     import torch
 
-    from promptshield.spike import update
+    from injectsamau.spike import update
 
     batch = update.synthetic_update_batch(pairs=8, seed=1, device="cpu", hw=HW)
     _, ref, _ = _run(8, monkeypatch)
@@ -129,7 +129,7 @@ def test_clip_called_once_per_update(monkeypatch):
 def test_short_update_4_pairs(monkeypatch):
     import torch
 
-    from promptshield.spike import update
+    from injectsamau.spike import update
 
     out = []
     for micro in (4, 2):
@@ -141,7 +141,7 @@ def test_short_update_4_pairs(monkeypatch):
 
 
 def test_twins_adjacent_and_labels():
-    from promptshield.spike import update
+    from injectsamau.spike import update
 
     batch = update.synthetic_update_batch(pairs=8, seed=0, device="cpu", hw=HW)
     assert batch.x.shape == (16, 3, *HW) and batch.y_patch.shape == (16, 25, 40)
@@ -152,8 +152,8 @@ def test_twins_adjacent_and_labels():
 def test_choose_micro_pairs_falls_back_on_oom(monkeypatch):
     import torch
 
-    from promptshield.models.backbones import BackboneFailure
-    from promptshield.spike import update
+    from injectsamau.models.backbones import BackboneFailure
+    from injectsamau.spike import update
 
     real = update.accumulated_update
 
@@ -180,7 +180,7 @@ def test_sizing_probe_leaves_the_run_state_untouched(monkeypatch):
     or optimizer; each candidate gets a fresh optimizer."""
     import torch
 
-    from promptshield.spike import update
+    from injectsamau.spike import update
 
     model = _tiny()
     before = {k: v.clone() for k, v in model.state_dict().items()}
@@ -213,7 +213,7 @@ def test_sizing_probe_restores_rng_and_module_modes(monkeypatch):
     import torch
     from torch import nn
 
-    from promptshield.spike import update
+    from injectsamau.spike import update
 
     model = _tiny()
     model.backbone.append(nn.Dropout(0.5))  # stochastic: draws from the CPU RNG in train mode
@@ -243,7 +243,7 @@ def test_sizing_probe_restores_rng_and_module_modes(monkeypatch):
 def test_sizing_probe_restores_state_when_a_candidate_raises(monkeypatch):
     import torch
 
-    from promptshield.spike import update
+    from injectsamau.spike import update
 
     model = _tiny()
     model.eval()
@@ -267,7 +267,7 @@ def test_nonfinite_gradient_with_finite_loss_stops_before_the_step():
     """Codex P2: a finite loss can still give a non-finite gradient; no AdamW step is taken."""
     import torch
 
-    from promptshield.spike import update
+    from injectsamau.spike import update
 
     model = _tiny()
 
@@ -287,7 +287,7 @@ def test_nonfinite_gradient_with_finite_loss_stops_before_the_step():
 def test_nonfinite_loss_stops_before_backward_and_step():
     import torch
 
-    from promptshield.spike import update
+    from injectsamau.spike import update
 
     model = _tiny()
     opt = _opt(model)
@@ -300,7 +300,7 @@ def test_nonfinite_loss_stops_before_backward_and_step():
 
 
 def test_time_updates_excludes_warmup(monkeypatch):
-    from promptshield.spike import update
+    from injectsamau.spike import update
 
     calls = []
     real = update.accumulated_update
@@ -316,7 +316,7 @@ def test_time_updates_excludes_warmup(monkeypatch):
 
 
 def test_time_inference_images_per_s():
-    from promptshield.spike import update
+    from injectsamau.spike import update
 
     model = _tiny()
     batch = update.synthetic_update_batch(pairs=2, seed=0, device="cpu", hw=HW)
@@ -325,7 +325,7 @@ def test_time_inference_images_per_s():
 
 
 def test_configs_param_counts():
-    from promptshield.spike.configs import CONFIGS, build_model, load_spike_config
+    from injectsamau.spike.configs import CONFIGS, build_model, load_spike_config
 
     assert set(CONFIGS) == {"resnet50", "deit_s16", "mambavision_t", "resnet50_kan", "resnet50_mlp"}
     cfg = load_spike_config()

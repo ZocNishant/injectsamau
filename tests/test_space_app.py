@@ -91,6 +91,22 @@ def test_it_says_who_does_what():
         assert re.search(r"(verdict|Detection) comes from \[WARD", text) and re.search(r"[Tt]he boxes and the mask\w*( page)? are ours", text)
 
 
+def test_used_up_gpu_time_is_not_called_a_failed_check(monkeypatch):
+    class ZeroGPUQuotaExceeded(Exception):
+        pass
+
+    def no_time(image):
+        raise ZeroGPUQuotaExceeded("quota")
+
+    monkeypatch.setattr(app, "GUARD", no_time)
+    boxed, masked, text = app.analyze(PAGE)
+    assert boxed is None and masked is None and "Not checked" in text and "free GPU time" in text and "unsafe" in text
+
+
+def test_a_normal_page_reserves_less_gpu_time():
+    assert app.gpu_seconds(PAGE) == 45 and app.gpu_seconds(Image.new("RGB", (1000, 2000))) == 80 and app.gpu_seconds(Image.new("RGB", (app.MAX_WIDTH, app.MAX_HEIGHT))) == 80
+
+
 def test_every_example_exists():
     assert len(app.examples()) == 6
     for path, _ in app.examples():
@@ -114,7 +130,7 @@ def test_requirements_match_lockfile():
     assert {"torch", "transformers", "rapidocr", "onnxruntime"} <= set(pins) and "spaces" not in pins
     for name, version in pins.items():
         assert version == ZEROGPU_PINS[name] if name in ZEROGPU_PINS else version in locked(name), (name, version)
-    commit = re.search(r"^promptshield @ git\+https://github\.com/ZocNishant/promptshield@([0-9a-f]{40})$", text, re.MULTILINE)
+    commit = re.search(r"^injectsamau @ git\+https://github\.com/ZocNishant/promptshield@([0-9a-f]{40})$", text, re.MULTILINE)
     assert commit and set(commit[1]) != {"0"}
     assert re.search(r"^sdk_version: (\S+)$", (REPO / "space" / "README.md").read_text(), re.MULTILINE)[1] in locked("gradio")
 

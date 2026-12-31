@@ -38,9 +38,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 
-from promptshield.eval.bootstrap import bootstrap_ci, paired_difference
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.predictions import sigmoid
+from injectsamau.eval.bootstrap import bootstrap_ci, paired_difference
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.predictions import sigmoid
 
 CONFIGS = ("resnet50", "mambavision_t")
 SPLITS = ("test_id", "test_ood")
@@ -108,12 +108,12 @@ def sha256_file(path: Path) -> str:
 def build(config: str, run_dir: Path, device: str):
     import torch
 
-    from promptshield.spike.configs import load_spike_config
-    from promptshield.train.model import build_train_model
+    from injectsamau.spike.configs import load_spike_config
+    from injectsamau.train.model import build_train_model
 
     info = {"run_dir": run_dir.name}
     if config == "mambavision_t":
-        from promptshield.models.mamba_reference import ensure_importable
+        from injectsamau.models.mamba_reference import ensure_importable
 
         info["mamba_ssm_source"] = ensure_importable()
     ckpt = run_dir / "checkpoints" / "model.pt"

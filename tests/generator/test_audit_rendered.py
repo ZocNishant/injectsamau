@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.generator import audit_rendered
-from promptshield.generator.audit_rendered import RENDERED_FEATURES, main, rendered_slot_features
-from promptshield.generator.constants import CONTAINERS
-from promptshield.generator.geometry import contains, inside_viewport
-from promptshield.generator.run import main as generate
+from injectsamau.generator import audit_rendered
+from injectsamau.generator.audit_rendered import RENDERED_FEATURES, main, rendered_slot_features
+from injectsamau.generator.constants import CONTAINERS
+from injectsamau.generator.geometry import contains, inside_viewport
+from injectsamau.generator.run import main as generate
 
 REPO = Path(__file__).resolve().parents[2]
 STYLE = {"font_family": "Inter", "font_size_px": 16, "font_weight": 400, "color": "#1a1a1a",

@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.baselines import distilbert as db
-from promptshield.baselines.blocks import load_ocr, training_blocks
-from promptshield.eval.cli import InputError
-from promptshield.eval.dataset import load_eval_dataset
+from injectsamau.baselines import distilbert as db
+from injectsamau.baselines.blocks import load_ocr, training_blocks
+from injectsamau.eval.cli import InputError
+from injectsamau.eval.dataset import load_eval_dataset
 
 REPO = Path(__file__).resolve().parents[2]
 

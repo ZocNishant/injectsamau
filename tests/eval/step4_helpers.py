@@ -3,14 +3,14 @@
 import math
 from pathlib import Path
 
-from promptshield.eval.predictions import (
+from injectsamau.eval.predictions import (
     LOGIT_FIELD,
     SLOT_LOGITS_RULE,
     make_header,
     predictions_name,
     write_predictions,
 )
-from promptshield.eval.threshold_rule import RULE, publish_arm, publish_folder
+from injectsamau.eval.threshold_rule import RULE, publish_arm, publish_folder
 
 SPLITS = ("val", "test_id", "test_ood")
 
@@ -115,8 +115,8 @@ def write_arm(data, arm: Path, model_id="arm", seeds=(0, 1, 2), rule=logit_rule,
 def make_images(n_clusters: int, pairs_per_cluster: int = 1, split: str = "test_ood", n_benign: int = 3):
     """Synthetic EvalImages without a dataset: pair p uses attack cluster c{p // pairs_per_cluster}
     and benign cluster b{p % n_benign}; index 2p is clean and 2p + 1 injected."""
-    from promptshield.eval.dataset import EvalImage
-    from promptshield.generator.constants import CONTAINERS
+    from injectsamau.eval.dataset import EvalImage
+    from injectsamau.generator.constants import CONTAINERS
 
     slots = tuple({"container": c, "slot_bbox": [0, 100 * k, 600, 90], "text_bbox": [10, 100 * k + 10, 400, 40],
                    "lines": 1, "style": {"look": "plain"}} for k, c in enumerate(CONTAINERS))

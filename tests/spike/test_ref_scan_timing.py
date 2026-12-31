@@ -48,7 +48,7 @@ def _tiny_mamba_build(mod):
         import torch
         from torch import nn
 
-        from promptshield.models.heads import ImageHead, PatchHead, TwoHeadModel
+        from injectsamau.models.heads import ImageHead, PatchHead, TwoHeadModel
 
         assert name == "mambavision_t"
         torch.manual_seed(0)
@@ -72,7 +72,7 @@ def _small_config(tmp_path):
 def test_use_reference_scan_patches_every_mixer_module(monkeypatch):
     import torch
 
-    from promptshield.spike import ref_scan_timing
+    from injectsamau.spike import ref_scan_timing
 
     mod = _fake_remote_module(monkeypatch)
     model = torch.nn.Sequential(mod.MambaVisionMixer(3), mod.MambaVisionMixer(3))
@@ -84,12 +84,12 @@ def test_use_reference_scan_patches_every_mixer_module(monkeypatch):
 
 
 def test_ref_scan_timing_writes_the_data_point(tmp_path, monkeypatch):
-    from promptshield.spike import ref_scan_timing
+    from injectsamau.spike import ref_scan_timing
 
     mod = _fake_remote_module(monkeypatch)
     monkeypatch.setattr(ref_scan_timing, "build_model", _tiny_mamba_build(mod))
     monkeypatch.setattr(ref_scan_timing, "ensure_importable", lambda: "stub")
-    from promptshield.spike import session
+    from injectsamau.spike import session
 
     folder = session.start(tmp_path / "sessions", "cpu")
     out = folder / "ref-scan-timing.json"
@@ -108,14 +108,14 @@ def test_ref_scan_timing_writes_the_data_point(tmp_path, monkeypatch):
 
 
 def test_ref_scan_timing_records_failure(tmp_path, monkeypatch):
-    from promptshield.spike import ref_scan_timing
+    from injectsamau.spike import ref_scan_timing
 
     def boom(name, *, pretrained, cfg):
         raise RuntimeError("OOM at 1 pair")
 
     monkeypatch.setattr(ref_scan_timing, "build_model", boom)
     monkeypatch.setattr(ref_scan_timing, "ensure_importable", lambda: "stub")
-    from promptshield.spike import session
+    from injectsamau.spike import session
 
     folder = session.start(tmp_path / "sessions", "cpu")
     assert ref_scan_timing.main(["--session", str(folder), "--device", "cpu",

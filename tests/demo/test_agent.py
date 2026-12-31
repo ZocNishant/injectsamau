@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from promptshield.demo import agent, pages
+from injectsamau.demo import agent, pages
 
 
 @pytest.mark.parametrize(("answer", "want"), [

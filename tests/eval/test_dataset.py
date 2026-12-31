@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.eval import dataset as ds
-from promptshield.eval.dataset import DatasetError, dataset_fingerprint, load_eval_dataset, verify_inventory
+from injectsamau.eval import dataset as ds
+from injectsamau.eval.dataset import DatasetError, dataset_fingerprint, load_eval_dataset, verify_inventory
 
 REAL = Path(__file__).resolve().parents[2]
 

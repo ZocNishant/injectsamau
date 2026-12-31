@@ -10,8 +10,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 from fixtures import NAMES, part, report
 
-from promptshield.spike import budget
-from promptshield.spike.configs import SpikeInputError
+from injectsamau.spike import budget
+from injectsamau.spike.configs import SpikeInputError
 
 
 def test_t_upd_takes_max_and_names_term():
@@ -154,7 +154,7 @@ def test_spike_md_lists_every_config_and_decision(tmp_path):
 def test_each_config_is_costed_at_its_own_gpus_rate():
     """Parts from different GPU types (DECISIONS 2026-12-05): MambaVision on an A100 at 5/h, the rest on a
     G4 at 12/h; the spike's units are each session's hours at its rate. The md shows each row's GPU."""
-    from promptshield.spike.report import normalize
+    from injectsamau.spike.report import normalize
 
     g4, a100 = "NVIDIA RTX PRO 6000 Blackwell Server Edition", "NVIDIA A100-SXM4-40GB"
     rep = normalize(report(r=12.0, spike_hours=0.5, gpu=g4))

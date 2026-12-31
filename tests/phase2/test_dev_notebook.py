@@ -16,9 +16,9 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.bench import scored
-from promptshield.bench.baselines import REGISTRY
-from promptshield.bench.portion import FOLDERS
+from injectsamau.bench import scored
+from injectsamau.bench.baselines import REGISTRY
+from injectsamau.bench.portion import FOLDERS
 
 REPO = Path(__file__).resolve().parents[2]
 NAME = "notebooks/phase2_dev_colab.ipynb"
@@ -159,7 +159,7 @@ def test_a_crash_gives_its_kind_and_counts_only_stops_the_session_and_can_be_res
 
 
 def test_a_run_of_another_setup_than_the_calibration_says_so(space, capsys):
-    assert "was scored with another" in (REPO / "src/promptshield/bench/runner.py").read_text()
+    assert "was scored with another" in (REPO / "src/injectsamau/bench/runner.py").read_text()
     assert "(the GPU, batch size or packages differ from the calibration)" in run_all(space, capsys, stop_at=0, end="refused")[0]
 
 

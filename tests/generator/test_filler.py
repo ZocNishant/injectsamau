@@ -2,7 +2,7 @@ import hashlib
 import random
 import re
 
-from promptshield.generator.filler import (
+from injectsamau.generator.filler import (
     FONT_FILES,
     FONT_WEIGHT_RANGES,
     FONTS_DIR,
@@ -11,7 +11,7 @@ from promptshield.generator.filler import (
     filler_words,
     font_face_css,
 )
-from promptshield.generator.style import FONT_FAMILIES, FONT_WEIGHTS, _relative_luminance
+from injectsamau.generator.style import FONT_FAMILIES, FONT_WEIGHTS, _relative_luminance
 
 THEME_KEYS = {"name", "page_bg", "text", "muted", "accent", "on_accent", "block_a", "block_b"}
 
@@ -67,7 +67,7 @@ def test_eight_themes_half_dark():
 
 
 def test_theme_text_is_readable():
-    from promptshield.generator.style import contrast_ratio
+    from injectsamau.generator.style import contrast_ratio
 
     for t in THEMES:
         assert contrast_ratio(t["text"], t["page_bg"]) >= 4.5, t["name"]
@@ -76,7 +76,7 @@ def test_theme_text_is_readable():
 
 def test_on_accent_contrast_every_theme():
     """Text drawn on an accent fill (buttons, badges) uses the theme's on_accent colour (Codex P2, PR #19)."""
-    from promptshield.generator.style import contrast_ratio
+    from injectsamau.generator.style import contrast_ratio
 
     for t in THEMES:
         assert contrast_ratio(t["on_accent"], t["accent"]) >= 4.5, t["name"]
@@ -84,7 +84,7 @@ def test_on_accent_contrast_every_theme():
 
 
 def test_page_filler_keys_and_determinism():
-    from promptshield.generator.filler import BUTTON_LABELS, FILLER_KEYS, page_filler
+    from injectsamau.generator.filler import BUTTON_LABELS, FILLER_KEYS, page_filler
 
     a = page_filler(random.Random(1))
     assert set(a) == set(FILLER_KEYS) | {"button"}

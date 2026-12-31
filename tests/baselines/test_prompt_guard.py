@@ -11,9 +11,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from promptshield.baselines import prompt_guard as pg
-from promptshield.eval.cli import InputError
-from promptshield.eval.dataset import load_eval_dataset
+from injectsamau.baselines import prompt_guard as pg
+from injectsamau.eval.cli import InputError
+from injectsamau.eval.dataset import load_eval_dataset
 
 REPO = Path(__file__).resolve().parents[2]
 MARK = ord("!")
@@ -171,7 +171,7 @@ def test_no_licence_access_exit2(fx, tmp_path, ocr_cache, fake_load, monkeypatch
 
 
 def test_empty_page_scores_empty_string(fx, data, tmp_path, ocr_cache, set_blocks):
-    from promptshield.baselines.blocks import load_ocr
+    from injectsamau.baselines.blocks import load_ocr
 
     cache = ocr_cache(fx, tmp_path / "ocr")
     image = data.split("val")[0]
@@ -207,7 +207,7 @@ def test_prompt_guard_smoke_20_images(tmp_path):
     if not (cache / "manifest.json").exists():
         pytest.skip("no finished OCR cache at data/ocr/v1/rapidocr")
     data = load_eval_dataset(REPO / "data/generated/v1", repo=REPO)
-    from promptshield.baselines.blocks import load_ocr
+    from injectsamau.baselines.blocks import load_ocr
 
     view = load_ocr(cache, data, REPO / "data/fingerprints")
     models = json.loads((REPO / pg.MODELS_FILE).read_text(encoding="utf-8"))[pg.HF_ID]

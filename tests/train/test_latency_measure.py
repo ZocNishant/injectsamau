@@ -4,8 +4,8 @@ import copy
 
 import pytest
 
-from promptshield.distill import latency, test_lock
-from promptshield.eval.dataset import load_eval_dataset
+from injectsamau.distill import latency, test_lock
+from injectsamau.eval.dataset import load_eval_dataset
 
 pytestmark = pytest.mark.ml
 
@@ -13,7 +13,7 @@ pytestmark = pytest.mark.ml
 def test_measure_cpu_student(fx, monkeypatch):
     import torch
 
-    import promptshield.distill.score_test as st
+    import injectsamau.distill.score_test as st
 
     data = load_eval_dataset(fx.root, split_file=fx.split_file, repo=fx.repo)
     lock = {"analysis": copy.deepcopy(test_lock.ANALYSIS), "dataset_manifest_sha256": data.fingerprint,
@@ -26,7 +26,7 @@ def test_measure_cpu_student(fx, monkeypatch):
 
     import numpy as np
 
-    import promptshield.train.run as train_run
+    import injectsamau.train.run as train_run
 
     monkeypatch.setattr(st, "load_weights", lambda path, sha, device: Stub())
     monkeypatch.setattr(test_lock, "check_on_main", lambda commit, *a, **k: {"commit": commit})
@@ -43,7 +43,7 @@ def test_measure_cpu_student(fx, monkeypatch):
 
 
 def test_measure_refuses_before_timing_unless_the_lock_is_on_main(fx, monkeypatch):
-    import promptshield.distill.score_test as st
+    import injectsamau.distill.score_test as st
 
     def refuse(commit, *a, **k):
         raise test_lock.LockError(f"COMMIT {commit} is not on origin/main")

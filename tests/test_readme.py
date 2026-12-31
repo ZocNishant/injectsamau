@@ -100,7 +100,7 @@ def test_qualitative_claims_hold():
 
 
 def test_counts_in_readme_match_the_frozen_setup():
-    from promptshield.generator.constants import HELD_OUT_FAMILIES, IN_DIST_FAMILIES
+    from injectsamau.generator.constants import HELD_OUT_FAMILIES, IN_DIST_FAMILIES
 
     pairs = json.loads((REPO / "configs/splits/v1.json").read_text())["pairs"]
     assert f"{pairs:,} matched clean/injected" in README

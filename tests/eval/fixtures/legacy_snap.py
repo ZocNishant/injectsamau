@@ -12,9 +12,9 @@ def run(repo: str) -> dict:
     sys.path.insert(0, str(Path(repo) / "tests"))
     from conftest import build_fixture, score_rule
 
-    from promptshield.eval.dataset import load_eval_dataset
-    from promptshield.eval.evaluate import compute_results, load_predictions
-    from promptshield.eval.predictions import make_header, predictions_name, write_predictions
+    from injectsamau.eval.dataset import load_eval_dataset
+    from injectsamau.eval.evaluate import compute_results, load_predictions
+    from injectsamau.eval.predictions import make_header, predictions_name, write_predictions
 
     out = {}
     with tempfile.TemporaryDirectory() as d:

@@ -1,4 +1,4 @@
-"""``python -m promptshield.eval.evaluate`` (spec "Harness interface", F5, F6, F18; plan Task 6)."""
+"""``python -m injectsamau.eval.evaluate`` (spec "Harness interface", F5, F6, F18; plan Task 6)."""
 
 import json
 import multiprocessing as mp
@@ -8,9 +8,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from promptshield.eval import evaluate, publish
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.metrics import best_f1_threshold, thresholded
+from injectsamau.eval import evaluate, publish
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.metrics import best_f1_threshold, thresholded
 
 HELPERS = Path(__file__).resolve().parents[1] / "helpers"
 N = "40"  # resamples in tests
@@ -72,7 +72,7 @@ def test_two_evaluate_runs_same_out(fx, data, write_model, tmp_path, monkeypatch
     barrier, results = ctx.Barrier(2), ctx.Queue()
     out = tmp_path / "out"
     procs = [ctx.Process(target=race_workers.run_main,
-                         args=("promptshield.eval.evaluate", argv(fx, preds, out, resamples="200"), barrier, results))
+                         args=("injectsamau.eval.evaluate", argv(fx, preds, out, resamples="200"), barrier, results))
              for _ in range(2)]
     for p in procs:
         p.start()
@@ -185,7 +185,7 @@ def test_seed_mean_headline(fx, data, write_model, tmp_path):
     y = np.array([i.has_injection for i in val])
     mean = np.array([sum(per_seed[s][i.index] for s in (0, 1, 2)) / 3 for i in val])
     assert results["val_threshold"] == best_f1_threshold(mean, y)
-    from promptshield.eval.metrics import auroc
+    from injectsamau.eval.metrics import auroc
     assert results["splits"]["val"]["overall"]["metrics"]["auroc"]["value"] == auroc(mean, y)
     for seed in (0, 1, 2):
         s = np.array([per_seed[seed][i.index] for i in val])
@@ -236,7 +236,7 @@ def test_model_ids_must_agree(fx, data, write_model, tmp_path):
 
 
 def test_seed_mean_is_overflow_safe():
-    from promptshield.eval.val_threshold import mean_over_seeds as _mean_over_seeds
+    from injectsamau.eval.val_threshold import mean_over_seeds as _mean_over_seeds
 
     assert _mean_over_seeds({0: {7: 1e308}, 1: {7: 1e308}}) == {7: 1e308}
     assert _mean_over_seeds({0: {7: -1e308}, 1: {7: -1e308}, 2: {7: -1e308}}) == {7: -1e308}

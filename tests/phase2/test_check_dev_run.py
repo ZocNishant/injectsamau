@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from bench_world import put, reseal, rows_of
 
-from promptshield.bench import portion, runner
+from injectsamau.bench import portion, runner
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts/check_dev_run.py"
 spec = importlib.util.spec_from_file_location("check_dev_run", SCRIPT)

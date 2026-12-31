@@ -28,7 +28,7 @@ class _Stub:
 def test_heads_shapes_and_fp32():
     import torch
 
-    from promptshield.models.heads import ImageHead, KANHead, MLPHead, PatchHead, TwoHeadModel
+    from injectsamau.models.heads import ImageHead, KANHead, MLPHead, PatchHead, TwoHeadModel
 
     feat = torch.randn(2, 2048, 25, 40, dtype=torch.bfloat16)
     for head in (ImageHead(2048), MLPHead(2048), KANHead(2048)):
@@ -42,7 +42,7 @@ def test_heads_shapes_and_fp32():
 def test_backbone_runs_under_autocast_heads_do_not():
     import torch
 
-    from promptshield.models.heads import ImageHead, PatchHead, TwoHeadModel
+    from injectsamau.models.heads import ImageHead, PatchHead, TwoHeadModel
 
     seen = {}
     backbone = _Stub.make(8)
@@ -56,7 +56,7 @@ def test_backbone_runs_under_autocast_heads_do_not():
 
 
 def test_mlp_and_kan_param_counts():
-    from promptshield.models.heads import ImageHead, KANHead, MLPHead
+    from injectsamau.models.heads import ImageHead, KANHead, MLPHead
 
     def count(m):
         return sum(p.numel() for p in m.parameters())
@@ -68,7 +68,7 @@ def test_mlp_and_kan_param_counts():
 
 
 def _check_groups(model, no_decay_names):
-    from promptshield.models.heads import param_groups
+    from injectsamau.models.heads import param_groups
 
     groups = param_groups(model)
     ids = [id(p) for g in groups for p in g["params"]]
@@ -87,8 +87,8 @@ def test_param_groups_no_decay_set():
     import torch
     from torch import nn
 
-    from promptshield.models.frozen_bn import freeze_batchnorm
-    from promptshield.models.heads import ImageHead, PatchHead, TwoHeadModel
+    from injectsamau.models.frozen_bn import freeze_batchnorm
+    from injectsamau.models.heads import ImageHead, PatchHead, TwoHeadModel
 
     class Net(nn.Module):
         def __init__(self):
@@ -112,9 +112,9 @@ def test_param_groups_no_decay_set():
 
 
 def test_param_groups_deit_excludes_pos_embed_cls_token_and_layernorm():
-    from promptshield.models.backbones import build_backbone
-    from promptshield.models.heads import ImageHead, PatchHead, TwoHeadModel
-    from promptshield.spike.configs import load_spike_config
+    from injectsamau.models.backbones import build_backbone
+    from injectsamau.models.heads import ImageHead, PatchHead, TwoHeadModel
+    from injectsamau.spike.configs import load_spike_config
 
     backbone, c, _ = build_backbone("deit_s16", pretrained=False, cfg=load_spike_config())
     model = TwoHeadModel(backbone, ImageHead(c), PatchHead(c))
@@ -130,7 +130,7 @@ def test_param_groups_honour_parameter_no_weight_decay_flag():
     import torch
     from torch import nn
 
-    from promptshield.models.heads import ImageHead, PatchHead, TwoHeadModel
+    from injectsamau.models.heads import ImageHead, PatchHead, TwoHeadModel
 
     class Net(nn.Module):
         def __init__(self):

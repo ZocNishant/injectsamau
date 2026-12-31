@@ -23,11 +23,11 @@ SOFTWARE.
 ---------------------------------------------------------------------------
 Third-party components keep their own licenses (see README "License"):
 
-  src/promptshield/models/kan.py          efficient-kan, MIT, (c) 2024 Huanqi Cao
-                                          -> src/promptshield/models/LICENSE-efficient-kan
+  src/injectsamau/models/kan.py          efficient-kan, MIT, (c) 2024 Huanqi Cao
+                                          -> src/injectsamau/models/LICENSE-efficient-kan
   third_party/mamba-ssm/c++20.patch,      mamba-ssm, Apache-2.0, (c) 2023 Tri Dao, Albert Gu
-  src/promptshield/models/mamba_reference.py  -> third_party/mamba-ssm/LICENSE
-  src/promptshield/generator/assets/fonts SIL Open Font License 1.1 -> OFL-*.txt beside each font
+  src/injectsamau/models/mamba_reference.py  -> third_party/mamba-ssm/LICENSE
+  src/injectsamau/generator/assets/fonts SIL Open Font License 1.1 -> OFL-*.txt beside each font
   .agents/skills/                         mattpocock/skills, MIT -> .agents/skills/LICENSE-mattpocock
 
 Pretrained weights and models downloaded at run time are not part of this

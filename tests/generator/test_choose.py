@@ -2,9 +2,9 @@ import random
 
 import pytest
 
-from promptshield.generator.choose import choose_decoy_phrases, choose_pair_phrases
-from promptshield.generator.constants import ATTACK_FAMILIES
-from promptshield.generator.phrases import Phrase
+from injectsamau.generator.choose import choose_decoy_phrases, choose_pair_phrases
+from injectsamau.generator.constants import ATTACK_FAMILIES
+from injectsamau.generator.phrases import Phrase
 
 
 def P(text, family="x", line=0):

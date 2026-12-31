@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
-import promptshield.generator.run as run_module
-from promptshield.generator import plan_splits
-from promptshield.generator.constants import ATTACK_FAMILIES, IN_DIST_FAMILIES, SPLITS
-from promptshield.generator.phrases import Phrase, load_attack_phrases, load_benign_phrases
-from promptshield.generator.planning import make_plan
-from promptshield.generator.provenance import GitState, file_sha256
-from promptshield.generator.splitfile import (
+import injectsamau.generator.run as run_module
+from injectsamau.generator import plan_splits
+from injectsamau.generator.constants import ATTACK_FAMILIES, IN_DIST_FAMILIES, SPLITS
+from injectsamau.generator.phrases import Phrase, load_attack_phrases, load_benign_phrases
+from injectsamau.generator.planning import make_plan
+from injectsamau.generator.provenance import GitState, file_sha256
+from injectsamau.generator.splitfile import (
     CANONICAL,
     COMPARED_FIELDS,
     SPLIT_FILE,
@@ -86,7 +86,7 @@ def test_failed_write_leaves_final_path_absent(tmp_path, expected, monkeypatch):
 
     def disk_full(fd):
         raise OSError(28, "No space left on device")
-    monkeypatch.setattr("promptshield.generator.splitfile.os.fsync", disk_full)
+    monkeypatch.setattr("injectsamau.generator.splitfile.os.fsync", disk_full)
     with pytest.raises(OSError, match="No space left"):
         write_split_file(path, expected)
     assert not path.exists() and not path.is_symlink()
@@ -112,7 +112,7 @@ def test_existing_split_file_untouched_when_it_appears_during_write(tmp_path, ex
         real_fsync(fd)
         if not path.exists():
             path.write_text("theirs")
-    monkeypatch.setattr("promptshield.generator.splitfile.os.fsync", someone_else_writes)
+    monkeypatch.setattr("injectsamau.generator.splitfile.os.fsync", someone_else_writes)
     with pytest.raises(FileExistsError):
         write_split_file(path, expected)
     assert path.read_text() == "theirs"
@@ -225,7 +225,7 @@ def test_plan_splits_refuses_on_gate_a_failure_writes_nothing(tmp_path, monkeypa
 
 
 def test_plan_splits_refuses_dirty_tree(tmp_path, monkeypatch):
-    from promptshield.generator.provenance import DirtyTreeError
+    from injectsamau.generator.provenance import DirtyTreeError
 
     def dirty(repo, allow_dirty):
         raise DirtyTreeError("working tree has uncommitted changes")

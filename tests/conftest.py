@@ -1,7 +1,7 @@
 """Shared fixtures: a tiny, hand-made v1-format dataset written into ``tmp_path``.
 
 ``build_fixture(base)`` lays out a fake repo (phrase files, verb list, split file) and a dataset
-folder (manifest, labels, small PNGs) that ``promptshield.eval.dataset.load_eval_dataset`` accepts.
+folder (manifest, labels, small PNGs) that ``injectsamau.eval.dataset.load_eval_dataset`` accepts.
 
 Layout of the pairs (one attack phrase = one attack cluster, one benign phrase = one benign cluster):
 - train: 12 pairs, 3 attack phrases per in-distribution family;
@@ -20,9 +20,9 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from promptshield.generator.constants import CONTAINERS, HELD_OUT_FAMILIES, IN_DIST_FAMILIES, TEMPLATES
-from promptshield.generator.provenance import file_sha256
-from promptshield.generator.splitfile import split_file_bytes
+from injectsamau.generator.constants import CONTAINERS, HELD_OUT_FAMILIES, IN_DIST_FAMILIES, TEMPLATES
+from injectsamau.generator.provenance import file_sha256
+from injectsamau.generator.splitfile import split_file_bytes
 
 REPO = Path(__file__).resolve().parents[1]
 # A test marked with a dependency group is skipped when that group isn't installed.
@@ -202,7 +202,7 @@ def write_model():
 
     ``write_model(data, folder, seeds=None, rule=score_rule)``; returns the folder.
     """
-    from promptshield.eval.predictions import make_header, predictions_name, write_predictions
+    from injectsamau.eval.predictions import make_header, predictions_name, write_predictions
 
     def write(data, folder: Path, seeds=None, rule=score_rule, model_id="fake", frozen=None):
         frozen = frozen if frozen is not None else {"rule": "v1"}
@@ -223,7 +223,7 @@ def write_model():
 @pytest.fixture
 def ocr_cache(monkeypatch):
     """``ocr_cache(fx, out)`` builds a finished fake-engine OCR cache over a fixture dataset."""
-    from promptshield.baselines import ocr
+    from injectsamau.baselines import ocr
 
     monkeypatch.setenv("PROMPTSHIELD_TEST", "1")
 

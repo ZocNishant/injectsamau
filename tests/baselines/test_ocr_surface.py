@@ -6,13 +6,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from promptshield.baselines import ocr_surface
-from promptshield.baselines.blocks import load_ocr
-from promptshield.baselines.surface import fit_surface_lr
-from promptshield.eval import evaluate
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.generator.constants import CONTAINERS
-from promptshield.generator.surface import load_verbs
+from injectsamau.baselines import ocr_surface
+from injectsamau.baselines.blocks import load_ocr
+from injectsamau.baselines.surface import fit_surface_lr
+from injectsamau.eval import evaluate
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.generator.constants import CONTAINERS
+from injectsamau.generator.surface import load_verbs
 
 REPO = Path(__file__).resolve().parents[2]
 VERBS = load_verbs(REPO / "configs" / "imperative_verbs.txt")

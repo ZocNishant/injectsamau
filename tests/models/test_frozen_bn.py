@@ -20,7 +20,7 @@ def _net():
 def test_frozen_bn_buffers_bit_identical_after_step():
     import torch
 
-    from promptshield.models.frozen_bn import FrozenStatsBatchNorm2d, freeze_batchnorm
+    from injectsamau.models.frozen_bn import FrozenStatsBatchNorm2d, freeze_batchnorm
 
     net = _net()
     assert freeze_batchnorm(net) == 1
@@ -40,7 +40,7 @@ def test_frozen_bn_buffers_bit_identical_after_step():
 def test_frozen_bn_matches_eval_bn():
     import torch
 
-    from promptshield.models.frozen_bn import freeze_batchnorm
+    from injectsamau.models.frozen_bn import freeze_batchnorm
 
     net = _net().eval()
     x = torch.randn(2, 3, 8, 8)
@@ -53,7 +53,7 @@ def test_frozen_bn_matches_eval_bn():
 def test_frozen_bn_output_independent_of_batchmates():
     import torch
 
-    from promptshield.models.frozen_bn import freeze_batchnorm
+    from injectsamau.models.frozen_bn import freeze_batchnorm
 
     net = _net()
     freeze_batchnorm(net)
@@ -68,7 +68,7 @@ def test_freeze_batchnorm_counts_resnet50():
     from torch import nn
     from torchvision.models import resnet50
 
-    from promptshield.models.frozen_bn import freeze_batchnorm
+    from injectsamau.models.frozen_bn import freeze_batchnorm
 
     model = resnet50(weights=None)
     assert freeze_batchnorm(model) == 53

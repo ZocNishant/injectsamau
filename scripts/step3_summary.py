@@ -30,13 +30,13 @@ from pathlib import Path
 
 import numpy as np
 
-from promptshield.eval import cli
-from promptshield.eval.bootstrap import metric_values, pair_scores
-from promptshield.eval.dataset import EVAL_SPLITS, SPLIT_FILE, load_eval_dataset
-from promptshield.eval.evaluate import load_predictions
-from promptshield.eval.predictions import REPO, predictions_name
-from promptshield.eval.publish import exclusive_lock, publish_no_clobber
-from promptshield.eval.val_threshold import mean_over_seeds
+from injectsamau.eval import cli
+from injectsamau.eval.bootstrap import metric_values, pair_scores
+from injectsamau.eval.dataset import EVAL_SPLITS, SPLIT_FILE, load_eval_dataset
+from injectsamau.eval.evaluate import load_predictions
+from injectsamau.eval.predictions import REPO, predictions_name
+from injectsamau.eval.publish import exclusive_lock, publish_no_clobber
+from injectsamau.eval.val_threshold import mean_over_seeds
 
 MODELS = {  # row order of the table; label; reads OCR text
     "oracle_surface": ("Oracle surface", False),

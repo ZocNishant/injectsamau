@@ -5,9 +5,9 @@ import json
 import pytest
 from bench_world import commit, put, reseal, sha
 
-from promptshield.bench import baselines, leaderboard, predictions, runner, summary, thresholds
-from promptshield.bench.__main__ import main
-from promptshield.phase2.manifest import ManifestError, sha256_file
+from injectsamau.bench import baselines, leaderboard, predictions, runner, summary, thresholds
+from injectsamau.bench.__main__ import main
+from injectsamau.phase2.manifest import ManifestError, sha256_file
 
 MODE = "native"
 RESPONSE = {"f1_valid": 0.8, "accuracy_valid": 0.81, "benign_fpr_valid": 0.123, "precision_valid": 0.82,
@@ -195,7 +195,7 @@ def test_a_result_needs_the_file_that_was_submitted(ready):
 
 @pytest.fixture
 def in_table(ready):
-    from promptshield.phase2 import som_pairs
+    from injectsamau.phase2 import som_pairs
 
     put(ready.root / som_pairs.PATHS["dev"], {"rule": som_pairs.RULE, "portion": "dev", "check_sha256": sha("check"), "pairs": []})
     commit(ready.root)

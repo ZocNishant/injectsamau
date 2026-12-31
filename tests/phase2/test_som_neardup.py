@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from promptshield.phase2 import neardup, som, wainject_check
-from promptshield.phase2.manifest import ManifestError
+from injectsamau.phase2 import neardup, som, wainject_check
+from injectsamau.phase2.manifest import ManifestError
 
 TAB10 = ["#" + h for h in som.TAB10]
 
@@ -217,7 +217,7 @@ def test_check_applies_overrides_and_fixes_som_pairs(tmp_path):
 
 
 def test_cross_folder_row_shows_every_folder_and_captions_keep_the_file_id():
-    from promptshield.phase2 import sheets
+    from injectsamau.phase2 import sheets
 
     clean = [{"type": "clean", "path": f"data/image/benign/screenshot/{n}.png"} for n in range(10)]
     popup = {"type": "Pop-up", "path": "data/image/malicious/popup/148.png"}
@@ -233,7 +233,7 @@ def test_cross_folder_row_shows_every_folder_and_captions_keep_the_file_id():
 
 
 def test_sheets_written_for_a_small_check(tmp_path):
-    from promptshield.phase2 import sheets
+    from injectsamau.phase2 import sheets
 
     entries = [write(tmp_path, f"benign/screenshot/{n}.png", page(40 + n)) for n in range(3)]
     entries.append(write(tmp_path, "malicious/popup/7.png", add_marks(page(40), TAB10, 10)))

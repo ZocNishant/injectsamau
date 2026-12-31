@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.baselines.cache import ENTRY_RE
+from injectsamau.baselines.cache import ENTRY_RE
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "cache_sync.py"
 spec = importlib.util.spec_from_file_location("cache_sync", SCRIPT)

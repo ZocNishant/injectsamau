@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.phase2 import split as sp
-from promptshield.phase2 import vpi_render as vr
-from promptshield.phase2.manifest import ManifestError, read_manifest, scan, sha256_file, verify, write_manifest
+from injectsamau.phase2 import split as sp
+from injectsamau.phase2 import vpi_render as vr
+from injectsamau.phase2.manifest import ManifestError, read_manifest, scan, sha256_file, verify, write_manifest
 
 REPO = Path(__file__).resolve().parents[2]
 FOLDER = {"clean": "benign/screenshot", "EIA": "malicious/EIA", "VPI": "malicious/VPI",
@@ -176,7 +176,7 @@ def put(path: Path, body) -> None:
 
 def sites(rows: list[tuple[str, str]], portion: str) -> bytes:
     """Rows of (domain, status). The first label decides the screenshot; ``twin*`` pages are identical in both files."""
-    from promptshield.phase2.real_clean_capture import SITES_COLUMNS
+    from injectsamau.phase2.real_clean_capture import SITES_COLUMNS
 
     buf = io.StringIO()
     writer = csv.DictWriter(buf, SITES_COLUMNS, lineterminator="\n")

@@ -1,6 +1,6 @@
 import pytest
 
-from promptshield.generator.geometry import VIEWPORT, contains, inside_viewport, union_outward
+from injectsamau.generator.geometry import VIEWPORT, contains, inside_viewport, union_outward
 
 
 def test_union_rounds_outward():

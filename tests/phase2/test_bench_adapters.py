@@ -18,9 +18,9 @@ import pytest
 from bench_world import BatchDetector, MockDetector, cli, commit, reseal, rows_of
 from PIL import Image, ImageDraw, ImageFont
 
-from promptshield.bench import predictions, runner, thresholds, tiles
-from promptshield.bench.__main__ import main
-from promptshield.bench.baselines import (
+from injectsamau.bench import predictions, runner, thresholds, tiles
+from injectsamau.bench.__main__ import main
+from injectsamau.bench.baselines import (
     REGISTRY,
     files,
     ocr_prompt_guard,
@@ -29,9 +29,9 @@ from promptshield.bench.baselines import (
     v1_resnet50,
     workers,
 )
-from promptshield.bench.interface import Detection, Item, Tile, batch_mismatches, check_detection
-from promptshield.demo import core
-from promptshield.phase2.manifest import ManifestError
+from injectsamau.bench.interface import Detection, Item, Tile, batch_mismatches, check_detection
+from injectsamau.demo import core
+from injectsamau.phase2.manifest import ManifestError
 
 REPO = Path(__file__).resolve().parents[2]
 SIZES = [(100, 100), (1280, 8000), (1024, 52000)]

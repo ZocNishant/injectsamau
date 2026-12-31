@@ -5,16 +5,16 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.generator.clusters import cluster_phrases
-from promptshield.generator.constants import ATTACK_FAMILIES, HELD_OUT_FAMILIES, IN_DIST_FAMILIES, SPLITS
-from promptshield.generator.phrases import (
+from injectsamau.generator.clusters import cluster_phrases
+from injectsamau.generator.constants import ATTACK_FAMILIES, HELD_OUT_FAMILIES, IN_DIST_FAMILIES, SPLITS
+from injectsamau.generator.phrases import (
     Phrase,
     PhraseFileError,
     all_attacks,
     load_attack_phrases,
     load_benign_phrases,
 )
-from promptshield.generator.splits import MAX_PAIRS, MIN_PAIRS, assign_phrase_pools, split_sizes
+from injectsamau.generator.splits import MAX_PAIRS, MIN_PAIRS, assign_phrase_pools, split_sizes
 
 REPO = Path(__file__).resolve().parents[2]
 ATTACKS = load_attack_phrases(REPO / "configs/injections_v1.txt")

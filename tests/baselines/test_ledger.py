@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.baselines.ledger import LedgerError, SpendLedger
+from injectsamau.baselines.ledger import LedgerError, SpendLedger
 
 PRICES = {"input_per_mtok": 0.10, "output_per_mtok": 0.50, "checked_on": "2026-12-03"}
 

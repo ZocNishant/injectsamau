@@ -3,7 +3,7 @@ so the MambaVision remote code loads on the Mac. Never used for timing."""
 
 import sys
 
-from promptshield.models.mamba_reference import selective_scan_ref, stub_modules
+from injectsamau.models.mamba_reference import selective_scan_ref, stub_modules
 
 __all__ = ["install", "selective_scan_ref"]
 

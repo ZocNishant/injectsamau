@@ -14,7 +14,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from promptshield.demo.core import (
+from injectsamau.demo.core import (
     CKPT_ENV,
     PREDICTIONS_DIR,
     THRESHOLD_FILE,

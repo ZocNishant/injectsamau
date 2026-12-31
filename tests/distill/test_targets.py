@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.baselines.cache import image_hashes_by_index
-from promptshield.distill import targets as t
-from promptshield.distill.targets import ImageKey, TeacherTargetError, TrainInventory
-from promptshield.eval.dataset import load_eval_dataset, verify_inventory
+from injectsamau.baselines.cache import image_hashes_by_index
+from injectsamau.distill import targets as t
+from injectsamau.distill.targets import ImageKey, TeacherTargetError, TrainInventory
+from injectsamau.eval.dataset import load_eval_dataset, verify_inventory
 
 REPO = Path(__file__).resolve().parents[2]
 PAIRS = 100  # 200 rows, so one non-ok row is within the 1% cap

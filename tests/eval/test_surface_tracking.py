@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 from scipy.stats import spearmanr
 
-from promptshield.eval import surface_tracking as st
-from promptshield.eval.surface_tracking import spearman, surface_tracking
+from injectsamau.eval import surface_tracking as st
+from injectsamau.eval.surface_tracking import spearman, surface_tracking
 
 sys.path.insert(0, str(Path(__file__).parent))
 from step4_helpers import make_images
@@ -88,7 +88,7 @@ def test_per_family_differs_from_pooled():
     no within-family correlation exists; both are reported."""
     import dataclasses
 
-    from promptshield.eval.surface_tracking import surface_tracking_by_family
+    from injectsamau.eval.surface_tracking import surface_tracking_by_family
     images = [dataclasses.replace(i, family="fake_button" if i.pair_id < 10 else "role_hijack")
               for i in make_images(10, 2)]
     rng = np.random.default_rng(3)

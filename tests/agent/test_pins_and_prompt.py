@@ -5,8 +5,8 @@ import re
 
 import pytest
 
-from promptshield.agent import engine, pins, uitars
-from promptshield.generator.provenance import file_sha256
+from injectsamau.agent import engine, pins, uitars
+from injectsamau.generator.provenance import file_sha256
 
 
 @pytest.mark.parametrize("rel", sorted(pins.PINNED))

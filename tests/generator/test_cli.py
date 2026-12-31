@@ -3,11 +3,11 @@ from types import SimpleNamespace
 
 import pytest
 
-import promptshield.generator.run as run_module
-from promptshield.generator.assignment import assign_pairs
-from promptshield.generator.phrases import PhraseFileError
-from promptshield.generator.provenance import DirtyTreeError
-from promptshield.generator.run import check_bounds, main
+import injectsamau.generator.run as run_module
+from injectsamau.generator.assignment import assign_pairs
+from injectsamau.generator.phrases import PhraseFileError
+from injectsamau.generator.provenance import DirtyTreeError
+from injectsamau.generator.run import check_bounds, main
 
 REPO = Path(__file__).resolve().parents[2]
 

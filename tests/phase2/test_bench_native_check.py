@@ -11,9 +11,9 @@ from bench_world import commit, png, put, reseal
 from guard_fakes import FakeEngine, wag_reply, ward_reply
 from PIL import Image
 
-from promptshield.bench import native_check
-from promptshield.bench.__main__ import main
-from promptshield.bench.baselines import REGISTRY, guard, ward, webagentguard
+from injectsamau.bench import native_check
+from injectsamau.bench.__main__ import main
+from injectsamau.bench.baselines import REGISTRY, guard, ward, webagentguard
 
 REPO = Path(__file__).resolve().parents[2]
 OUT = "results/phase2/native_check"

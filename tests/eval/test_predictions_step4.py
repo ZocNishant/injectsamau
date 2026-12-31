@@ -6,8 +6,8 @@ import math
 
 import pytest
 
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.predictions import (
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.predictions import (
     LOGIT_FIELD,
     SLOT_LOGITS_RULE,
     PredictionsError,

@@ -3,10 +3,10 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from promptshield.generator.constants import CONTAINERS, SPLITS, TEMPLATES
-from promptshield.generator.pair import PairPlan
-from promptshield.generator.phrases import Phrase
-from promptshield.generator.shortcuts import (
+from injectsamau.generator.constants import CONTAINERS, SPLITS, TEMPLATES
+from injectsamau.generator.pair import PairPlan
+from injectsamau.generator.phrases import Phrase
+from injectsamau.generator.shortcuts import (
     LENGTH_GAP_MAX_LIMIT,
     LENGTH_GAP_MEAN_LIMIT,
     PLAN_SLOT_FEATURES,
@@ -18,7 +18,7 @@ from promptshield.generator.shortcuts import (
     predictability,
     target_top1,
 )
-from promptshield.generator.style import LOOKS, Style
+from injectsamau.generator.style import LOOKS, Style
 
 A = Style("Inter", 16, 400, "#1a1a1a", "#ffffff", "plain")
 B = Style("Roboto", 22, 700, "#ffffff", "#1f2937", "card")

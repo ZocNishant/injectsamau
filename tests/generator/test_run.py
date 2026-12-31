@@ -5,11 +5,11 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-import promptshield.generator.run as run_module
-from promptshield.generator.phrases import Phrase
-from promptshield.generator.planning import make_plan
-from promptshield.generator.provenance import DirtyTreeError, file_sha256
-from promptshield.generator.run import (
+import injectsamau.generator.run as run_module
+from injectsamau.generator.phrases import Phrase
+from injectsamau.generator.planning import make_plan
+from injectsamau.generator.provenance import DirtyTreeError, file_sha256
+from injectsamau.generator.run import (
     MANIFEST_FIELDS,
     RUN_FIELDS,
     OutputExistsError,

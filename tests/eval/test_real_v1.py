@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.baselines import oracle_surface
-from promptshield.eval import evaluate
+from injectsamau.baselines import oracle_surface
+from injectsamau.eval import evaluate
 
 REPO = Path(__file__).resolve().parents[2]
 DATASET = REPO / "data" / "generated" / "v1"

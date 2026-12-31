@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from promptshield.spike.configs import SpikeInputError
-from promptshield.spike.loader import augment, decode, pair_sample, sample_aug_params, train_pairs
+from injectsamau.spike.configs import SpikeInputError
+from injectsamau.spike.loader import augment, decode, pair_sample, sample_aug_params, train_pairs
 
 
 def _dataset(tmp_path: Path, pairs: int = 3, drop: int | None = None, size=(1280, 800)) -> Path:
@@ -88,7 +88,7 @@ def test_twins_share_params(tmp_path):
 
 @pytest.mark.ml
 def test_loader_throughput_reports_workers(tmp_path):
-    from promptshield.spike.loader import loader_throughput
+    from injectsamau.spike.loader import loader_throughput
 
     root = _dataset(tmp_path, pairs=9)
     out = loader_throughput(train_pairs(root), num_workers=0, n_updates=2, seed=0, warmup=0)
@@ -97,7 +97,7 @@ def test_loader_throughput_reports_workers(tmp_path):
 
 @pytest.mark.ml
 def test_real_update_batches_shapes(tmp_path):
-    from promptshield.spike.loader import real_update_batches
+    from injectsamau.spike.loader import real_update_batches
 
     root = _dataset(tmp_path, pairs=5)
     batches = real_update_batches(train_pairs(root), num_workers=0, seed=0, device="cpu", pairs_per_update=2)

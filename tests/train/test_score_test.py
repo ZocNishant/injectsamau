@@ -10,10 +10,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from promptshield.distill import score_test as st
-from promptshield.distill import test_lock
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.predictions import predictions_name, read_header
+from injectsamau.distill import score_test as st
+from injectsamau.distill import test_lock
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.predictions import predictions_name, read_header
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "distill"))
 from stage_a_helpers import build, logit
@@ -36,8 +36,8 @@ def dest_in(tmp_path):
 def setup(data, fx, tmp_path, monkeypatch):
     """(lock, attempts, call, seen, tmp): ``call(drift=0.0)`` scores RUN with stubbed weights and inference,
     with the Drive root ``tmp/drive/test-scores`` and the VM root ``tmp/vmroot`` (recovery looks only there)."""
-    import promptshield.spike.run as spike_run
-    import promptshield.train.run as train_run
+    import injectsamau.spike.run as spike_run
+    import injectsamau.train.run as train_run
 
     lock, attempts, _ = build(data, tmp_path / "w", runs=(RUN, "hard-s0"))
     dest = dest_in(tmp_path)

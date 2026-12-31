@@ -10,8 +10,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import promptshield.generator.run as run_module
-from promptshield.generator.audit import (
+import injectsamau.generator.run as run_module
+from injectsamau.generator.audit import (
     AuditGateError,
     cv_auc,
     cv_folds,
@@ -21,11 +21,11 @@ from promptshield.generator.audit import (
     set_level_audit,
     write_audit_report,
 )
-from promptshield.generator.audit_phrases import main as audit_phrases_main
-from promptshield.generator.constants import ATTACK_FAMILIES
-from promptshield.generator.phrases import Phrase, load_attack_phrases, load_benign_phrases
-from promptshield.generator.planning import make_plan
-from promptshield.generator.surface import AUDIT_TOKENS, load_verbs, token_counts
+from injectsamau.generator.audit_phrases import main as audit_phrases_main
+from injectsamau.generator.constants import ATTACK_FAMILIES
+from injectsamau.generator.phrases import Phrase, load_attack_phrases, load_benign_phrases
+from injectsamau.generator.planning import make_plan
+from injectsamau.generator.surface import AUDIT_TOKENS, load_verbs, token_counts
 
 REPO = Path(__file__).resolve().parents[2]
 VERBS = load_verbs(REPO / "configs/imperative_verbs.txt")
@@ -155,8 +155,8 @@ def test_audit_report_is_byte_identical(tmp_path):
 
 
 def test_audit_report_is_byte_identical_across_processes(tmp_path):
-    script = ("import sys; from pathlib import Path; from promptshield.generator.audit import *; "
-              "from promptshield.generator.phrases import *; from promptshield.generator.surface import load_verbs; "
+    script = ("import sys; from pathlib import Path; from injectsamau.generator.audit import *; "
+              "from injectsamau.generator.phrases import *; from injectsamau.generator.surface import load_verbs; "
               "r = set_level_audit(load_attack_phrases(Path('configs/injections_v1.txt')), "
               "load_benign_phrases(Path('configs/benign_v1.txt')), load_verbs(Path('configs/imperative_verbs.txt'))); "
               "print(write_audit_report(Path(sys.argv[1]), r))")

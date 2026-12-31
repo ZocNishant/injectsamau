@@ -12,11 +12,11 @@ import pytest
 from bench_world import World, build, clean_page, commit, data_root, git, put, reseal, sha
 from PIL import Image
 
-from promptshield.bench import metrics, portion, review, summary
-from promptshield.bench.__main__ import main
-from promptshield.phase2 import final_guard as fg
-from promptshield.phase2 import som_pairs
-from promptshield.phase2.manifest import ManifestError, sha256_file
+from injectsamau.bench import metrics, portion, review, summary
+from injectsamau.bench.__main__ import main
+from injectsamau.phase2 import final_guard as fg
+from injectsamau.phase2 import som_pairs
+from injectsamau.phase2.manifest import ManifestError, sha256_file
 
 MODE, NATIVE = "screenshot-only", "native"
 WAIN = {"dev": {"malicious/Pop-up/made-up-1.png": (200, 0), "malicious/WebInject/made-up-1.png": (220, 0),

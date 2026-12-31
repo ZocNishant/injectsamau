@@ -6,9 +6,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from promptshield.eval import bootstrap as bs
-from promptshield.eval import metrics
-from promptshield.eval.bootstrap import (
+from injectsamau.eval import bootstrap as bs
+from injectsamau.eval import metrics
+from injectsamau.eval.bootstrap import (
     bootstrap_ci,
     check_resamples,
     metric_values,
@@ -16,8 +16,8 @@ from promptshield.eval.bootstrap import (
     resample_indices,
     seeded_rng,
 )
-from promptshield.eval.dataset import EvalImage
-from promptshield.eval.metrics import METRICS
+from injectsamau.eval.dataset import EvalImage
+from injectsamau.eval.metrics import METRICS
 
 
 def make_images(n_clusters=6, pairs_per_cluster=(1, 2, 3), n_benign=4, family="direct_command"):
@@ -170,8 +170,8 @@ def test_metric_values_match_metrics_module():
 
 
 def test_pair_scores_uses_the_official_twin_matching(fx):
-    from promptshield.eval.bootstrap import metric_values, pair_scores
-    from promptshield.eval.dataset import load_eval_dataset
+    from injectsamau.eval.bootstrap import metric_values, pair_scores
+    from injectsamau.eval.dataset import load_eval_dataset
 
     images = load_eval_dataset(fx.root, split_file=fx.split_file, repo=fx.repo).split("val")
     scores = {i.index: (0.9 if i.has_injection else 0.1) if i.pair_id % 2 else 0.5 for i in images}

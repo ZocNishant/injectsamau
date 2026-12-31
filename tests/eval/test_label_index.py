@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.eval.dataset import EVAL_SPLITS, load_eval_dataset
-from promptshield.eval.label_index import LABEL_INDEX, load_label_index, render_label_index
+from injectsamau.eval.dataset import EVAL_SPLITS, load_eval_dataset
+from injectsamau.eval.label_index import LABEL_INDEX, load_label_index, render_label_index
 
 REPO = Path(__file__).resolve().parents[2]
 

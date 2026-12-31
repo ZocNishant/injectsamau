@@ -16,12 +16,12 @@ from pathlib import Path
 import pytest
 from PIL import Image, PngImagePlugin
 
-from promptshield.bench import baselines, latency, pilot, portion, predictions, runner, thresholds
-from promptshield.bench.__main__ import main
-from promptshield.bench.interface import Detection, Item, batch_mismatches, check_detection
-from promptshield.phase2 import final_guard as fg
-from promptshield.phase2 import split as sp
-from promptshield.phase2.manifest import ManifestError, sha256_file, write_manifest
+from injectsamau.bench import baselines, latency, pilot, portion, predictions, runner, thresholds
+from injectsamau.bench.__main__ import main
+from injectsamau.bench.interface import Detection, Item, batch_mismatches, check_detection
+from injectsamau.phase2 import final_guard as fg
+from injectsamau.phase2 import split as sp
+from injectsamau.phase2.manifest import ManifestError, sha256_file, write_manifest
 
 sys.path.insert(0, str(Path(__file__).parent))
 import bench_world
@@ -520,7 +520,7 @@ def test_a_malformed_slice_or_final_manifest_is_exit_2(world, capsys):
 
 
 def test_the_checkout_is_the_one_the_package_was_imported_from():
-    assert Path(runner.__file__).resolve() == runner.CHECKOUT / "src/promptshield/bench/runner.py"
+    assert Path(runner.__file__).resolve() == runner.CHECKOUT / "src/injectsamau/bench/runner.py"
 
 
 @pytest.mark.parametrize("args", [
@@ -541,7 +541,7 @@ def test_another_checkout_as_root_is_refused(world, monkeypatch, capsys, args):
 
 def test_another_checkout_is_refused_from_a_real_command(world):
     before = world.files()
-    done = subprocess.run([sys.executable, "-m", "promptshield.bench", "evaluate", "--baseline", "mock", "--mode",
+    done = subprocess.run([sys.executable, "-m", "injectsamau.bench", "evaluate", "--baseline", "mock", "--mode",
                            "screenshot-only", "--set", "wainjectbench", "--root", str(world.root)],
                           capture_output=True, text=True, check=False)
     assert done.returncode == 2 and "is not the checkout that this code was imported from" in done.stderr
@@ -596,7 +596,7 @@ def test_an_input_mode_that_the_set_or_the_detector_lacks_is_refused(world, mode
 
 
 def test_an_unsupported_device_is_refused(world):
-    from promptshield.gpu import UnsupportedGPU
+    from injectsamau.gpu import UnsupportedGPU
     world.refused("not an allowed device", lambda: world.score("calibrate", device="xpu"), UnsupportedGPU)
 
 
@@ -1146,7 +1146,7 @@ def test_unlocked_bytes_in_the_checkout_do_not_authorise_a_different_commit(worl
 
 
 @pytest.mark.parametrize("flags", [["--assume-unchanged"], ["--skip-worktree"], ["--assume-unchanged", "--skip-worktree"]], ids="+".join)
-@pytest.mark.parametrize("rel", ["src/promptshield/bench/baselines/mock.py", ADAPTER])
+@pytest.mark.parametrize("rel", ["src/injectsamau/bench/baselines/mock.py", ADAPTER])
 def test_a_file_that_git_was_told_not_to_check_is_refused(world, capsys, rel, flags):
     path = world.root / rel
     if not path.exists():

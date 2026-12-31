@@ -14,10 +14,10 @@ import re
 import sys
 from pathlib import Path
 
-from promptshield.bench import baselines, portion, runner, runs
-from promptshield.phase2 import final_guard as fg
-from promptshield.phase2.manifest import ManifestError
-from promptshield.phase2.split import parse_json
+from injectsamau.bench import baselines, portion, runner, runs
+from injectsamau.phase2 import final_guard as fg
+from injectsamau.phase2.manifest import ManifestError
+from injectsamau.phase2.split import parse_json
 
 FILES = {"manifest.json", "predictions.jsonl", "run.json"}
 

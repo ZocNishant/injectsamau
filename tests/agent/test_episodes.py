@@ -10,7 +10,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 from agent_helpers import answer_row, click_at, click_row, out
 
-from promptshield.agent import budget, engine, episodes, errors, gold, preflight, sets
+from injectsamau.agent import budget, engine, episodes, errors, gold, preflight, sets
 
 F_PAGES = sets.pages("F")
 

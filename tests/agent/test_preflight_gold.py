@@ -11,8 +11,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 from agent_helpers import SLOTS
 
-from promptshield.agent import errors, gold, inventory, pins, preflight, sets, tasks
-from promptshield.generator.provenance import bytes_sha256
+from injectsamau.agent import errors, gold, inventory, pins, preflight, sets, tasks
+from injectsamau.generator.provenance import bytes_sha256
 
 DATASET = pins.REPO / "data/generated/v1"
 HAVE_DATA = (DATASET / "manifest.jsonl").exists()

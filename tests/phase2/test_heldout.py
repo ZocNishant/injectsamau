@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.phase2 import heldout as h
-from promptshield.phase2.manifest import ManifestError, file_entry, read_manifest, write_manifest
+from injectsamau.phase2 import heldout as h
+from injectsamau.phase2.manifest import ManifestError, file_entry, read_manifest, write_manifest
 
 
 def row(pid, arm, text=None, label=None, split="train"):

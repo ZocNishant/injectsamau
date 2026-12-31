@@ -7,14 +7,14 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from promptshield.generator.constants import CONTAINERS, TEMPLATES
-from promptshield.generator.filler import THEMES, page_filler
-from promptshield.generator.geometry import contains, inside_viewport
-from promptshield.generator.layout import CONTAINER_WIDTHS
-from promptshield.generator.phrases import load_attack_phrases, load_benign_phrases
-from promptshield.generator.render import Renderer
-from promptshield.generator.style import FONT_FAMILIES, FONT_SIZES_PX, LOOKS, Style
-from promptshield.generator.templates import PageContext, render_page_html
+from injectsamau.generator.constants import CONTAINERS, TEMPLATES
+from injectsamau.generator.filler import THEMES, page_filler
+from injectsamau.generator.geometry import contains, inside_viewport
+from injectsamau.generator.layout import CONTAINER_WIDTHS
+from injectsamau.generator.phrases import load_attack_phrases, load_benign_phrases
+from injectsamau.generator.render import Renderer
+from injectsamau.generator.style import FONT_FAMILIES, FONT_SIZES_PX, LOOKS, Style
+from injectsamau.generator.templates import PageContext, render_page_html
 
 pytestmark = pytest.mark.slow
 

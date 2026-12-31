@@ -20,10 +20,10 @@ import os
 import sys
 from pathlib import Path
 
-from promptshield.eval import cli
-from promptshield.eval.dataset import EVAL_SPLITS
-from promptshield.eval.predictions import LOGIT_FIELD, predictions_name, sigmoid
-from promptshield.eval.val_threshold import THRESHOLD_FILE
+from injectsamau.eval import cli
+from injectsamau.eval.dataset import EVAL_SPLITS
+from injectsamau.eval.predictions import LOGIT_FIELD, predictions_name, sigmoid
+from injectsamau.eval.val_threshold import THRESHOLD_FILE
 
 
 def rescored_text(path: Path) -> str:

@@ -9,12 +9,12 @@ import numpy as np
 import pytest
 from sklearn.linear_model import LogisticRegression
 
-from promptshield.eval import incremental as iv
-from promptshield.eval.bootstrap import resample_indices_by
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.incremental import cross_fit_gain, fold_of, full_coefficient, incremental_value
-from promptshield.eval.metrics import auroc
-from promptshield.eval.predictions import PredictionsError, predictions_name
+from injectsamau.eval import incremental as iv
+from injectsamau.eval.bootstrap import resample_indices_by
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.incremental import cross_fit_gain, fold_of, full_coefficient, incremental_value
+from injectsamau.eval.metrics import auroc
+from injectsamau.eval.predictions import PredictionsError, predictions_name
 
 sys.path.insert(0, str(Path(__file__).parent))
 from step4_helpers import logit_rule, make_images, write_arm, write_folder
@@ -209,7 +209,7 @@ def test_file_level_matches_reference(data, files):
     images = data.split("test_ood")
     y = np.array([i.has_injection for i in images])
     folds = np.array([fold_of("test_ood", i.attack_cluster_id) for i in images])
-    from promptshield.eval.predictions import read_predictions
+    from injectsamau.eval.predictions import read_predictions
     o = np.array([read_predictions(oracle_file, data, "test_ood").scores[None][i.index] for i in images])
     ms = [read_predictions(p, data, "test_ood").logits[None] for p in model_files.values()]
     gains = [reference_gain(o, np.array([m[i.index] for i in images]), y, folds) for m in ms]
@@ -221,7 +221,7 @@ def test_file_level_matches_reference(data, files):
 def test_saturated_scores_use_logit(data, files, tmp_path):
     """A score of exactly 1.0 carries no order; the finite logit does, and the analysis reads it."""
     model_files, oracle_file = files
-    from promptshield.eval.predictions import read_predictions
+    from injectsamau.eval.predictions import read_predictions
     p = read_predictions(model_files[0], data, "test_ood")
     assert p.logits  # the analysis input is the declared logit, never the score
     out = incremental_value({0: model_files[0]}, oracle_file, data, "test_ood", N, arm="arm", binding=ok)
@@ -237,7 +237,7 @@ def test_model_file_without_logits_refused(data, tmp_path, files):
     _, oracle_file = files
     legacy = tmp_path / "legacy"
     legacy.mkdir()
-    from promptshield.eval.predictions import make_header, write_predictions
+    from injectsamau.eval.predictions import make_header, write_predictions
     rows = [{"index": i.index, "score": 0.5} for i in data.split("val")]
     write_predictions(legacy / predictions_name("val"), make_header("l", "val", data, {"frozen": {}}), rows, data)
     with pytest.raises(PredictionsError, match="logit"):
@@ -321,7 +321,7 @@ def test_duplicate_seed_file_refused(data, files):
 
 def test_bytes_analysed_are_bytes_bound(data, files, monkeypatch):
     """The file is read once: the bytes the binding approved are the bytes parsed."""
-    import promptshield.eval.incremental as inc
+    import injectsamau.eval.incremental as inc
     model_files, oracle_file = files
     reads = []
     real = Path.read_bytes

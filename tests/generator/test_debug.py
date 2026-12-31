@@ -2,7 +2,7 @@ import io
 
 from PIL import Image
 
-from promptshield.generator.debug import draw_debug
+from injectsamau.generator.debug import draw_debug
 
 
 def blank_png(size=(200, 100)):

@@ -7,17 +7,17 @@ import math
 import shutil
 from pathlib import Path
 
-from promptshield.distill import test_lock
-from promptshield.distill.score_test import SCORE_FILE, SCORE_FORMAT, TEST_SPLITS
-from promptshield.eval.predictions import (
+from injectsamau.distill import test_lock
+from injectsamau.distill.score_test import SCORE_FILE, SCORE_FORMAT, TEST_SPLITS
+from injectsamau.eval.predictions import (
     LOGIT_FIELD,
     SLOT_LOGITS_RULE,
     make_header,
     predictions_name,
     write_predictions,
 )
-from promptshield.eval.threshold_rule import RULE, publish_folder
-from promptshield.train import drive_run
+from injectsamau.eval.threshold_rule import RULE, publish_folder
+from injectsamau.train import drive_run
 
 
 def _h(data: bytes) -> str:
@@ -118,7 +118,7 @@ DECISIONS_HEADING = "2026-12-19 — v2 distillation: a Stage A run failed termin
 
 def write_failure(lock: dict, repo: Path, run: str, /, **override) -> Path:
     """An explicit terminal-failure record for ``run`` (no test files) and the DECISIONS entry it names."""
-    from promptshield.distill.verdict import FAILURE_FILE, FAILURE_FORMAT
+    from injectsamau.distill.verdict import FAILURE_FILE, FAILURE_FORMAT
 
     results = repo / test_lock.STAGE_A / run / "results"
     record = {"format": FAILURE_FORMAT, "run": run, "lock_sha256": test_lock.LOCK_SHA256,

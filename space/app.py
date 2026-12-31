@@ -1,4 +1,4 @@
-"""PromptShield Hugging Face Space (Gradio, ZeroGPU): ``guard()`` on one screenshot.
+"""InjectSamau Hugging Face Space (Gradio, ZeroGPU): ``guard()`` on one screenshot.
 
 Run it locally from the repo root:
 
@@ -9,12 +9,19 @@ ZeroGPU: the models are loaded once at startup, outside ``@spaces.GPU`` (CUDA is
 Without ZeroGPU the guard picks the device itself, and the decorator does nothing.
 """
 
+
+def gpu_seconds(page) -> int:
+    """GPU time to reserve. ZeroGPU refuses a check that reserves more than the visitor has left today, so a normal page reserves
+    less, and ZeroGPU counts 1.5 times what is asked. Measured there: 16 to 23 s for a 1280x800 page with an attack."""
+    return 45 if page.width <= 1920 and page.height <= 1200 else 80
+
+
 try:  # imported before torch, as ZeroGPU requires
     import spaces
     from spaces.config import Config as _SpacesConfig
 
     ON_ZEROGPU = bool(_SpacesConfig.zero_gpu)
-    gpu = spaces.GPU(duration=120)
+    gpu = spaces.GPU(duration=gpu_seconds)
 except ImportError:  # local run without the spaces package
     ON_ZEROGPU = False
 
@@ -29,11 +36,11 @@ from PIL import Image, ImageDraw
 
 REPO_URL = "https://github.com/ZocNishant/promptshield"
 WARD_URL = "https://huggingface.co/tricao1105/WARD-0.8b"
-MAX_WIDTH, MAX_HEIGHT = 2560, 6000  # limits the time of one GPU call
+MAX_WIDTH, MAX_HEIGHT = 2560, 3000  # limits the time of one GPU call: 2560x6000 took 102 s on ZeroGPU
 RED = (214, 40, 40)
 
 BANNER = f"""
-# PromptShield: find and mask prompt injections in a screenshot
+# InjectSamau: find and mask prompt injections in a screenshot
 
 An AI agent that looks at web pages can be tricked by text on the page. This demo looks for such text **before** an agent sees it.
 
@@ -55,7 +62,7 @@ GUARD = None  # set by load(); at module level, so that the ZeroGPU worker inher
 
 def load():
     global GUARD
-    from promptshield.shield import Guard
+    from injectsamau.shield import Guard
 
     GUARD = Guard("cuda" if ON_ZEROGPU else None)
     return GUARD
@@ -85,8 +92,12 @@ def analyze(page: Image.Image | None):
         found, seconds = look(page)
     except Exception as exc:  # noqa: BLE001 - shown as "not checked", and logged without the page's content
         print(f"failed: {type(exc).__name__}", flush=True)
+        if type(exc).__name__ == "ZeroGPUQuotaExceeded":
+            print(f"quota: {exc}", flush=True)  # ZeroGPU's own sentence: seconds asked for and left, nothing of the page
+            return None, None, ("### Not checked\n\nThere is not enough of your free GPU time on Hugging Face left for this page. Log in to get "
+                                "more, or try again later. Until it is checked, treat this page as unsafe.")
         return None, None, "### Not checked\n\nThe check failed, so treat this page as unsafe. Please try again."
-    from promptshield.shield import flatten
+    from injectsamau.shield import flatten
 
     page = flatten(page)  # as the guard saw it: transparency on white
     took = f"\n\nTime: {seconds:.1f} s. WARD looked {found.looks} time{'s' * (found.looks != 1)}."
@@ -104,7 +115,7 @@ def key(page: Image.Image | None) -> str | None:
     """Of the page as the guard sees it: the raw bytes of an image with a palette do not say what it shows."""
     if page is None:
         return None
-    from promptshield.shield import flatten
+    from injectsamau.shield import flatten
 
     return hashlib.sha256(repr(page.size).encode() + flatten(page).tobytes()).hexdigest()
 
@@ -126,7 +137,7 @@ def examples() -> list[tuple[str, str]]:
 def build_ui():
     import gradio as gr
 
-    with gr.Blocks(title="PromptShield") as ui:
+    with gr.Blocks(title="InjectSamau") as ui:
         gr.Markdown(BANNER)
         with gr.Row():
             with gr.Column():

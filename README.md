@@ -59,7 +59,7 @@ From [PLAN.md](PLAN.md) (v2 target: 2027-01-10):
 Score a screenshot with the released model (install from GitHub; the `promptshield` package on PyPI is unrelated):
 
 ```bash
-pip install "promptshield @ git+https://github.com/ZocNishant/promptshield" torch torchvision safetensors huggingface_hub
+pip install "promptshield @ git+https://github.com/ZocNishant/promptshield@59672ba490f4db211457242b21125e5a6a11dd76" torch torchvision safetensors huggingface_hub
 ```
 
 ```python

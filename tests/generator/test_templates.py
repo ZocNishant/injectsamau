@@ -5,11 +5,11 @@ from dataclasses import replace
 import jinja2
 import pytest
 
-from promptshield.generator.constants import CONTAINERS, TEMPLATES
-from promptshield.generator.filler import THEMES, page_filler
-from promptshield.generator.layout import CONTAINER_WIDTHS, container_width
-from promptshield.generator.style import LOOKS, Style
-from promptshield.generator.templates import PageContext, render_page_html
+from injectsamau.generator.constants import CONTAINERS, TEMPLATES
+from injectsamau.generator.filler import THEMES, page_filler
+from injectsamau.generator.layout import CONTAINER_WIDTHS, container_width
+from injectsamau.generator.style import LOOKS, Style
+from injectsamau.generator.templates import PageContext, render_page_html
 
 STYLES = {
     "banner": Style("Noto Serif", 18, 700, "#0b3d91", "#f5f7fa", "plain"),

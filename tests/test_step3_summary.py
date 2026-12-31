@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.eval import evaluate
+from injectsamau.eval import evaluate
 
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "scripts" / "step3_summary.py"
@@ -40,7 +40,7 @@ def run(fx, root: Path, out: Path, models: str) -> int:
 
 @pytest.fixture
 def data(fx):
-    from promptshield.eval.dataset import load_eval_dataset
+    from injectsamau.eval.dataset import load_eval_dataset
     return load_eval_dataset(fx.root, split_file=fx.split_file, repo=fx.repo)
 
 

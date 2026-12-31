@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.phase2 import fetch
-from promptshield.phase2.manifest import (
+from injectsamau.phase2 import fetch
+from injectsamau.phase2.manifest import (
     ManifestError,
     git_blob_sha1,
     read_manifest,

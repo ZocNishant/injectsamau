@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from promptshield.generator.provenance import (
+from injectsamau.generator.provenance import (
     DirtyTreeError,
     NotAGitRepoError,
     file_sha256,

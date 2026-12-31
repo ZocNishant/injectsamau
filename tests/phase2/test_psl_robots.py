@@ -8,8 +8,8 @@ from pathlib import Path
 import certifi
 import pytest
 
-from promptshield.phase2 import psl, robots
-from promptshield.phase2.robots import Robots, RobotsResponse, interpret
+from injectsamau.phase2 import psl, robots
+from injectsamau.phase2.robots import Robots, RobotsResponse, interpret
 
 
 @pytest.mark.parametrize(("host", "reg"), [

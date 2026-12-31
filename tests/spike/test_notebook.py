@@ -6,7 +6,7 @@ import json
 import re
 from pathlib import Path
 
-from promptshield.spike.configs import CONFIGS
+from injectsamau.spike.configs import CONFIGS
 
 REPO = Path(__file__).resolve().parents[2]
 NB = REPO / "notebooks/step4a_spike_colab.ipynb"

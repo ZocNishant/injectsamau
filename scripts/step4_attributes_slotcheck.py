@@ -28,10 +28,10 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 from step4_attributes import ATTRIBUTES, OUT, RESAMPLES, SPLITS, _ci
 
-from promptshield.eval.bootstrap import MIN_CLUSTERS, resample_indices_by
-from promptshield.eval.dataset import load_eval_dataset
-from promptshield.eval.predictions import predictions_name, read_header, read_predictions
-from promptshield.eval.slots import select, slot_cells, target_position
+from injectsamau.eval.bootstrap import MIN_CLUSTERS, resample_indices_by
+from injectsamau.eval.dataset import load_eval_dataset
+from injectsamau.eval.predictions import predictions_name, read_header, read_predictions
+from injectsamau.eval.slots import select, slot_cells, target_position
 
 LEAN = ("resnet50", "deit_s16", "mambavision_t", "resnet50_mlp", "resnet50_kan", "siglip_b16")
 RULES = ("max", "mean", "norm_max")

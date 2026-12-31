@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from promptshield.baselines import hijack_check as hc
+from injectsamau.baselines import hijack_check as hc
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "hijack_sample.py"
 spec = importlib.util.spec_from_file_location("hijack_sample", SCRIPT)
