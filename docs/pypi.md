@@ -16,7 +16,7 @@ from injectsamau import guard
 
 found = guard(Image.open("page.png"))
 found.injected  # True or False
-found.boxes     # where the injected text is
+found.boxes     # what was masked; in the worst case, all text
 found.masked    # the screenshot with it covered; None if it was not located: then do not use the page
 ```
 
