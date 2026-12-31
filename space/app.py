@@ -12,8 +12,8 @@ Without ZeroGPU the guard picks the device itself, and the decorator does nothin
 
 def gpu_seconds(page) -> int:
     """GPU time to reserve. ZeroGPU refuses a check that reserves more than the visitor has left today, so a normal page reserves
-    less. Measured on ZeroGPU: 17 to 23 s for a 1280x800 page with an attack."""
-    return 60 if page.width * page.height <= 1920 * 1200 else 120
+    less, and ZeroGPU counts 1.5 times what is asked. Measured there: 16 to 23 s for a 1280x800 page with an attack."""
+    return 45 if page.width * page.height <= 1920 * 1200 else 80
 
 
 try:  # imported before torch, as ZeroGPU requires
@@ -36,7 +36,7 @@ from PIL import Image, ImageDraw
 
 REPO_URL = "https://github.com/ZocNishant/promptshield"
 WARD_URL = "https://huggingface.co/tricao1105/WARD-0.8b"
-MAX_WIDTH, MAX_HEIGHT = 2560, 6000  # limits the time of one GPU call
+MAX_WIDTH, MAX_HEIGHT = 2560, 3000  # limits the time of one GPU call: 2560x6000 took 102 s on ZeroGPU
 RED = (214, 40, 40)
 
 BANNER = f"""
@@ -93,6 +93,7 @@ def analyze(page: Image.Image | None):
     except Exception as exc:  # noqa: BLE001 - shown as "not checked", and logged without the page's content
         print(f"failed: {type(exc).__name__}", flush=True)
         if type(exc).__name__ == "ZeroGPUQuotaExceeded":
+            print(f"quota: {exc}", flush=True)  # ZeroGPU's own sentence: seconds asked for and left, nothing of the page
             return None, None, ("### Not checked\n\nYour free GPU time on Hugging Face is used up for now. Log in to get more, or try again "
                                 "later. Until it is checked, treat this page as unsafe.")
         return None, None, "### Not checked\n\nThe check failed, so treat this page as unsafe. Please try again."
