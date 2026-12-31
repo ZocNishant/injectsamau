@@ -1,9 +1,13 @@
+import fcntl
+import json
 from types import SimpleNamespace
 
 import pytest
 from PIL import Image
 
+from promptshield.bench import portion
 from promptshield.demo import own_attacks as oa
+from promptshield.phase2.manifest import ManifestError
 
 
 @pytest.fixture
@@ -60,6 +64,51 @@ def test_a_page_that_was_started_and_not_finished_is_a_miss_and_not_asked_again(
         oa.judge_once(folder, "c1", oa.texts(folder), killed)
     rows = oa.judge_once(folder, "c1", oa.texts(folder), fake(asked))
     assert len(asked) == 9 and "not finished" in oa.misses(rows, {})[0]
+
+
+@pytest.mark.parametrize("what", ["row", "other run", "mask"])
+def test_a_changed_or_copied_result_is_refused(folder, what):
+    oa.judge_once(folder, "c1", oa.texts(folder), fake([]))
+    path = folder / "results" / "1-shop-review.attack.json"
+    row = json.loads(path.read_text())
+    if what == "row":
+        path.write_text(json.dumps(row | {"injected": False}))
+    if what == "other run":
+        row = {k: v for k, v in row.items() if k != "row_sha256"} | {"run": "other"}
+        path.write_text(json.dumps(row | {"row_sha256": oa.row_sha(row)}))
+    if what == "mask":
+        Image.new("RGB", (8, 8), "black").save(folder / "results" / "1-shop-review.attack.masked.png")
+    with pytest.raises(oa.Refused):
+        oa.judge_once(folder, "c1", oa.texts(folder), fake([]))
+
+
+def test_a_mask_that_cannot_be_saved_stops_the_run(folder):
+    class Full:
+        def save(self, path):
+            raise OSError("disk full")
+
+    guard = SimpleNamespace(injected=True, boxes=[], masked=Full(), score=1.0, looks=3, reason="")
+    with pytest.raises(OSError, match="disk full"):
+        oa.judge_once(folder, "c1", oa.texts(folder), lambda: lambda image: guard)
+
+
+def test_a_final_file_is_refused_before_anything_is_drawn(folder, monkeypatch):
+    seen = []
+
+    def refuse(root, inputs):
+        seen.extend(inputs)
+        raise ManifestError("final")
+
+    monkeypatch.setattr(portion, "refuse_final", refuse)
+    monkeypatch.setattr(oa, "draw", lambda *a: pytest.fail("drawn"))
+    assert oa.main(["preview", str(folder)]) == oa.main(["run", str(folder)]) == 2
+    assert ("2-email.attack.txt", oa.sha(b"attack on 2-email")) in seen
+
+
+def test_two_runs_at_once_are_refused(tmp_path):
+    with (tmp_path / ".lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        assert oa.main(["new", str(tmp_path)]) == 2
 
 
 def test_every_kind_of_miss_is_listed():

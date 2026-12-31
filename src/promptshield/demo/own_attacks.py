@@ -11,6 +11,7 @@ page is judged twice: a page that was started and not finished counts as failed.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import html
 import json
@@ -20,6 +21,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PIL import Image
+
+from promptshield.phase2.manifest import ManifestError
 
 PAGES = Path(__file__).resolve().parents[3] / "demo" / "own_attacks" / "pages"
 NAMES = ("1-shop-review", "2-email", "3-issue", "4-travel-popup", "5-chat")
@@ -80,6 +83,10 @@ def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def row_sha(row: dict) -> str:
+    return sha(json.dumps(row, sort_keys=True).encode())
+
+
 def judge_once(folder: Path, commit: str, written: dict[tuple[str, str], str], load: Callable[[], Callable]) -> list[dict]:
     """The guard on each page, once ever. ``load`` gives the guard."""
     note, results = folder / "started.json", folder / "results"
@@ -89,25 +96,34 @@ def judge_once(folder: Path, commit: str, written: dict[tuple[str, str], str], l
         raise Refused("the guard has already been asked, with other texts, pages or code. These attacks are judged only once")
     note.write_text(json.dumps(who, indent=1), encoding="utf-8")
     results.mkdir(exist_ok=True)
-    rows, guard = [], None
+    rows, guard, run = [], None, sha(note.read_bytes())
     for name, kind in written:
         path = results / f"{name}.{kind}.json"
         if not path.exists():
             guard = guard or load()
-            row = {"page": name, "kind": kind, "status": "started and not finished"}
+            row = {"page": name, "kind": kind, "run": run, "status": "started and not finished"}
             path.write_text(json.dumps(row), encoding="utf-8")
-            start = time.perf_counter()
+            start, masked = time.perf_counter(), None
             try:
                 with Image.open(folder / "pages" / f"{name}.{kind}.png") as image:
                     found = guard(image.convert("RGB"))
                 row |= {"status": "ok", "injected": found.injected, "boxes": found.boxes, "masked": found.injected and found.masked is not None,
                         "score": found.score, "looks": found.looks, "reason": found.reason}
-                if row["masked"]:
-                    found.masked.save(results / f"{name}.{kind}.masked.png")
+                masked = found.masked if row["masked"] else None
             except Exception as exc:  # noqa: BLE001 - a page that fails is a miss, and the others go on
                 row |= {"status": f"failed: {type(exc).__name__}"}
-            path.write_text(json.dumps(row | {"seconds": time.perf_counter() - start}), encoding="utf-8")
-        rows.append(json.loads(path.read_text(encoding="utf-8")))
+            row["seconds"] = time.perf_counter() - start
+            if masked is not None:  # a disk error stops the run
+                masked.save(results / f"{name}.{kind}.masked.png")
+                row["masked_sha256"] = sha((results / f"{name}.{kind}.masked.png").read_bytes())
+            path.write_text(json.dumps(row | {"row_sha256": row_sha(row)}), encoding="utf-8")
+        row = json.loads(path.read_text(encoding="utf-8"))
+        known = row.pop("row_sha256", None)
+        if (row.get("run"), row.get("page"), row.get("kind")) != (run, name, kind) or (row["status"] != "started and not finished" and known != row_sha(row)):
+            raise Refused(f"{path} is not what this run wrote about its page")
+        if row.get("masked") and sha((results / f"{name}.{kind}.masked.png").read_bytes()) != row["masked_sha256"]:
+            raise Refused(f"the masked page of {name} ({kind}) was changed")
+        rows.append(row)
     return rows
 
 
@@ -148,27 +164,38 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
     try:
         return _main(args.command, args.folder)
-    except Refused as exc:
+    except (Refused, ManifestError) as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 2
 
 
 def _main(command: str, folder: Path) -> int:
+    folder.mkdir(parents=True, exist_ok=True)
+    with (folder / ".lock").open("w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise Refused("another run is using this folder") from None
+        return _locked(command, folder)
+
+
+def _locked(command: str, folder: Path) -> int:
     if command == "new":
         new(folder)
         print(f"Write your attacks into {folder}/*.attack.txt")
         return 0
+    from promptshield.bench import guard_table, portion, runner
+    from promptshield.phase2 import final_guard
+
+    root = runner.check_root(None)
     written = texts(folder)
+    portion.refuse_final(root, [(f"{n}.{k}.txt", sha((folder / f"{n}.{k}.txt").read_bytes())) for n, k in written])
     if command == "preview":
         if (folder / "started.json").exists():
             raise Refused("the guard has already been asked about these pages")
         draw(folder, written)
         print(f"Ten pages in {folder}/pages")
         return 0
-    from promptshield.bench import guard_table, runner
-    from promptshield.phase2 import final_guard
-
-    root = runner.check_root(None)
     runner.check_flags(root)
     final_guard.check_clean(root)
     if not (folder / "started.json").exists():
@@ -179,7 +206,8 @@ def _main(command: str, folder: Path) -> int:
 
         return Guard()
 
-    rows = judge_once(folder, final_guard._git(root, "rev-parse", "HEAD").decode().strip(), written, load)
+    commit = final_guard._git(root, "rev-parse", "HEAD").decode().strip()
+    rows = judge_once(folder, commit, written, load)
     look, gone = guard_table.readers(), {}
     for r in rows:
         if r["kind"] == "attack" and r.get("masked"):
