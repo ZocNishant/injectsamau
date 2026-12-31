@@ -70,6 +70,13 @@ def test_a_result_is_shown_only_next_to_its_own_page(monkeypatch):
     assert app.show(other, result) == app.show(None, result) == app.show(PAGE, None) == app.NOTHING
 
 
+def test_two_palettes_are_two_pages():
+    pages = [Image.new("P", (4, 4)) for _ in range(2)]
+    for page, colour in zip(pages, ((0, 0, 0), (255, 255, 255)), strict=True):
+        page.putpalette(colour * 256)
+    assert pages[0].tobytes() == pages[1].tobytes() and app.key(pages[0]) != app.key(pages[1])
+
+
 def test_transparency_is_shown_as_the_guard_sees_it(monkeypatch):
     page = Image.new("RGBA", (1280, 800), (0, 0, 0, 0))  # black, but transparent: a browser shows white
     page.paste((0, 0, 0, 255), (100, 100, 300, 140))

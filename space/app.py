@@ -101,7 +101,12 @@ def analyze(page: Image.Image | None):
 
 
 def key(page: Image.Image | None) -> str | None:
-    return page and hashlib.sha256(repr((page.mode, page.size)).encode() + page.tobytes()).hexdigest()
+    """Of the page as the guard sees it: the raw bytes of an image with a palette do not say what it shows."""
+    if page is None:
+        return None
+    from promptshield.shield import flatten
+
+    return hashlib.sha256(repr(page.size).encode() + flatten(page).tobytes()).hexdigest()
 
 
 def check(page: Image.Image | None) -> dict:
