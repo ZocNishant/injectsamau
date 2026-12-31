@@ -39,7 +39,7 @@ the style and phrase metadata used to render it.
 
 It is the dataset of the paper *PromptShield: Comparing Vision Backbones for Pixel-Level Detection and Localization
 of Visual Prompt Injection in Web-Agent Screenshots* (Joshi, 2026). Code, generator and paper:
-<https://github.com/ZocNishant/promptshield>.
+<https://github.com/ZocNishant/injectsamau>.
 
 ```python
 from datasets import load_dataset
@@ -212,7 +212,7 @@ on rendered images.
   author       = {Joshi, Nishant},
   year         = {2026},
   institution  = {University of South Dakota},
-  howpublished = {\url{https://github.com/ZocNishant/promptshield}},
+  howpublished = {\url{https://github.com/ZocNishant/injectsamau}},
   note         = {Dataset: \url{https://huggingface.co/datasets/zocnishant/promptshield-v1}}
 }
 ```

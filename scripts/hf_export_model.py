@@ -39,7 +39,7 @@ IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
 
 RELEASE_SHA256 = "f2717805b6f9b4629e5fc935aeb795126bd0d82927d7b8d9787188d3b5370ab6"
-RELEASE_URL = "https://github.com/ZocNishant/promptshield/releases/download/v1.0/promptshield-resnet50-v1.pt"
+RELEASE_URL = "https://github.com/ZocNishant/injectsamau/releases/download/v1.0/promptshield-resnet50-v1.pt"
 CHECKPOINT = REPO / "checkpoints" / "promptshield-resnet50-v1.pt"
 OUT = REPO / "data" / "hf" / "promptshield-resnet50"
 CARD = REPO / "docs" / "hf" / "promptshield-resnet50-card.md"

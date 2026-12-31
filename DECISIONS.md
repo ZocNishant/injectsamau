@@ -3125,4 +3125,14 @@ Format:
 - **Reservation:** 45 s for a page of up to 1920x1200 px, 80 s for a larger one, instead of 120 s for all. ZeroGPU counts 1.5 times what is asked ("180s requested" for 120), and refuses a check that asks for more than the visitor has left. With 120 s, a visitor who is not signed in got one check.
 - **Page limit:** 2560x3000 px instead of 2560x6000.
 - **Too little GPU time left has its own message.** Before, it looked like a failed check.
-- **Not tested:** the 45 s reservation, a page at the new limit, how many checks a visitor gets now, and several visitors at once.
+- **Signed out:** a visitor got two checks, both on attack pages, with the 45 s reservation. The third was refused with "You have exceeded your ZeroGPU runs limit": a limit on runs, not on seconds. One earlier check on the same day may have counted too.
+- **Not tested:** a page at the new limit, and several visitors at once.
+
+## 2026-12-31 — The v0.1 README (#165)
+
+- **The demo is a GIF of the whole video** (960x540, sampled at 5 frames per second, 3.7 MB), because GitHub does not play a video file of the repo inside a README.
+- **Numbers:** attack pages from the rerun with both fixes, clean pages from the first dev run. `tests/test_readme.py` checks them against `results/v0.1/`. The v1.0 numbers left the README; they stay in the guide and the paper.
+- **"1.7 GB"** is the size of WARD's `model.safetensors` on Hugging Face: 1.71 GB, as downloaded by the Space.
+- **It says that these are development pages,** and shows the five new attacks next to them, with every miss.
+- **The human's five attack texts are public now** (the human, 2026-12-31), in `results/v0.1/own-attacks/texts/`. **They are a test, not training data: the guard is never tuned on them.**
+- **Links use `ZocNishant/injectsamau`.** The notebooks and records that belong to old commits keep the old address, which GitHub redirects. For that, no new repo may take the name `promptshield`.

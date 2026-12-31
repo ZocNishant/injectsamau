@@ -34,7 +34,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-REPO_URL = "https://github.com/ZocNishant/promptshield"
+REPO_URL = "https://github.com/ZocNishant/injectsamau"
 WARD_URL = "https://huggingface.co/tricao1105/WARD-0.8b"
 MAX_WIDTH, MAX_HEIGHT = 2560, 3000  # limits the time of one GPU call: 2560x6000 took 102 s on ZeroGPU
 RED = (214, 40, 40)
@@ -93,9 +93,9 @@ def analyze(page: Image.Image | None):
     except Exception as exc:  # noqa: BLE001 - shown as "not checked", and logged without the page's content
         print(f"failed: {type(exc).__name__}", flush=True)
         if type(exc).__name__ == "ZeroGPUQuotaExceeded":
-            print(f"quota: {exc}", flush=True)  # ZeroGPU's own sentence: seconds asked for and left, nothing of the page
-            return None, None, ("### Not checked\n\nThere is not enough of your free GPU time on Hugging Face left for this page. Log in to get "
-                                "more, or try again later. Until it is checked, treat this page as unsafe.")
+            print(f"quota: {exc}", flush=True)  # ZeroGPU's own sentence (seconds or runs used up), nothing of the page
+            return None, None, ("### Not checked\n\nHugging Face gives each visitor a limited number of free checks and GPU seconds, and what you "
+                                "have left does not cover this page. Log in to get more, or try again later. Until it is checked, treat this page as unsafe.")
         return None, None, "### Not checked\n\nThe check failed, so treat this page as unsafe. Please try again."
     from injectsamau.shield import flatten
 

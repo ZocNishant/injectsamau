@@ -1208,3 +1208,8 @@ Format:
 - **Done:** the package, the command and the Space's texts are InjectSamau. What keeps the old name, and why, is in DECISIONS.
 - **Next:** the new README, and the Space tried as private on ZeroGPU.
 - **Blockers:** None.
+
+## Milestone 4 — the README (#165) — 2026-12-31
+- **Done:** a new README: the demo at the top, how to use the guard, the results on dev, the five attacks with every miss, known limits. Its install lines were tried in a fresh environment on the Mac.
+- **Next:** the human's yes for the video, the Space, the repo's name and the release.
+- **Blockers:** that yes.

@@ -4,7 +4,7 @@ The project was called **PromptShield** until v0.1. The v1.0 paper, release, mod
 
 The full reference that used to be the README: results table, reproduction, the local demo, training, dataset
 regeneration, project structure, licenses and credits. The short overview is the [README](../README.md); the paper
-is the [v1.0 PDF](https://github.com/ZocNishant/promptshield/releases/download/v1.0/promptshield_paper_final.pdf)
+is the [v1.0 PDF](https://github.com/ZocNishant/injectsamau/releases/download/v1.0/promptshield_paper_final.pdf)
 ([source](../paper/main.tex)).
 
 > **Research prototype.** All trained-model results are single-seed and exploratory, on synthetic pages. Do not use the
@@ -86,7 +86,7 @@ injected one; chance 0.25). Full table, with pair accuracy and val, in the paper
 Requires [uv](https://docs.astral.sh/uv/) and Python 3.11.
 
 ```bash
-git clone https://github.com/ZocNishant/promptshield && cd promptshield
+git clone https://github.com/ZocNishant/injectsamau && cd injectsamau
 uv sync          # core: generator + evaluation harness
 uv run pytest    # tests (add -m "not slow" to skip the Chromium tests)
 ```
@@ -96,9 +96,9 @@ uv run pytest    # tests (add -m "not slow" to skip the Chromium tests)
 Neither notebook needs the dataset or a GPU. In Colab, or anywhere `injectsamau` isn't installed, the first cell clones
 this repo and pip-installs it. Inside a `uv sync`ed checkout, that cell changes nothing.
 
-- [`notebooks/reproduce_paper_results.ipynb`](../notebooks/reproduce_paper_results.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ZocNishant/promptshield/blob/main/notebooks/reproduce_paper_results.ipynb)
+- [`notebooks/reproduce_paper_results.ipynb`](../notebooks/reproduce_paper_results.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ZocNishant/injectsamau/blob/main/notebooks/reproduce_paper_results.ipynb)
   is the short version. It recomputes the main results table, checks every number against the paper, shows the key figures and launches the demo.
-- [`notebooks/full_reproduction.ipynb`](../notebooks/full_reproduction.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ZocNishant/promptshield/blob/main/notebooks/full_reproduction.ipynb)
+- [`notebooks/full_reproduction.ipynb`](../notebooks/full_reproduction.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ZocNishant/injectsamau/blob/main/notebooks/full_reproduction.ipynb)
   checks everything else:
 
 ```bash
@@ -121,18 +121,18 @@ style fields that file doesn't carry, so its numbers need the full dataset. The 
 A local Gradio app scores any screenshot with the lean ResNet-50 checkpoint. It shows the score, the verdict at the frozen
 validation threshold, and the patch heatmap. The four pages in [`app/examples/`](../app/examples) (the heatmap figure's pages) are one-click examples.
 
-The checkpoint (94 MB) is attached to the [`v1.0` release](https://github.com/ZocNishant/promptshield/releases/tag/v1.0),
+The checkpoint (94 MB) is attached to the [`v1.0` release](https://github.com/ZocNishant/injectsamau/releases/tag/v1.0),
 not committed. Its SHA-256 `f2717805b6f9b4629e5fc935aeb795126bd0d82927d7b8d9787188d3b5370ab6` is frozen in
 `results/step-4/lean/resnet50/predictions-*.jsonl`.
 
-- **Colab:** run the results-and-demo notebook [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ZocNishant/promptshield/blob/main/notebooks/reproduce_paper_results.ipynb). Its last
+- **Colab:** run the results-and-demo notebook [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ZocNishant/injectsamau/blob/main/notebooks/reproduce_paper_results.ipynb). Its last
   cell downloads the checkpoint, checks the hash, and prints a public `share=True` link.
 - **Locally:**
 
   ```bash
   uv sync --group ml --group demo
   mkdir -p checkpoints && curl -L -o checkpoints/promptshield-resnet50-v1.pt \
-    https://github.com/ZocNishant/promptshield/releases/download/v1.0/promptshield-resnet50-v1.pt
+    https://github.com/ZocNishant/injectsamau/releases/download/v1.0/promptshield-resnet50-v1.pt
   shasum -a 256 checkpoints/promptshield-resnet50-v1.pt   # must print f2717805…70ab6
   uv run python app/demo.py --checkpoint checkpoints/promptshield-resnet50-v1.pt   # http://127.0.0.1:7860
   ```
@@ -142,7 +142,7 @@ not committed. Its SHA-256 `f2717805b6f9b4629e5fc935aeb795126bd0d82927d7b8d97871
 
 ## Train a model (Colab GPU)
 
-[`notebooks/step4_lean_train_colab.ipynb`](../notebooks/step4_lean_train_colab.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ZocNishant/promptshield/blob/main/notebooks/step4_lean_train_colab.ipynb) trains one configuration
+[`notebooks/step4_lean_train_colab.ipynb`](../notebooks/step4_lean_train_colab.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ZocNishant/injectsamau/blob/main/notebooks/step4_lean_train_colab.ipynb) trains one configuration
 (`resnet50`, `deit_s16`, `mambavision_t`, `resnet50_mlp`, `resnet50_kan` or `siglip_b16`) end to end on v1 train at native
 1280×800. It then writes the predictions, the frozen val threshold and the patch grids, and runs the evaluation harness. It runs on an
 L4, A100, H100 or G4 (ResNet-50: ~25 min on G4, ~1.5 h on L4). It clones this repo from GitHub and expects
