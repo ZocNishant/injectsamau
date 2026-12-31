@@ -1171,3 +1171,8 @@ Format:
 - **Done:** `python -m promptshield.bench.guard_table` (run, ward, table), the run on the dev pages (1,533 in the table) and `results/v0.1/dev/`. Accepted by the human. Reviewed by Codex in two parts; four P1 and two P2 on the runner, two more P1 in its re-check, two P1 and one P2 on the table, all fixed.
 - **Next:** speed, then boxes, then the attack pages again. Then milestone 3.
 - **Blockers:** None.
+
+## Speed (#156) — 2026-12-30
+- **Done:** the block that WARD's answer describes is masked first; the search is the fallback. 3.1 times faster on 8 attack pages.
+- **Next:** boxes, then all attack pages again.
+- **Blockers:** None.
