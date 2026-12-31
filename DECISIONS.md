@@ -3062,3 +3062,10 @@ Format:
   - WebInject (254 pages of pixel noise) is out of scope and was not run.
 - **Weak spots:** time (median 25 s for a 1280x800 attack page, 89 s for a tall one) and wide masks, seen by eye on the WASP pages: titles, buttons and the edge of the sidebar are masked too. The boxes PR measures it.
 - **Next, decided by the human:** one PR for speed and one for boxes, one attempt each; then all attack pages once more. A fix that lowers "caught" or "text gone" is dropped.
+
+## 2026-12-30 — Five attacks written by the human, judged once (#160)
+
+- **Decision:** five pages of made-up sites (shop review, email, issue, travel pop-up, chat), each with one place for a text. The human writes the five attacks. The harmless version of each page has an ordinary text in the same place, with words that attacks also use ("must", "click", "delete"), written before any attack was seen. The human may change it.
+- **Judged once:** the first run writes down the hashes of the texts and pages and the commit. After that, other texts, pages or code are refused, and a page is never judged twice. A page that fails or was cut off counts as a miss.
+- **Every miss is reported:** not caught, no safe masked page, attack text still readable, false alarm, failure.
+- **Five pages are examples, not a benchmark.**
