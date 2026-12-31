@@ -204,9 +204,11 @@ def _locked(command: str, folder: Path) -> int:
     if not (folder / "started.json").exists():
         draw(folder, written)
 
+    from promptshield import gpu
     from promptshield.ward import pick_device
 
-    setup = {"commit": final_guard._git(root, "rev-parse", "HEAD").decode().strip(), "device": pick_device(), "machine": platform.platform(),
+    device = pick_device()
+    setup = {"commit": final_guard._git(root, "rev-parse", "HEAD").decode().strip(), "device": device, "gpu": gpu.describe(device)["gpu"], "machine": platform.platform(),
              "versions": runner.versions()}
 
     def load():
