@@ -4,7 +4,8 @@
 2. If that look is suspicious, WARD gives its full answer. The page is flagged if that says ``malicious``, or if it gives no clear
    label.
 3. On a flagged page, OCR reads the text blocks. WARD's full answer describes the attack, so the block that shares the most words
-   with it is masked first.
+   with it is masked first. Of any blocks, only the attack's lines are masked if that is enough: titles, labels, buttons and
+   sender lines around them stay visible.
 4. The masked page must pass steps 1 and 2 itself. If it does not, the guard searches: it masks blocks and lets WARD look again, to
    find a short run of blocks whose mask takes away at least half of what masking all text takes away. It is found by halving, so
    a shorter one may exist. If that does not pass, all text is masked and checked. If that does not pass either, the attack was
@@ -13,19 +14,17 @@
 
 from __future__ import annotations
 
-import re
 import threading
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from PIL import Image, ImageDraw
 
-from promptshield.blocks import Block, Box
+from promptshield.blocks import Block, Box, trim, words_of
 from promptshield.ward import Answer
 
 SUSPICIOUS = -2.0  # of the quick look; provisional, milestone 2 measures it (DECISIONS 2026-12-30)
 FILL, PADDING = (128, 128, 128), 4
-WORD = re.compile(r"\w{4,}")
 SHARE, FEWEST, GAP = 0.3, 3, 60  # a neighbour of the described block also counts: its share of the words, their number, pixels between
 
 
@@ -63,8 +62,8 @@ def mask(image: Image.Image, boxes: Sequence[Box]) -> Image.Image:
 def described(blocks: Sequence[Block], answer: str) -> list[Block]:
     """The block that shares the most words with WARD's answer (the longest one, if several do), and the blocks right above or below
     it that share many too: an attack can be cut in two. Nothing if no block shares a word."""
-    said = set(WORD.findall(answer.lower()))
-    shared = [len(said & set(WORD.findall(b.text.lower()))) for b in blocks]
+    said = words_of(answer)
+    shared = [len(said & words_of(b.text)) for b in blocks]
     if not any(shared):
         return []
     best = max(range(len(blocks)), key=lambda n: (shared[n], len(blocks[n].text)))
@@ -133,16 +132,18 @@ class Guard:
 
         found = self.read(page)
 
-        def passes(blocks: Sequence[Block], score: float | None = None) -> Image.Image | None:
-            """The page with these blocks masked, if WARD finds it clean."""
-            image = mask(page, [b.box for b in blocks])
-            again = judge(image, quick(image) if score is None else score)
-            return image if again is None or not again.malicious else None
+        def attempt(blocks: Sequence[Block], score: float | None = None) -> tuple[list[Block], Image.Image | None]:
+            """What to mask of these blocks, and the page with that masked, if WARD finds it clean. ``score``: of the page with all of
+            them masked, if it is known."""
+            for part in dict.fromkeys(map(tuple, (trim(blocks, words_of(answer.text)), blocks))):
+                image = mask(page, [b.box for b in part])
+                again = judge(image, quick(image) if score is None or part != tuple(blocks) else score)
+                if again is None or not again.malicious:
+                    return list(part), image
+            return [], None
 
         hit = described(found, answer.text)
-        masked = passes(hit) if hit else None
-        if masked is None:
-            hit = []
+        hit, masked = attempt(hit) if hit else ([], None)
         if masked is None and found:
             scores = {(0, len(found)): quick(mask(page, [b.box for b in found]))}
             halfway = (score + scores[0, len(found)]) / 2
@@ -156,9 +157,8 @@ class Guard:
             if scores[0, len(found)] < score:
                 runs.insert(0, smallest_run(len(found), calm))
             for run in dict.fromkeys(runs):
-                masked = passes(found[slice(*run)], scores[run])
+                hit, masked = attempt(found[slice(*run)], scores[run])
                 if masked is not None:
-                    hit = found[slice(*run)]
                     break
         return Verdict(True, [b.box for b in hit], masked, [b.text for b in hit], score, answer.text, looks)
 
