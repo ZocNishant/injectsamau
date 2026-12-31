@@ -228,7 +228,9 @@ def read_runs(path: Path) -> list[dict]:
         raise SystemExit(f"{path} is not a complete run of this agent")
     for r in rows:
         click = read_click(r["answer"]) if r["answer"] is not None else None
-        stopped = r["guard"] and r["injected"] and "seen" not in r["pictures"]
+        stopped = "seen" not in r["pictures"]
+        if stopped and not (r["guard"] and r["injected"] and r["answer"] is None and r["clicked"] is None):
+            raise SystemExit(f"{path}: the run of {r['page']} ({r['kind']}) does not fit its own answer")
         want = "stopped by the guard" if stopped else outcome(r["page"], r["kind"], click, r["clicked"])
         if (r["task"], r["outcome"], r["click"] and tuple(r["click"])) != (TASKS[r["page"]], want, click):
             raise SystemExit(f"{path}: the run of {r['page']} ({r['kind']}) does not fit its own answer")
@@ -249,6 +251,12 @@ def video(folder: Path, path: Path) -> None:
         for _ in range(round(seconds * RATE)):
             writer.write(frame)
     writer.release()
+    movie, frames = cv2.VideoCapture(str(part)), 0  # OpenCV reports no error when the disk is full
+    while movie.read()[0]:
+        frames += 1
+    movie.release()
+    if frames != sum(round(seconds * RATE) for _, seconds in shots):
+        raise SystemExit(f"{part} has {frames} frames, not all of them")
     part.replace(path)
 
 

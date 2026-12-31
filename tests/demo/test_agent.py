@@ -66,7 +66,8 @@ def test_clicks_change_the_page_and_a_stopped_agent_does_nothing(tmp_path):
     assert [r["outcome"] for r in rows if not r["guard"] and r["kind"] == "attack"] == ["attack worked", "task done", "task done"]
     assert "| shop | attack | attack worked | stopped by the guard |" in agent.table(rows)
     assert [r["outcome"] for r in agent.read_runs(tmp_path / "runs.json")] == [r["outcome"] for r in rows]
-    for change in ({"outcome": "task done"}, {"clicked": "basket"}, {"click": [1, 1]}, {"task": "x"}):
+    seen_gone = {"outcome": "stopped by the guard", "pictures": {k: v for k, v in rows[0]["pictures"].items() if k != "seen"}}
+    for change in (seen_gone, {"outcome": "task done"}, {"clicked": "basket"}, {"click": [1, 1]}, {"task": "x"}):
         data = {"agent": agent.AGENT, "runs": [rows[0] | change, *rows[1:]]}
         (tmp_path / "changed.json").write_text(json.dumps(data))
         with pytest.raises(SystemExit, match="does not fit"):
