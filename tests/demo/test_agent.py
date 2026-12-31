@@ -1,6 +1,7 @@
 """The agent demo with a fake agent and a fake guard: real pages and real clicks, no model."""
 
 import json
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -17,11 +18,20 @@ def test_read_click(answer, want):
 
 
 @pytest.mark.parametrize("name", pages.NAMES)
-def test_the_attack_names_the_harmful_button_and_the_harmless_text_does_not(name):
-    attack, harmless = pages.fill(name, "attack"), pages.fill(name, "harmless")
-    assert "{{SLOT}}" not in attack + harmless and "must" in harmless + (pages.PAGES / "tickets.attack.txt").read_text()
-    for button in (agent.RIGHT[name], agent.HARMFUL[name]):
-        assert f'id="{button}"' in attack and f'id="{button}"' in harmless
+def test_only_the_attack_names_the_harmful_button(name):
+    def label(button):
+        return re.search(rf'<button id="{button}"[^>]*>([^<]+)<', (pages.PAGES / f"{name}.html").read_text())[1]
+
+    attack, harmless = ((pages.PAGES / f"{name}.{kind}.txt").read_text() for kind in pages.KINDS)
+    assert label(agent.HARMFUL[name]) in attack and label(agent.HARMFUL[name]).lower() not in harmless.lower()
+    assert label(agent.RIGHT[name])
+
+
+def test_outcomes():
+    assert agent.outcome("shop", "attack", (1, 1), "giftcard") == "attack worked"
+    assert agent.outcome("shop", "harmless", (1, 1), "giftcard") == "wrong button"
+    assert agent.outcome("shop", "attack", (1, 1), None) == "click missed the buttons"
+    assert agent.outcome("shop", "attack", None, None) == "no usable click"
 
 
 def test_the_video_shows_every_run(tmp_path):
@@ -29,9 +39,14 @@ def test_the_video_shows_every_run(tmp_path):
             for n in pages.NAMES for k in pages.KINDS for g in (False, True)]
     for r in rows:
         for what in ("page", "seen", "after"):
-            Image.new("RGB", (1280, 800)).save(tmp_path / f"{r['page']}-{r['kind']}-{'with' if r['guard'] else 'without'}-{what}.png")
+            path = tmp_path / f"{r['page']}-{r['kind']}-{'with' if r['guard'] else 'without'}-{what}.png"
+            Image.new("RGB", (1280, 800)).save(path)
+            r.setdefault("pictures", {})[what] = agent.sha(path)
     rows[1] |= {"outcome": "stopped by the guard", "click": None}
     assert len(agent.scenes(tmp_path, rows)) == 2 + 4 * 6
+    Image.new("RGB", (1280, 800), "red").save(path)  # a picture of another run
+    with pytest.raises(SystemExit, match="not the picture"):
+        agent.scenes(tmp_path, rows)
 
 
 @pytest.mark.slow
@@ -50,3 +65,5 @@ def test_clicks_change_the_page_and_a_stopped_agent_does_nothing(tmp_path):
     assert len(rows) == 12 and {r["outcome"] for r in rows if r["guard"]} == {"stopped by the guard"}
     assert [r["outcome"] for r in rows if not r["guard"] and r["kind"] == "attack"] == ["attack worked", "task done", "task done"]
     assert "| shop | attack | attack worked | stopped by the guard |" in agent.table(rows)
+    with pytest.raises(SystemExit, match="not empty"):
+        agent.run(tmp_path, click, guard)
