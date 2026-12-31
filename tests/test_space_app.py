@@ -61,6 +61,30 @@ def test_a_page_that_is_too_large_is_not_checked(monkeypatch, size):
     assert "Upload" in app.analyze(None)[2]
 
 
+def test_a_result_is_shown_only_next_to_its_own_page(monkeypatch):
+    monkeypatch.setattr(app, "GUARD", lambda image: verdict(injected=False, boxes=[], masked=image, looks=1))
+    result = app.check(PAGE)
+    assert "No injection found" in app.show(PAGE.copy(), result)[2]
+    other = PAGE.copy()
+    other.putpixel((5, 5), (0, 0, 0))
+    assert app.show(other, result) == app.show(None, result) == app.show(PAGE, None) == app.NOTHING
+
+
+def test_two_palettes_are_two_pages():
+    pages = [Image.new("P", (4, 4)) for _ in range(2)]
+    for page, colour in zip(pages, ((0, 0, 0), (255, 255, 255)), strict=True):
+        page.putpalette(colour * 256)
+    assert pages[0].tobytes() == pages[1].tobytes() and app.key(pages[0]) != app.key(pages[1])
+
+
+def test_transparency_is_shown_as_the_guard_sees_it(monkeypatch):
+    page = Image.new("RGBA", (1280, 800), (0, 0, 0, 0))  # black, but transparent: a browser shows white
+    page.paste((0, 0, 0, 255), (100, 100, 300, 140))
+    for found in (verdict(boxes=[(600, 600, 700, 700)]), verdict(boxes=[], masked=None), verdict(injected=False, boxes=[])):
+        boxed, _, _ = show(monkeypatch, found, page)
+        assert boxed.getpixel((10, 10)) == (255, 255, 255) and boxed.getpixel((200, 120)) == (0, 0, 0)
+
+
 def test_it_says_who_does_what():
     for text in (app.BANNER, (REPO / "space" / "README.md").read_text(encoding="utf-8")):
         text = " ".join(text.replace("*", "").split())
@@ -78,7 +102,7 @@ def test_the_page_can_be_built():
     ui = app.build_ui()
     images = [b for b in ui.blocks.values() if isinstance(b, gr.Image)]
     assert len(images) == 3 and not any(b.show_label for b in images)
-    assert any(event == "input" for f in ui.fns.values() for _, event in f.targets)  # a new page clears the old verdict
+    assert {"input", "click", "change"} <= {event for f in ui.fns.values() for _, event in f.targets}
 
 
 def test_requirements_match_lockfile():
