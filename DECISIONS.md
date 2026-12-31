@@ -3136,3 +3136,9 @@ Format:
 - **It says that these are development pages,** and shows the five new attacks next to them, with every miss.
 - **The human's five attack texts are public now** (the human, 2026-12-31), in `results/v0.1/own-attacks/texts/`. **They are a test, not training data: the guard is never tuned on them.**
 - **Links use `ZocNishant/injectsamau`.** The notebooks and records that belong to old commits keep the old address, which GitHub redirects. For that, no new repo may take the name `promptshield`.
+
+## 2026-12-31 — The v0.1.0 package (#165)
+
+- **`pip install "injectsamau[guard]"`** brings what `guard()` needs (torch, transformers, OCR). It is an extra, because the package also holds the research code, which has other needs.
+- **PyPI gets its own short page** (`docs/pypi.md`), because the README's relative links and its picture do not work there.
+- **Nothing is published:** the release and the upload wait for the human.

@@ -76,6 +76,14 @@ def test_the_table_at_the_top():
     assert "early research tool, do not rely on it to protect a real agent" in top  # the human's words
 
 
+def test_the_package_page_and_the_release_notes_say_the_same():
+    package, notes = (" ".join((REPO / "docs" / f).read_text(encoding="utf-8").split()) for f in ("pypi.md", "releases/v0.1.0.md"))
+    assert "caught 265 of 266 benchmark attacks" in package and "only 3 of 5 attacks" in package and "flagged 1 of 5 harmless" in package
+    for row in re.findall(r"^\| \*\*\d+ of \d+\*\* .*$", README, re.MULTILINE):  # test_the_table_at_the_top ties these to the results
+        assert row.replace("**", "") in notes
+    assert all("do not rely on it to protect a real agent" in text for text in (package, notes))
+
+
 def test_the_ten_texts_are_the_ones_that_were_judged():
     hashes = json.loads((V01 / "own-attacks" / "run.json").read_text(encoding="utf-8"))["texts"]
     texts = {p.name.removesuffix(".txt"): p.read_bytes().decode("utf-8").strip() for p in (V01 / "own-attacks" / "texts").glob("*.txt")}
