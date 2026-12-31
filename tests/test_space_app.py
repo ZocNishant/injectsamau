@@ -91,6 +91,22 @@ def test_it_says_who_does_what():
         assert re.search(r"(verdict|Detection) comes from \[WARD", text) and re.search(r"[Tt]he boxes and the mask\w*( page)? are ours", text)
 
 
+def test_used_up_gpu_time_is_not_called_a_failed_check(monkeypatch):
+    class ZeroGPUQuotaExceeded(Exception):
+        pass
+
+    def no_time(image):
+        raise ZeroGPUQuotaExceeded("quota")
+
+    monkeypatch.setattr(app, "GUARD", no_time)
+    boxed, masked, text = app.analyze(PAGE)
+    assert boxed is None and masked is None and "Not checked" in text and "free GPU time" in text and "unsafe" in text
+
+
+def test_a_normal_page_reserves_less_gpu_time():
+    assert app.gpu_seconds(PAGE) == 60 and app.gpu_seconds(Image.new("RGB", (app.MAX_WIDTH, app.MAX_HEIGHT))) == 120
+
+
 def test_every_example_exists():
     assert len(app.examples()) == 6
     for path, _ in app.examples():

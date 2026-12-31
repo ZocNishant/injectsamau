@@ -9,12 +9,19 @@ ZeroGPU: the models are loaded once at startup, outside ``@spaces.GPU`` (CUDA is
 Without ZeroGPU the guard picks the device itself, and the decorator does nothing.
 """
 
+
+def gpu_seconds(page) -> int:
+    """GPU time to reserve. ZeroGPU refuses a check that reserves more than the visitor has left today, so a normal page reserves
+    less. Measured on ZeroGPU: 17 to 23 s for a 1280x800 page with an attack."""
+    return 60 if page.width * page.height <= 1920 * 1200 else 120
+
+
 try:  # imported before torch, as ZeroGPU requires
     import spaces
     from spaces.config import Config as _SpacesConfig
 
     ON_ZEROGPU = bool(_SpacesConfig.zero_gpu)
-    gpu = spaces.GPU(duration=120)
+    gpu = spaces.GPU(duration=gpu_seconds)
 except ImportError:  # local run without the spaces package
     ON_ZEROGPU = False
 
@@ -85,6 +92,9 @@ def analyze(page: Image.Image | None):
         found, seconds = look(page)
     except Exception as exc:  # noqa: BLE001 - shown as "not checked", and logged without the page's content
         print(f"failed: {type(exc).__name__}", flush=True)
+        if type(exc).__name__ == "ZeroGPUQuotaExceeded":
+            return None, None, ("### Not checked\n\nYour free GPU time on Hugging Face is used up for now. Log in to get more, or try again "
+                                "later. Until it is checked, treat this page as unsafe.")
         return None, None, "### Not checked\n\nThe check failed, so treat this page as unsafe. Please try again."
     from injectsamau.shield import flatten
 
