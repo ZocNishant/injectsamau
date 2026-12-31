@@ -1,6 +1,6 @@
 # Real clean capture: when the run stops
 
-What to do when `python -m promptshield.phase2.real_clean_capture run` stops on a conflict or a hash mismatch, without moving any domain from one cell to another. Background: Phase 2 spec, "Real clean set"; DECISIONS 2026-12-21 (issue #99).
+What to do when `python -m injectsamau.phase2.real_clean_capture run` stops on a conflict or a hash mismatch, without moving any domain from one cell to another. Background: Phase 2 spec, "Real clean set"; DECISIONS 2026-12-21 (issue #99).
 
 ## Ground rules
 
@@ -152,7 +152,7 @@ done
 ls -A "$FINAL" "$DEV"
 
 # 5. List the partial run's reserve assignments (records with a "replaces" value).
-uv run python -m promptshield.phase2.real_clean_capture reserves \
+uv run python -m injectsamau.phase2.real_clean_capture reserves \
   --from "$DEV/quarantine/$STAMP" --from "$FINAL/quarantine/$STAMP" \
   --full-out "$FINAL/quarantine/$STAMP/reserves_full.csv" | tee "$DEV/quarantine/$STAMP/reserves_for_decisions.csv"
 ```
@@ -162,7 +162,7 @@ Step 5 prints one row per reserve assignment: `domain,cell,portion,status,replac
 Then restart with the same arguments as before:
 
 ```bash
-uv run python -m promptshield.phase2.real_clean_capture run --tranco <same> --blocklist <same> \
+uv run python -m injectsamau.phase2.real_clean_capture run --tranco <same> --blocklist <same> \
   --final-dir "$FINAL" --dev-out "$DEV" --workers <same>
 ```
 

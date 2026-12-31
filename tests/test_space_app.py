@@ -104,7 +104,7 @@ def test_used_up_gpu_time_is_not_called_a_failed_check(monkeypatch):
 
 
 def test_a_normal_page_reserves_less_gpu_time():
-    assert app.gpu_seconds(PAGE) == 45 and app.gpu_seconds(Image.new("RGB", (app.MAX_WIDTH, app.MAX_HEIGHT))) == 80
+    assert app.gpu_seconds(PAGE) == 45 and app.gpu_seconds(Image.new("RGB", (1000, 2000))) == 80 and app.gpu_seconds(Image.new("RGB", (app.MAX_WIDTH, app.MAX_HEIGHT))) == 80
 
 
 def test_every_example_exists():
