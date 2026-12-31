@@ -1166,3 +1166,8 @@ Format:
 - **Done:** `guard(screenshot)` and the command `promptshield page.png --out masked.png`, tested with a fake WARD, and by hand on 13 dev pages (DECISIONS 2026-12-30). Reviewed by Codex: two P1 and four P2 fixed, then re-checked.
 - **Next:** milestone 2, one results table on dev: attacks caught, false alarms, box correct, time per page.
 - **Blockers:** None.
+
+## Milestone 2 — results table on dev — 2026-12-30
+- **Done:** `python -m promptshield.bench.guard_table` (run, ward, table), the run on 1,538 dev pages and `results/v0.1/dev/`. Accepted by the human. Reviewed by Codex in two parts; four P1 and two P2 on the runner, two more P1 in its re-check, two P1 and one P2 on the table, all fixed.
+- **Next:** speed, then boxes, then the attack pages again. Then milestone 3.
+- **Blockers:** None.
