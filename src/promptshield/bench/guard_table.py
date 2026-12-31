@@ -548,15 +548,18 @@ MILESTONE_2 = "6861357150c8272a9befd683b0b2438e6fd4d61a16fa172ff5dd3254a33ed823"
 def results(folder: Path, pages: Sequence[dict], every: Sequence[dict]) -> list[dict]:
     """The attack pages of a results folder, refused unless its run had this page order, each page is there once, in its group, and each
     caught page was assessed. Each row names its run and its screenshot; only the files of milestone 2 may lack that."""
-    who = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    note, body = (folder / "run.json").read_bytes(), (folder / "pages.jsonl").read_bytes()  # read once: what is hashed is what is used
+    who = json.loads(note)
     if who.get("order_sha256") not in (order_sha256(pages), order_sha256(every)):
         raise ManifestError(f"{folder} is a run on other pages")
     own: dict[tuple[str, str], dict] = {}
-    for r in map(json.loads, (folder / "pages.jsonl").read_text(encoding="utf-8").splitlines()):
+    for r in map(json.loads, body.decode("utf-8").splitlines()):
         if (r["set"], r["id"]) in own:
             raise ManifestError(f"{folder} has {r['id']} twice")
         own[r["set"], r["id"]] = r
-    first = hashlib.sha256(b"".join((folder / f).read_bytes() for f in ("run.json", "pages.jsonl"))).hexdigest() == MILESTONE_2
+    if any(type(r.get(k)) is not bool for r in own.values() if r["status"] == "ok" for k in ("injected", "masked")):
+        raise ManifestError(f"{folder} has a row without a clear verdict")
+    first = hashlib.sha256(note + body).hexdigest() == MILESTONE_2
     if not first and any(own.get((p["set"], p["id"]), {}).get(k) != v for p in pages for k, v in (("run", run_id(who)), ("screenshot_sha256", p["screenshot_sha256"]))):
         raise ManifestError(f"{folder} has rows of another run or screenshot")
     if any(r["status"] == "ok" and r["injected"] and r.get("gone") not in ((*STATES, "unchecked") if r["masked"] else ("no masked page",))

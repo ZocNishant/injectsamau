@@ -253,7 +253,7 @@ ATTACK_PAGES = [{"set": "s", "id": i, "group": "VPI-Bench", "screenshot_sha256":
 
 
 @pytest.mark.parametrize("changed", [{"id": "b"}, {"id": "c"}, {"group": "Set-of-Mark VPI"}, {"run": "other"}, {"run": None},
-                                     {"screenshot_sha256": "x"}, {"gone": None}, {"gone": "odd"}, {"masked": False},
+                                     {"screenshot_sha256": "x"}, {"gone": None}, {"gone": "odd"}, {"masked": False}, {"masked": "false"},
                                      {"gone": "no masked page"}])
 def test_results_that_are_not_of_these_pages_and_this_run_are_refused(changed, tmp_path):
     folder_of(tmp_path, ATTACK_PAGES, **changed)
