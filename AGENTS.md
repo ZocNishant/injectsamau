@@ -5,11 +5,11 @@ Rules for every AI agent (Claude, Gemini, Codex, Copilot, etc.) working in this 
 ## Rules
 
 1. **One writer per branch.** Only one agent edits a given branch at a time. If another agent is working on a branch, do not commit to it — make your own branch.
-2. **Follow [ROADMAP.md](ROADMAP.md)** (current milestone under 'Now'). [PLAN.md](PLAN.md) is history. Do not start a later milestone or add work that isn't in ROADMAP.md without asking the human first.
+2. **Follow [ROADMAP.md](ROADMAP.md)** (current milestone under 'Now'). [PLAN.md](PLAN.md) is history. **Start no new work until the human asks for it,** also when it is in ROADMAP.md.
 3. **Never modify data splits.** Train/validation/test splits are fixed once created. Do not regenerate, reshuffle, re-seed, move, or edit them. If a split looks wrong, stop and tell the human.
-4. **Log choices in DECISIONS.md.** Any non-obvious choice (model, hyperparameter, library, threshold, data format, metric) gets a dated entry in [DECISIONS.md](DECISIONS.md) with what was chosen and why.
+4. **Log choices in DECISIONS.md.** Any non-obvious choice (model, hyperparameter, library, threshold, data format, metric) gets a dated entry in [DECISIONS.md](DECISIONS.md) with what was chosen and why. **The human decides, and the reason is written in the human's own words,** quoted. If the human gave no reason, ask for it; never make one up.
 5. **Keep the logs short.** Each PR has one short entry in [PROGRESS.md](PROGRESS.md): done, next, blockers.
-6. **The builder runs the loop:** build, review, fix, wait for CI, merge. Claude Code builds and calls Codex for the review from the command line ([The loop](#the-loop)). The human never carries messages between agents. The reviewer only comments: it never edits files or commits.
+6. **The builder runs the loop:** propose, build, review, fix, wait for CI, ask. **No agent merges without the human's explicit yes to that PR.** Claude Code builds and calls Codex for the review from the command line ([The loop](#the-loop)). The human never carries messages between agents. The reviewer only comments: it never edits files or commits.
 7. **One review per PR, by an agent that did not build it.** No extra reviewer subagents.
 8. **Sync before editing.** Run `git pull --ff-only` before editing an existing branch; the human may have pushed to it.
 9. **Historical plans are frozen; ROADMAP.md is living.** PLAN.md and merged specs are frozen; later changes go to the spec and DECISIONS.md. ROADMAP.md is living: phase changes ('Now') and targets are updated there by PR.
@@ -18,27 +18,39 @@ Rules for every AI agent (Claude, Gemini, Codex, Copilot, etc.) working in this 
 12. **Every task starts as a GitHub issue.** One issue can have several small PRs; the last one says "Closes #N".
 13. **Reviews feed the Lessons.** When a review reveals a repeatable mistake, the PR that fixes it adds one line to [Lessons](#lessons).
 
-## Stop and ask the human
+## The human decides
 
-For these, and where rules 2 and 3 say so (work that is not in the roadmap, a split that looks wrong). Otherwise decide, log it and go on:
+**Before every change,** give the human these four things, then wait for the decision:
 
-- a milestone is finished;
+1. the problem;
+2. 2 or 3 options;
+3. the trade-offs of each;
+4. your recommendation.
+
+Fixing a review finding or a CI failure inside a change that the human has decided on needs no new proposal, unless it changes what was decided.
+
+**These always need an explicit yes of their own.** A yes to one of them, or to a change, is not a yes to another:
+
+- merging a PR;
+- starting the next milestone;
 - using the remaining Colab units. **The budget is $0:** never propose a paid service;
-- publishing anything public: a release, a package, a model, the Space, a video; renaming the GitHub repo or anything on Hugging Face. Issues, branches and PRs in this repo are not in this list;
+- publishing anything public: a release, a package, a model, the Space, a video; renaming the GitHub repo or anything on Hugging Face. Issues, and the branch and PR of a change that the human has decided on, are not in this list;
 - deleting data;
 - anything that touches final data. **Final stays locked.**
 
 **GPU:** the Mac first, then Kaggle's free weekly GPU through its CLI. Kaggle kernels and datasets are private, and get only public benchmark images whose terms allow it: never the private real-site screenshots, never final data. The Kaggle token is never printed, logged or committed.
 
-**Reports to the human** have 10 lines or fewer, in plain words: what works, what to look at (a picture or a link), one recommendation, one question.
+**Reports to the human** have 10 lines or fewer, in plain words: what works, what to look at (a picture or a link), one recommendation, one question. A proposal may be longer.
 
 ## The loop
 
-1. **Build** on a branch, in small PRs. Write the test first for a behaviour bug. Run `uv run ruff check` and the tests that the change affects.
-2. **Open the PR** and push. CI runs lint and the fast tests.
-3. **Review:** run Codex read-only on the PR's exact head, for example `codex exec -s read-only -o <file> "<what to check>"`, with the Code Review Rules below. Post its findings as one PR comment that starts with `Reviewed <full SHA>`.
-4. **Fix every P1 and P2.** If a finding is wrong, answer it in a PR comment with the evidence. Only a P1 needs a re-check.
-5. **Merge** when CI is green on the exact head: `gh pr merge N --squash --match-head-commit <full SHA>`.
+1. **Propose,** and wait for the human's decision ([The human decides](#the-human-decides)).
+2. **Build** on a branch, in small PRs. Write the test first for a behaviour bug. Run `uv run ruff check` and the tests that the change affects.
+3. **Open the PR** and push. CI runs lint and the fast tests.
+4. **Review:** run Codex read-only on the PR's exact head, for example `codex exec -s read-only -o <file> "<what to check>"`, with the Code Review Rules below. Post its findings as one PR comment that starts with `Reviewed <full SHA>`.
+5. **Fix every P1 and P2.** If a finding is wrong, answer it in a PR comment with the evidence. Only a P1 needs a re-check.
+6. **Ask for the merge** when CI is green on the exact head: show the human the PR, and stop.
+7. **Merge only after the human's explicit yes:** `gh pr merge N --squash --match-head-commit <full SHA>`.
 
 **The full suite runs once per milestone,** before the report to the human: add the label `milestone` to the milestone's last PR, or start the CI workflow by hand. It must be green before the milestone is called finished. A CI rerun that passes is reported as a rerun.
 

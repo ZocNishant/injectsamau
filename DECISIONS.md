@@ -3143,3 +3143,9 @@ Format:
 - **The core needs only Pillow** (the human, 2026-12-31: playwright, scikit-learn and jinja2 leave it if the guard does not use them). certifi left with them, for the same reason. All four are in the dependency group `research`, which a checkout installs by default. jinja2 still comes with the extra, through torch, and WARD's chat template needs it. The two paper notebooks install the package with pip, so they now name the four themselves.
 - **PyPI shows README.md** (the human), so its links are full URLs. The picture is pinned to commit `cca78e0`, so an old package page keeps its picture.
 - **Order:** PyPI, then an install from PyPI in a clean environment, then the GitHub release. The human uploads; no token passes through an agent.
+
+## 2027-01-01 — The human decides every change and every merge (#169)
+
+- **Decision (the human's words):** "From now on, never merge without my explicit yes. For every change, first give me: the problem, 2 or 3 options, the trade-offs, and your recommendation. I decide, and DECISIONS.md records my reason in my words. Start no new work until I ask."
+- **Why:** not given yet; asked in the PR.
+- **Replaces** the part of the way of working of 2026-12-30 in which the builder decided and merged by itself.
