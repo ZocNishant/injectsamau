@@ -105,7 +105,7 @@ Inputs by benchmark:
 
 ## How we work
 
-- **Team:** Claude Code builds, calls Codex for one review per PR, fixes, waits for CI and merges ([AGENTS.md](AGENTS.md), "The loop"). The human decides at each milestone, and on money, publishing, deleting data and final data.
+- **Team:** Claude Code builds, calls Codex for one review per PR, fixes and waits for CI ([AGENTS.md](AGENTS.md), "The loop"). The human decides every change and every merge.
 - **Small PRs.** The full test suite runs once per milestone.
 - **Shared context lives in the repo:** this file, AGENTS.md, DECISIONS.md, issues and PRs. Never only in a chat.
 - **Versions:** releases are tagged `v0.1.0`, `v0.2.0`, … with a CHANGELOG entry.

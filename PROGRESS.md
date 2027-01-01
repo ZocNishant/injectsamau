@@ -1218,3 +1218,8 @@ Format:
 - **Done:** the package, its PyPI page (the README) and the release notes. The core needs only Pillow.
 - **Next:** the full suite on `main`, the upload to PyPI by the human, an install from PyPI, the GitHub release.
 - **Blockers:** None.
+
+## The human decides every change and every merge (#169) — 2027-01-01
+- **Done:** AGENTS.md and ROADMAP.md say so.
+- **Next:** nothing until the human asks.
+- **Blockers:** the human's reason for DECISIONS.md, and the yes to merge.
